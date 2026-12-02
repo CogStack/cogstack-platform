@@ -1,4 +1,4 @@
-FROM jupyterhub/jupyterhub:6.0
+FROM jupyterhub/jupyterhub:6.2.0
 
 ARG HTTP_PROXY
 ARG HTTPS_PROXY
