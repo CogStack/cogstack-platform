@@ -35,16 +35,18 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Provision TLS certificates and cookie secret for CI
+      - name: Provision a test TLS certificate and cookie secret
         shell: bash
         run: |
           set -euo pipefail
+          umask 077
           SECURITY_DIR=$(mktemp -d "$RUNNER_TEMP/jupyterhub-smoke.XXXXXX")
-          export SECURITY_DIR
           printf 'SECURITY_DIR=%s\n' "$SECURITY_DIR" >> "$GITHUB_ENV"
-          password=$(openssl rand -hex 16)
-          ROOT_CERTIFICATE_KEYSTORE_PASSWORD="$password" \
-            make -C ../../deployment -j1 certs-root certs-jupyter-hub
+          cert_dir="$SECURITY_DIR/certificates/jupyter-hub"
+          mkdir -p "$cert_dir"
+          openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days 1 \
+            -subj /CN=localhost -addext 'subjectAltName=DNS:localhost' \
+            -keyout "$cert_dir/tls.key" -out "$cert_dir/tls.crt"
           make -C docker jupyter-generate-cookie-secret
 
       - name: Build hub image for smoke test
@@ -73,7 +75,7 @@ jobs:
           source ../export_env_vars.sh >/dev/null 2>&1
           set +a
           HUB_URL="https://localhost:${JUPYTERHUB_INTERNAL_PORT:-8888}/"
-          request=(curl --noproxy '*' --cacert "$SECURITY_DIR/certificates/root/root-ca.pem" --max-time 10)
+          request=(curl --noproxy '*' --cacert "$SECURITY_DIR/certificates/jupyter-hub/tls.crt" --max-time 10)
 
           for attempt in {1..24}; do
             code="$("${request[@]}" -sS -o /tmp/jupyterhub-health.html -w '%{http_code}' "$HUB_URL" || true)"

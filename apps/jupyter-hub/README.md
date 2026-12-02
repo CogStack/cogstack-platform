@@ -42,20 +42,14 @@ Top-level Python dependencies are declared in [pyproject.toml](./pyproject.toml)
 
 ### Docker Compose TLS certificates
 
-Before starting JupyterHub, provision the following PEM files under `deployment/security`:
+Create your own TLS certificate and matching private key before starting JupyterHub with Docker Compose. The certificate must be valid for the hostname or IP address users will visit. Install the pair as PEM files under `deployment/security`:
 
 - `certificates/jupyter-hub/tls.crt` contains the server certificate and any intermediate certificates.
 - `certificates/jupyter-hub/tls.key` contains the matching private key. Restrict its permissions to the account that manages the deployment.
 
-For a new local development CA, run `make -C deployment certs-root` from the repository root. Then issue the JupyterHub certificate:
+For local access at `https://localhost:8888`, include `localhost` in the certificate's subject alternative names and configure your client to trust its issuer. For production, obtain the pair from your deployment's issuer.
 
-```bash
-make -C deployment certs-jupyter-hub
-```
-
-The generated certificate covers `localhost` and `127.0.0.1` by default. Set `JUPYTERHUB_TLS_NAMES` to a comma-separated list of names or IP addresses to issue it for other endpoints. Trust the generated public CA certificate at `deployment/security/certificates/root/root-ca.pem` in your local client.
-
-For production, install the pair from your issuer. To use a custom certificate bundle, export its absolute `SECURITY_DIR` before provisioning and starting the service. Compose mounts the two files read-only and fails if either is missing. If migrating from `DEFAULT_SECURITY_DIR`, set `SECURITY_DIR` to the parent of `certificates/` and update any custom `JUPYTERHUB_SSL_CERT` and `JUPYTERHUB_SSL_KEY` settings to the new container paths under `/srv/jupyterhub/security/`.
+To use a custom certificate bundle, export `SECURITY_DIR` as the absolute path to the parent of `certificates/` before starting the service. Compose mounts both files read-only and fails if either is missing. If migrating from `DEFAULT_SECURITY_DIR`, use `SECURITY_DIR` and update any custom `JUPYTERHUB_SSL_CERT` and `JUPYTERHUB_SSL_KEY` settings to `/srv/jupyterhub/security/tls.crt` and `/srv/jupyterhub/security/tls.key`, respectively.
 
 ### Cookie Secret Management
 
