@@ -1,4 +1,4 @@
-FROM jupyterhub/jupyterhub:6.0
+FROM jupyterhub/jupyterhub:6.2.0
 
 ARG HTTP_PROXY
 ARG HTTPS_PROXY
@@ -112,3 +112,5 @@ RUN chown -R 1000:1000 /srv/jupyterhub
 
 # copy scripts and config files
 COPY config/jupyterhub_config.py /etc/jupyterhub/
+
+CMD ["jupyterhub", "-f", "/etc/jupyterhub/jupyterhub_config.py"]

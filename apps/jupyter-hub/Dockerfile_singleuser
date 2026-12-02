@@ -1,4 +1,4 @@
-FROM jupyterhub/singleuser:6.0
+FROM jupyterhub/singleuser:6.2.0
 
 ARG HTTP_PROXY
 ARG HTTPS_PROXY
@@ -252,7 +252,7 @@ RUN chmod g+s /home/jovyan/scratch
 RUN chmod 0777 /home/jovyan/scratch
 
 # copy scripts and config files
-COPY config/jupyter_notebook_config.py /home/jovyan/.jupyter/
+COPY config/jupyter_server_config.py /usr/local/etc/jupyter/
 
 # copy notebooks
 COPY notebooks /home/jovyan/work/

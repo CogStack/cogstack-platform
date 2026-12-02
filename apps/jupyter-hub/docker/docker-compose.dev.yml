@@ -7,8 +7,17 @@ services:
       context: ../
       dockerfile: Dockerfile_hub
     container_name: cogstack-jupyter-hub-dev
+    environment:
+      JUPYTER_HUB_DOCKER_CONTAINER_NAME: cogstack-jupyter-hub-dev
     networks:
       - cognet
+
+  cogstack-jupyter-hub-dev-nginx:
+    extends:
+      file: docker-compose.base.yml
+      service: cogstack-jupyter-hub-nginx
+    environment:
+      JUPYTERHUB_UPSTREAM_HOST: cogstack-jupyter-hub-dev
 
 volumes:
   jupyter-hub-vol:

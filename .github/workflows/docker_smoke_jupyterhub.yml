@@ -9,10 +9,12 @@ on:
     tags: ['cogstack-jupyter-hub-v*.*.*']
     paths:
       - "apps/jupyter-hub/**"
+      - "apps/nginx/profiles/jupyterhub/nginx.conf.template"
       - ".github/workflows/docker_smoke_jupyterhub.yml"
   pull_request:
     paths:
       - "apps/jupyter-hub/**"
+      - "apps/nginx/profiles/jupyterhub/nginx.conf.template"
       - ".github/workflows/docker_smoke_jupyterhub.yml"
   workflow_dispatch:
 
@@ -35,14 +37,19 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Ensure cookie secret exists for CI
+      - name: Provision a test TLS certificate and cookie secret
         shell: bash
         run: |
           set -euo pipefail
-          if [[ ! -s config/jupyterhub_cookie_secret ]]; then
-            openssl rand -hex 32 > config/jupyterhub_cookie_secret
-          fi
-          chmod 600 config/jupyterhub_cookie_secret
+          umask 077
+          SECURITY_DIR=$(mktemp -d "$RUNNER_TEMP/jupyterhub-smoke.XXXXXX")
+          printf 'SECURITY_DIR=%s\n' "$SECURITY_DIR" >> "$GITHUB_ENV"
+          cert_dir="$SECURITY_DIR/certificates/nginx"
+          mkdir -p "$cert_dir"
+          openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days 1 \
+            -subj /CN=jupyter.localhost -addext 'subjectAltName=DNS:jupyter.localhost' \
+            -keyout "$cert_dir/tls.key" -out "$cert_dir/tls.crt"
+          make -C docker jupyter-generate-cookie-secret
 
       - name: Build hub image for smoke test
         shell: bash
@@ -69,11 +76,14 @@ jobs:
           set -a
           source ../export_env_vars.sh >/dev/null 2>&1
           set +a
-          HUB_URL="https://localhost:${JUPYTERHUB_INTERNAL_PORT:-8888}/"
+          port=${JUPYTERHUB_INTERNAL_PORT:-8888}
+          HUB_URL="https://jupyter.localhost:$port/hub/health"
+          request=(curl --noproxy '*' --resolve "jupyter.localhost:$port:127.0.0.1"
+            --cacert "$SECURITY_DIR/certificates/nginx/tls.crt" --max-time 10)
 
           for attempt in {1..24}; do
-            code="$(curl -k -sS -o /tmp/jupyterhub-health.html -w '%{http_code}' "${HUB_URL}" || true)"
-            if [[ "${code}" == "200" || "${code}" == "302" || "${code}" == "303" ]]; then
+            code="$("${request[@]}" -sS -o /tmp/jupyterhub-health.html -w '%{http_code}' "$HUB_URL" || true)"
+            if [[ "${code}" == "200" ]]; then
               echo "Smoke health check succeeded on attempt ${attempt} (HTTP ${code})."
               exit 0
             fi
@@ -82,7 +92,7 @@ jobs:
           done
 
           echo "Smoke health check did not succeed."
-          make health-check || true
+          "${request[@]}" -v "$HUB_URL" || true
           exit 1
 
       - name: Collect docker diagnostics on failure

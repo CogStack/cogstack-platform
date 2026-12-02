@@ -7,9 +7,7 @@ services:
       - http_proxy=$HTTP_PROXY
       - https_proxy=$HTTPS_PROXY
       - no_proxy=$NO_PROXY
-      - JUPYTERHUB_INTERNAL_PORT=${JUPYTERHUB_INTERNAL_PORT:-8888}
       - JUPYTERHUB_INTERNAL_PROXY_API_PORT=${JUPYTERHUB_INTERNAL_PROXY_API_PORT:-8887}
-      - JUPYTERHUB_SSL_PORT=${JUPYTERHUB_SSL_PORT:-443}
     env_file:
       - ${JUPYTERHUB_ENV_FILE_PATH_GENERAL:-../env/general.env}
       - ${JUPYTERHUB_ENV_FILE_PATH_CONFIG:-../env/jupyter.env}
@@ -17,15 +15,29 @@ services:
     volumes:
       - jupyter-hub-shared-scratch:/home/jovyan/scratch
       - jupyter-hub-vol:/srv/jupyterhub
-      # Security configs
-      - ./${DEFAULT_SECURITY_DIR:-../security/}:/srv/jupyterhub/security:ro
-      - ../config/jupyterhub_cookie_secret:/srv/jupyterhub/jupyterhub_cookie_secret:ro
-      # User list and jupyter config
-      - ../config/jupyterhub_config.py:/srv/jupyterhub/jupyterhub_config.py:ro
-      - ../config/userlist:/srv/jupyterhub/userlist:rw
-      - ../config/teamlist:/srv/jupyterhub/teamlist:rw
+      - type: bind
+        source: ../config/jupyterhub_cookie_secret
+        target: /srv/jupyterhub/jupyterhub_cookie_secret
+        read_only: true
+        bind:
+          create_host_path: false
+      # User and team lists
+      - type: bind
+        source: ../config/userlist
+        target: /srv/jupyterhub/userlist
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ../config/teamlist
+        target: /srv/jupyterhub/teamlist
+        bind:
+          create_host_path: false
       # Give access to Docker socket
-      - /var/run/docker.sock:/var/run/docker.sock
+      - type: bind
+        source: /var/run/docker.sock
+        target: /var/run/docker.sock
+        bind:
+          create_host_path: false
     ulimits:
       memlock:
         soft: -1
@@ -33,8 +45,6 @@ services:
       nofile:
         soft: 65536
         hard: 262144
-    ports:
-      - "${JUPYTERHUB_INTERNAL_PORT:-8888}:${JUPYTERHUB_SSL_PORT:-443}"
     networks:
       - cognet
     extra_hosts:
@@ -43,6 +53,35 @@ services:
       - ${ELASTICSEARCH_3_HOST_NAME:-test-3:0.0.0.0}
       - ${KIBANA_HOST_NAME:-test-4:0.0.0.0}
       - ${NIFI_HOST_NAME:-test-5:0.0.0.0}
+
+  cogstack-jupyter-hub-nginx:
+    image: nginx:1.31.9@sha256:84f7876d21d154885f99554d7ae325d8c2213f9169726ea7ab60642f2573a787
+    restart: always
+    environment:
+      JUPYTERHUB_UPSTREAM_HOST: cogstack-jupyter-hub
+    ports:
+      - "${JUPYTERHUB_INTERNAL_PORT:-8888}:443"
+    volumes:
+      - type: bind
+        source: ../../nginx/profiles/jupyterhub/nginx.conf.template
+        target: /etc/nginx/templates/default.conf.template
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${SECURITY_DIR:-../../../deployment/security}/certificates/nginx/tls.crt
+        target: /certificates/tls.crt
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${SECURITY_DIR:-../../../deployment/security}/certificates/nginx/tls.key
+        target: /certificates/tls.key
+        read_only: true
+        bind:
+          create_host_path: false
+    networks:
+      - cognet
 
 volumes:
   jupyter-hub-vol:

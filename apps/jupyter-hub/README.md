@@ -40,11 +40,20 @@ Top-level Python dependencies are declared in [pyproject.toml](./pyproject.toml)
 
 ## Security
 
-Certificates used are located in the `./security/` folder, taken from the [Cogstack-NiFi](https://github.com/CogStack-NiFi) security folder, [nifi.key](https://raw.githubusercontent.com/CogStack/CogStack-NiFi/refs/heads/main/security/certificates/nifi/nifi.key) and [nifi.pem](https://raw.githubusercontent.com/CogStack/CogStack-NiFi/refs/heads/main/security/certificates/nifi/nifi.pem), read the [security section](https://cogstack-nifi.readthedocs.io/en/latest/security.html) for more info on how to generate them from the main NiFi repository.
+### Docker Compose TLS certificates
+
+NGINX handles public HTTPS and forwards requests to JupyterHub on the internal Docker network. Before starting Docker Compose, provision these files under `deployment/security`:
+
+- `certificates/nginx/tls.crt` contains the PEM-encoded server certificate and any intermediate certificates.
+- `certificates/nginx/tls.key` contains the matching private key. Restrict its permissions to the account that manages the deployment.
+
+For local access at `https://jupyter.localhost:8888`, include `jupyter.localhost` in `NGINX_TLS_NAMES` when generating the certificate and configure your client to trust its issuer. For other deployments, use the hostname users will visit.
+
+To use a custom certificate bundle, export `SECURITY_DIR` as the absolute path to the parent of `certificates/` before starting the service. Compose mounts both files read-only into NGINX and fails if either is missing.
 
 ### Cookie Secret Management
 
-JupyterHub requires a secure cookie secret file with restrictive permissions.  
+The Docker Compose deployment requires a secure cookie secret file with restrictive permissions.
 To keep the repository clean and avoid permission-related issues, the cookie secret file is ignored by Git and generated locally as needed.
 
 ### File Location
@@ -57,38 +66,13 @@ This file is intentionally listed in `.gitignore`, so it is never tracked or com
 
 ### Generating a New Cookie Secret
 
-A helper script is provided to generate a fresh secret.
-
 From the repository root:
 
-    ```bash
-    cd scripts
-    ./generate_cookie_secret.sh
-    ```
+```bash
+make -C apps/jupyter-hub/docker jupyter-generate-cookie-secret
+```
 
-The script contents are:
-
-    ```bash
-    #!/usr/bin/env bash
-    set -e
-    openssl rand -hex 32 > ../config/jupyterhub_cookie_secret
-    ```
-
-This command creates (or replaces) a 32-byte hex secret at:
-
-    ```bash
-    config/jupyterhub_cookie_secret
-    ```
-
-### Automatic Permission Fix
-
-At container startup, the entrypoint adjusts permissions to ensure the file is protected:
-
-    ```bash
-    chmod 600 config/jupyterhub_cookie_secret
-    ```
-
-This guarantees the cookie secret always has the correct permissions regardless of host OS, repo checkout, or user environment.
+This creates or replaces `apps/jupyter-hub/config/jupyterhub_cookie_secret` with a hex-encoded 32-byte secret and owner-only read and write permissions (`0600`). When rotating the secret for a running deployment, recreate the Hub container to pick up the replaced file. Existing login cookies will be invalidated.
 
 ## Setting up your own hub
 
@@ -123,56 +107,49 @@ This structure keeps the base clean while allowing environment-specific overlays
 
 Check the [env/general.env](./env/general.env), set the `CPU_ARCHITECTURE` variable to whatever you need, the default for most Laptops/PCs is `amd64`, if you have an ARM laptop/device then set to `arm64`, that should suffice.
 
-Execute the following in the main repo directory:
+After provisioning the TLS files and cookie secret, build and start the dev stack from the repository root:
 
-    ```bash
-        cd docker
-        make start
-    ```
-
-Updating certificates and env settings from the main repo:
-    - sometimes it is necessary to grab new certificates if the old ones expired (from the main Cogstack-NiFi repo)
-    - from the main repo directory, execute `bash scripts/update_env_cert_from_nifi_repo.sh`
+```bash
+make -C apps/jupyter-hub/docker start-dev-build
+```
 
 ## Deploy with Helm (Kubernetes)
 
-This repository includes a Helm chart at [charts/cogstack-jupyterhub](./charts/cogstack-jupyterhub).
+The [CogStack JupyterHub chart](../../deployment/charts/jupyter-hub) wraps the upstream JupyterHub chart and uses KubeSpawner to start notebooks as Kubernetes pods. The default configuration requires a Kubernetes cluster with a default StorageClass for the Hub and notebook PVCs. It uses a shared demo password with `DummyAuthenticator`. Configure your authentication provider and HTTPS ingress before exposing the Hub to users.
 
-To deploy with the same env/config inputs used by Docker Compose, run from the repo root:
+Run from the repository root:
 
 ```bash
-helm upgrade --install cogstack-jupyterhub ./charts/cogstack-jupyterhub \
-  --namespace cogstack --create-namespace \
-  --set envFiles.useBundled=false \
-  --set hubFiles.useBundled=false \
-  --set securityFiles.useBundled=false \
-  --set-file envFiles.jupyter=env/jupyter.env \
-  --set-file envFiles.general=env/general.env \
-  --set-file hubFiles.jupyterhubConfig=config/jupyterhub_config.py \
-  --set-file hubFiles.userlist=config/userlist \
-  --set-file hubFiles.teamlist=config/teamlist \
-  --set-file securityFiles.cookieSecret=config/jupyterhub_cookie_secret \
-  --set-file securityFiles.tlsKey=security/nifi.key \
-  --set-file securityFiles.tlsCert=security/nifi.pem
+helm upgrade --install cogstack-jupyterhub ./deployment/charts/jupyter-hub \
+  --namespace cogstack --create-namespace --wait --timeout 10m
 ```
 
-For chart values and additional options, see [charts/cogstack-jupyterhub/README.md](./charts/cogstack-jupyterhub/README.md).
+The chart generates the Hub cookie secret in a Kubernetes Secret. Configure Helm deployments with an override file passed via `-f`, using `jupyterhub.hub.config` for authentication, `jupyterhub.ingress` for ingress and TLS, and `jupyterhub.singleuser.storage` for notebook PVCs. See the [chart values](../../deployment/charts/jupyter-hub/values.yaml) and [chart README](../../deployment/charts/jupyter-hub/README.md).
 
-### Helm smoke tests
-
-Run local smoke checks for Helm/Kubernetes manifests:
+The default proxy Service is internal to the cluster. To access it locally, run:
 
 ```bash
-bash scripts/helm_k8s_smoke_test.sh
+kubectl --namespace cogstack port-forward service/proxy-public 8888:80
+```
+
+Open `http://localhost:8888`. For the default demo configuration, sign in as `admin` using the password in the chart values under `jupyterhub.hub.config.DummyAuthenticator.password`. Start a notebook server to check that Kubernetes can provision the user’s storage and launch the notebook pod.
+
+### Validate the chart locally
+
+Lint and render the manifests from the repository root before deploying. If you use an override file, pass the same `-f` argument to both checks.
+
+```bash
+helm lint ./deployment/charts/jupyter-hub
+helm template cogstack-jupyterhub ./deployment/charts/jupyter-hub --namespace cogstack >/dev/null
 ```
 
 CI chart validation lives in the shared [Helm workflow](../../.github/workflows/build_helm_charts.yml).
 
-## Access and account control
+## Docker Compose access and account control
 
-To access Jupyter Hub on the host machine (e.g.localhost), one can type in the browser `https://localhost:8888`.
+Open `https://jupyter.localhost:8888` to access the local Hub through NGINX.
 
-Creating accounts for other users is possible, just go to the admin page `https://localhost:8888/hub/admin#/`, click on add users and follow the instructions (make sure usernames are lower-cased and DO NOT contain symbols, if usernames contain uppercase they will be converted to lower case in the creation process).
+Creating accounts for other users is possible, just go to the admin page `https://jupyter.localhost:8888/hub/admin#/`, click on add users and follow the instructions (make sure usernames are lower-cased and DO NOT contain symbols, if usernames contain uppercase they will be converted to lower case in the creation process).
 
 The default password is blank, you can set the password for the admin user the first time you LOG IN, remember it.
 
@@ -201,7 +178,7 @@ JupyterHub can be configured to authenticate users via OAuth2/OIDC using Keycloa
    |----------|-------------|---------|
    | `JUPYTERHUB_OAUTH_CLIENT_ID` | OAuth client ID registered in Keycloak | `cogstack-jupyterhub` |
    | `JUPYTERHUB_OAUTH_CLIENT_SECRET` | OAuth client secret from Keycloak | `your-secure-secret-here` |
-   | `JUPYTERHUB_OAUTH_CALLBACK_URL` | OAuth callback URL (must match Keycloak config) | `https://localhost:8888/hub/oauth_callback` |
+   | `JUPYTERHUB_OAUTH_CALLBACK_URL` | OAuth callback URL (must match the public NGINX URL and Keycloak config) | `https://jupyter.localhost:8888/hub/oauth_callback` |
    | `JUPYTERHUB_KEYCLOAK_URL_PUBLIC` | Browser-accessible Keycloak URL | `http://keycloak.cogstack.localhost` |
    | `JUPYTERHUB_KEYCLOAK_URL_INTERNAL` | Internal container-to-container Keycloak URL | `http://keycloak:8080` |
    | `JUPYTERHUB_KEYCLOAK_REALM` | Keycloak realm name | `cogstack-realm` |

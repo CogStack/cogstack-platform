@@ -6,6 +6,11 @@ services:
     networks:
       - cognet
 
+  cogstack-jupyter-hub-nginx:
+    extends:
+      file: docker-compose.base.yml
+      service: cogstack-jupyter-hub-nginx
+
 networks:
   cognet:
     name: cogstack-net
