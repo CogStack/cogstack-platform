@@ -35,14 +35,17 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Ensure cookie secret exists for CI
+      - name: Provision TLS certificates and cookie secret for CI
         shell: bash
         run: |
           set -euo pipefail
-          if [[ ! -s config/jupyterhub_cookie_secret ]]; then
-            openssl rand -hex 32 > config/jupyterhub_cookie_secret
-          fi
-          chmod 600 config/jupyterhub_cookie_secret
+          SECURITY_DIR=$(mktemp -d "$RUNNER_TEMP/jupyterhub-smoke.XXXXXX")
+          export SECURITY_DIR
+          printf 'SECURITY_DIR=%s\n' "$SECURITY_DIR" >> "$GITHUB_ENV"
+          password=$(openssl rand -hex 16)
+          ROOT_CERTIFICATE_KEYSTORE_PASSWORD="$password" \
+            make -C ../../deployment -j1 certs-root certs-jupyter-hub
+          make -C docker jupyter-generate-cookie-secret
 
       - name: Build hub image for smoke test
         shell: bash
@@ -70,9 +73,10 @@ jobs:
           source ../export_env_vars.sh >/dev/null 2>&1
           set +a
           HUB_URL="https://localhost:${JUPYTERHUB_INTERNAL_PORT:-8888}/"
+          request=(curl --noproxy '*' --cacert "$SECURITY_DIR/certificates/root/root-ca.pem" --max-time 10)
 
           for attempt in {1..24}; do
-            code="$(curl -k -sS -o /tmp/jupyterhub-health.html -w '%{http_code}' "${HUB_URL}" || true)"
+            code="$("${request[@]}" -sS -o /tmp/jupyterhub-health.html -w '%{http_code}' "$HUB_URL" || true)"
             if [[ "${code}" == "200" || "${code}" == "302" || "${code}" == "303" ]]; then
               echo "Smoke health check succeeded on attempt ${attempt} (HTTP ${code})."
               exit 0
@@ -82,7 +86,7 @@ jobs:
           done
 
           echo "Smoke health check did not succeed."
-          make health-check || true
+          "${request[@]}" -v "$HUB_URL" || true
           exit 1
 
       - name: Collect docker diagnostics on failure

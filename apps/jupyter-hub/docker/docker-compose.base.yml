@@ -19,8 +19,14 @@ services:
       - jupyter-hub-vol:/srv/jupyterhub
       # Security configs
       - type: bind
-        source: ./${DEFAULT_SECURITY_DIR:-../security/}
-        target: /srv/jupyterhub/security
+        source: ${SECURITY_DIR:-../../../deployment/security}/certificates/jupyter-hub/tls.crt
+        target: /srv/jupyterhub/security/tls.crt
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${SECURITY_DIR:-../../../deployment/security}/certificates/jupyter-hub/tls.key
+        target: /srv/jupyterhub/security/tls.key
         read_only: true
         bind:
           create_host_path: false
