@@ -19,7 +19,7 @@ endef
 	delete-prod delete-dev delete-all
 
 
-# utility commands
+# Utilities
 
 load-env: ## Load environment variables for this recipe
 	$(WITH_ENV) echo "Environment variables loaded."
@@ -39,7 +39,22 @@ health-check: ## Probe the local JupyterHub HTTPS endpoint
 jupyter-generate-cookie-secret: ## Generate or replace the JupyterHub cookie secret (mode 0600)
 	@../scripts/generate_cookie_secret.sh
 
-# start services
+help: ## List available targets and their descriptions
+	@printf '%s\n' 'JupyterHub Docker commands'
+	@awk -F ': ## ' ' \
+		/^# / { labels[++count] = substr($$0, 3); next } \
+		NF == 2 && $$1 ~ /^[[:alnum:]_-]+$$/ { \
+			labels[++count] = $$1; descriptions[count] = $$2; \
+			if (length($$1) > width) width = length($$1); \
+		} \
+		END { \
+			for (i = 1; i <= count; i++) { \
+				if (i in descriptions) printf "  %-*s  %s\n", width, labels[i], descriptions[i]; \
+				else printf "\n%s\n", labels[i]; \
+			} \
+		}' $(MAKEFILE_LIST)
+
+# Start services
 
 start-dev: ## Start the development stack in the background
 	$(WITH_ENV) docker compose -f docker-compose.dev.yml $(DC_START_CMD)
@@ -53,7 +68,7 @@ start: ## Start the default stack in the background
 start-prod: ## Start the production stack in the background
 	$(WITH_ENV) docker compose -f $(COMPOSE_BASE) -f docker-compose.prod.yml $(DC_START_CMD)
 
-# stop services
+# Stop services
 
 stop-dev: ## Stop the development stack and remove its containers
 	$(WITH_ENV) docker compose -f $(COMPOSE_BASE) -f docker-compose.dev.yml ${DC_DOWN_CMD}
@@ -64,6 +79,8 @@ stop-prod: ## Stop the production stack and remove its containers
 stop-all: ## Tear down services defined across the Compose configurations
 	$(WITH_ENV) docker compose -f $(COMPOSE_BASE) -f docker-compose.dev.yml -f docker-compose.prod.yml -f docker-compose.yml ${DC_DOWN_CMD}
 
+# Delete containers
+
 delete-prod: ## Stop and remove the default or production Hub container
 	$(WITH_ENV) docker compose -f $(COMPOSE_BASE) -f docker-compose.prod.yml $(DC_DELETE_CMD) $(CONTAINER_NAME)
 
@@ -72,7 +89,3 @@ delete-dev: ## Stop and remove the development Hub container
 
 delete-all: ## Stop and remove both JupyterHub containers
 	$(WITH_ENV) docker compose -f $(COMPOSE_BASE) -f docker-compose.dev.yml -f docker-compose.prod.yml $(DC_DELETE_CMD) $(CONTAINER_NAME) $(CONTAINER_NAME_DEV)
-
-help: ## List available targets and their descriptions
-	@echo "Available targets:"
-	@awk -F ': ## ' '/^[[:alnum:]_-]+: ## / { printf "  %-31s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
