@@ -18,14 +18,41 @@ services:
       - jupyter-hub-shared-scratch:/home/jovyan/scratch
       - jupyter-hub-vol:/srv/jupyterhub
       # Security configs
-      - ./${DEFAULT_SECURITY_DIR:-../security/}:/srv/jupyterhub/security:ro
-      - ../config/jupyterhub_cookie_secret:/srv/jupyterhub/jupyterhub_cookie_secret:ro
+      - type: bind
+        source: ./${DEFAULT_SECURITY_DIR:-../security/}
+        target: /srv/jupyterhub/security
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ../config/jupyterhub_cookie_secret
+        target: /srv/jupyterhub/jupyterhub_cookie_secret
+        read_only: true
+        bind:
+          create_host_path: false
       # User list and jupyter config
-      - ../config/jupyterhub_config.py:/srv/jupyterhub/jupyterhub_config.py:ro
-      - ../config/userlist:/srv/jupyterhub/userlist:rw
-      - ../config/teamlist:/srv/jupyterhub/teamlist:rw
+      - type: bind
+        source: ../config/jupyterhub_config.py
+        target: /srv/jupyterhub/jupyterhub_config.py
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ../config/userlist
+        target: /srv/jupyterhub/userlist
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ../config/teamlist
+        target: /srv/jupyterhub/teamlist
+        bind:
+          create_host_path: false
       # Give access to Docker socket
-      - /var/run/docker.sock:/var/run/docker.sock
+      - type: bind
+        source: /var/run/docker.sock
+        target: /var/run/docker.sock
+        bind:
+          create_host_path: false
     ulimits:
       memlock:
         soft: -1

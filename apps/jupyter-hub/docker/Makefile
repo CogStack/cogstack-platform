@@ -8,13 +8,15 @@ SHELL := /usr/bin/env bash
 DC_START_CMD := up -d
 DC_STOP_CMD := stop
 DC_DOWN_CMD := down
+DC_DELETE_CMD := rm --force --stop
 
 define WITH_ENV
 set -a && source ../export_env_vars.sh;
 endef
 
 .PHONY: help load-env show-env logs-dev logs health-check jupyter-generate-cookie-secret \
-	start-dev start-dev-build start start-prod stop-dev stop-prod stop-all
+	start-dev start-dev-build start start-prod stop-dev stop-prod stop-all \
+	delete-prod delete-dev delete-all
 
 
 # utility commands
@@ -61,6 +63,15 @@ stop-prod: ## Stop the production stack and remove its containers
 
 stop-all: ## Tear down services defined across the Compose configurations
 	$(WITH_ENV) docker compose -f $(COMPOSE_BASE) -f docker-compose.dev.yml -f docker-compose.prod.yml -f docker-compose.yml ${DC_DOWN_CMD}
+
+delete-prod: ## Stop and remove the default or production Hub container
+	$(WITH_ENV) docker compose -f $(COMPOSE_BASE) -f docker-compose.prod.yml $(DC_DELETE_CMD) $(CONTAINER_NAME)
+
+delete-dev: ## Stop and remove the development Hub container
+	$(WITH_ENV) docker compose -f docker-compose.dev.yml $(DC_DELETE_CMD) $(CONTAINER_NAME_DEV)
+
+delete-all: ## Stop and remove both JupyterHub containers
+	$(WITH_ENV) docker compose -f $(COMPOSE_BASE) -f docker-compose.dev.yml -f docker-compose.prod.yml $(DC_DELETE_CMD) $(CONTAINER_NAME) $(CONTAINER_NAME_DEV)
 
 help: ## List available targets and their descriptions
 	@echo "Available targets:"
