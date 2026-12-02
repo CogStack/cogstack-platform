@@ -13,47 +13,55 @@ define WITH_ENV
 set -a && source ../export_env_vars.sh;
 endef
 
-.PHONY: up down restart build logs cert-check health-check
+.PHONY: help load-env show-env logs-dev logs health-check jupyter-generate-cookie-secret \
+	start-dev start-dev-build start start-prod stop-dev stop-prod stop-all
 
 
 # utility commands
 
-load-env:
+load-env: ## Load environment variables for this recipe
 	$(WITH_ENV) echo "Environment variables loaded."
 
-show-env:
+show-env: ## Print JUPYTER environment variables
 	${WITH_ENV} >/dev/null 2>&1; printenv | grep -E "^(JUPYTER)" | sort
 
-logs-dev:
+logs-dev: ## Follow the development container logs
 	docker logs -f --tail 10000 ${CONTAINER_NAME_DEV}
 
-logs:
+logs: ## Follow the JupyterHub container logs
 	docker logs -f --tail 10000 $(CONTAINER_NAME)
 
-health-check:
+health-check: ## Probe the local JupyterHub HTTPS endpoint
 	${WITH_ENV} curl -k -v https://localhost:${JUPYTERHUB_INTERNAL_PORT}/
+
+jupyter-generate-cookie-secret: ## Generate or replace the JupyterHub cookie secret (mode 0600)
+	@../scripts/generate_cookie_secret.sh
 
 # start services
 
-start-dev:
+start-dev: ## Start the development stack in the background
 	$(WITH_ENV) docker compose -f docker-compose.dev.yml $(DC_START_CMD)
 
-start-dev-build:
+start-dev-build: ## Build and start the development stack
 	$(WITH_ENV) docker compose -f docker-compose.dev.yml ${DC_START_CMD} --build
 
-start:
+start: ## Start the default stack in the background
 	$(WITH_ENV) docker compose -f $(COMPOSE_BASE) -f docker-compose.yml $(DC_START_CMD)
 
-start-prod:
+start-prod: ## Start the production stack in the background
 	$(WITH_ENV) docker compose -f $(COMPOSE_BASE) -f docker-compose.prod.yml $(DC_START_CMD)
 
 # stop services
 
-stop-dev:
+stop-dev: ## Stop the development stack and remove its containers
 	$(WITH_ENV) docker compose -f $(COMPOSE_BASE) -f docker-compose.dev.yml ${DC_DOWN_CMD}
 
-stop-prod:
+stop-prod: ## Stop the production stack and remove its containers
 	$(WITH_ENV) docker compose -f $(COMPOSE_BASE) -f docker-compose.prod.yml ${DC_DOWN_CMD}
 
-stop-all:
+stop-all: ## Tear down services defined across the Compose configurations
 	$(WITH_ENV) docker compose -f $(COMPOSE_BASE) -f docker-compose.dev.yml -f docker-compose.prod.yml -f docker-compose.yml ${DC_DOWN_CMD}
+
+help: ## List available targets and their descriptions
+	@echo "Available targets:"
+	@awk -F ': ## ' '/^[[:alnum:]_-]+: ## / { printf "  %-31s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)

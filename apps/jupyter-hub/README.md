@@ -57,38 +57,13 @@ This file is intentionally listed in `.gitignore`, so it is never tracked or com
 
 ### Generating a New Cookie Secret
 
-A helper script is provided to generate a fresh secret.
-
 From the repository root:
 
-    ```bash
-    cd scripts
-    ./generate_cookie_secret.sh
-    ```
+```bash
+make -C apps/jupyter-hub/docker jupyter-generate-cookie-secret
+```
 
-The script contents are:
-
-    ```bash
-    #!/usr/bin/env bash
-    set -e
-    openssl rand -hex 32 > ../config/jupyterhub_cookie_secret
-    ```
-
-This command creates (or replaces) a 32-byte hex secret at:
-
-    ```bash
-    config/jupyterhub_cookie_secret
-    ```
-
-### Automatic Permission Fix
-
-At container startup, the entrypoint adjusts permissions to ensure the file is protected:
-
-    ```bash
-    chmod 600 config/jupyterhub_cookie_secret
-    ```
-
-This guarantees the cookie secret always has the correct permissions regardless of host OS, repo checkout, or user environment.
+This creates or replaces `apps/jupyter-hub/config/jupyterhub_cookie_secret` with a hex-encoded 32-byte secret and owner-only read and write permissions (`0600`). When rotating the secret for a running deployment, recreate the Hub container to pick up the replaced file. Existing login cookies will be invalidated.
 
 ## Setting up your own hub
 
