@@ -47,17 +47,6 @@ services:
         target: /srv/jupyterhub/teamlist
         bind:
           create_host_path: false
-      # Compatibility with published images that look beside the config.
-      - type: bind
-        source: ../config/userlist
-        target: /etc/jupyterhub/userlist
-        bind:
-          create_host_path: false
-      - type: bind
-        source: ../config/teamlist
-        target: /etc/jupyterhub/teamlist
-        bind:
-          create_host_path: false
       # Give access to Docker socket
       - type: bind
         source: /var/run/docker.sock
