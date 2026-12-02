@@ -42,12 +42,12 @@ Top-level Python dependencies are declared in [pyproject.toml](./pyproject.toml)
 
 ### Docker Compose TLS certificates
 
-Create your own TLS certificate and matching private key before starting JupyterHub with Docker Compose. The certificate must be valid for the hostname or IP address users will visit. Install the pair as PEM files under `deployment/security`:
+JupyterHub reuses the NGINX TLS certificate and matching private key. Before starting Docker Compose, provision these files under `deployment/security`:
 
-- `certificates/jupyter-hub/tls.crt` contains the server certificate and any intermediate certificates.
-- `certificates/jupyter-hub/tls.key` contains the matching private key. Restrict its permissions to the account that manages the deployment.
+- `certificates/nginx/tls.crt` contains the PEM-encoded server certificate and any intermediate certificates.
+- `certificates/nginx/tls.key` contains the matching private key. Restrict its permissions to the account that manages the deployment.
 
-For local access at `https://localhost:8888`, include `localhost` in the certificate's subject alternative names and configure your client to trust its issuer. For production, obtain the pair from your deployment's issuer.
+The certificate must cover the hostname or IP address users visit for JupyterHub, even when it runs on a different port from NGINX. For local access at `https://localhost:8888`, include `localhost` in the certificate's subject alternative names and configure your client to trust its issuer.
 
 To use a custom certificate bundle, export `SECURITY_DIR` as the absolute path to the parent of `certificates/` before starting the service. Compose mounts both files read-only and fails if either is missing. If migrating from `DEFAULT_SECURITY_DIR`, use `SECURITY_DIR` and update any custom `JUPYTERHUB_SSL_CERT` and `JUPYTERHUB_SSL_KEY` settings to `/srv/jupyterhub/security/tls.crt` and `/srv/jupyterhub/security/tls.key`, respectively.
 

@@ -186,11 +186,9 @@ c.Authenticator.allowed_users = whitelist = set()
 #c.Authenticator.manage_groups = True
 #c.Authenticator.allow_all = True
 
-curr_dir = os.path.dirname(__file__)
-
 # Get active users
-userlist_path = os.path.join(curr_dir, "userlist")
-teamlist_path = os.path.join(curr_dir, "teamlist")
+userlist_path = "/srv/jupyterhub/userlist"
+teamlist_path = "/srv/jupyterhub/teamlist"
 
 # Resource allocation env vars
 # RAM - GB of ram, CPU - num of cores

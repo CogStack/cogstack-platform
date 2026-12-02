@@ -7,6 +7,8 @@ services:
       context: ../
       dockerfile: Dockerfile_hub
     container_name: cogstack-jupyter-hub-dev
+    environment:
+      JUPYTER_HUB_DOCKER_CONTAINER_NAME: cogstack-jupyter-hub-dev
     networks:
       - cognet
 

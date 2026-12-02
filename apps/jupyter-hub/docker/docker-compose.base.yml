@@ -1,6 +1,7 @@
 services:
   cogstack-jupyter-hub:
     image: cogstacksystems/jupyter-hub:${JUPYTER_HUB_IMAGE_RELEASE_VERSION:-latest}
+    command: ["jupyterhub", "-f", "/etc/jupyterhub/jupyterhub_config.py"]
     container_name: cogstack-jupyter-hub
     restart: always
     environment:
@@ -19,13 +20,13 @@ services:
       - jupyter-hub-vol:/srv/jupyterhub
       # Security configs
       - type: bind
-        source: ${SECURITY_DIR:-../../../deployment/security}/certificates/jupyter-hub/tls.crt
+        source: ${SECURITY_DIR:-../../../deployment/security}/certificates/nginx/tls.crt
         target: /srv/jupyterhub/security/tls.crt
         read_only: true
         bind:
           create_host_path: false
       - type: bind
-        source: ${SECURITY_DIR:-../../../deployment/security}/certificates/jupyter-hub/tls.key
+        source: ${SECURITY_DIR:-../../../deployment/security}/certificates/nginx/tls.key
         target: /srv/jupyterhub/security/tls.key
         read_only: true
         bind:
@@ -36,13 +37,7 @@ services:
         read_only: true
         bind:
           create_host_path: false
-      # User list and jupyter config
-      - type: bind
-        source: ../config/jupyterhub_config.py
-        target: /srv/jupyterhub/jupyterhub_config.py
-        read_only: true
-        bind:
-          create_host_path: false
+      # User and team lists
       - type: bind
         source: ../config/userlist
         target: /srv/jupyterhub/userlist
@@ -51,6 +46,17 @@ services:
       - type: bind
         source: ../config/teamlist
         target: /srv/jupyterhub/teamlist
+        bind:
+          create_host_path: false
+      # Compatibility with published images that look beside the config.
+      - type: bind
+        source: ../config/userlist
+        target: /etc/jupyterhub/userlist
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ../config/teamlist
+        target: /etc/jupyterhub/teamlist
         bind:
           create_host_path: false
       # Give access to Docker socket
