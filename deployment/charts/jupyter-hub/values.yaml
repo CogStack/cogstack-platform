@@ -1,12 +1,8 @@
-# Values for the community jupyterhub helm chart
 jupyterhub:
   hub:
     image:
-        # -- Image repository for the JupyterHub hub.
       name: cogstacksystems/jupyter-hub
-      # -- Image tag for the JupyterHub hub.
-      tag: "2.3.6"
-      # -- Pull policy for the JupyterHub hub.
+      tag: "2.3.12"
       pullPolicy: IfNotPresent
 
     config:
