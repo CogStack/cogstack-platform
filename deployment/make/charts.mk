@@ -108,6 +108,11 @@ helm-install: ## Install or upgrade CHART with optional HELM_VALUES and HELM_TIM
 			helm repo add opensearch https://opensearch-project.github.io/helm-charts/; \
 			helm dependency build "$$chart";; \
 		jupyter-hub) \
+			build_dir=$$(mktemp -d "$${TMPDIR:-/tmp}/cogstack-jupyter-hub.XXXXXX"); \
+			trap 'rm -rf -- "$$build_dir"' EXIT; \
+			cp -R "$$chart" "$$build_dir/"; \
+			chart="$$build_dir/$$CHART"; \
+			chmod -R u+w "$$chart"; \
 			helm repo add jupyterhub https://hub.jupyter.org/helm-chart/; \
 			helm dependency build "$$chart";; \
 	esac; \
@@ -144,6 +149,7 @@ helm-install-opensearch-stack: ## Install OpenSearch and then Dashboards
 
 .PHONY: helm-uninstall-nifi helm-uninstall-nginx helm-uninstall-nifi-stack
 .PHONY: helm-uninstall-opensearch helm-uninstall-opensearch-dashboards helm-uninstall-opensearch-stack
+.PHONY: helm-uninstall-jupyter-hub
 .PHONY: helm-delete-opensearch-volumes
 
 # Reinstall in the same namespace with the same StatefulSet names to reuse the retained PVCs.
@@ -151,8 +157,10 @@ helm-uninstall-nifi: ## Uninstall NiFi and retain its PVCs
 helm-uninstall-nginx: ## Uninstall NGINX
 helm-uninstall-opensearch: ## Uninstall OpenSearch and retain its PVCs
 helm-uninstall-opensearch-dashboards: ## Uninstall OpenSearch Dashboards
+helm-uninstall-jupyter-hub: ## Uninstall standalone JupyterHub
 
-helm-uninstall-nifi helm-uninstall-nginx helm-uninstall-opensearch helm-uninstall-opensearch-dashboards:
+helm-uninstall-nifi helm-uninstall-nginx helm-uninstall-opensearch \
+helm-uninstall-opensearch-dashboards helm-uninstall-jupyter-hub:
 	@set -e; \
 	. ./env/general.env; \
 	namespace="$${KUBE_NAMESPACE:?Set KUBE_NAMESPACE in env/general.env}"; \
