@@ -1,7 +1,6 @@
 services:
   cogstack-jupyter-hub:
     image: cogstacksystems/jupyter-hub:${JUPYTER_HUB_IMAGE_RELEASE_VERSION:-latest}
-    command: ["jupyterhub", "-f", "/etc/jupyterhub/jupyterhub_config.py"]
     container_name: cogstack-jupyter-hub
     restart: always
     environment:
