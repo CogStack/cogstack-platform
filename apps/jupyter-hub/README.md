@@ -44,7 +44,7 @@ Certificates used are located in the `./security/` folder, taken from the [Cogst
 
 ### Cookie Secret Management
 
-JupyterHub requires a secure cookie secret file with restrictive permissions.  
+The Docker Compose deployment requires a secure cookie secret file with restrictive permissions.
 To keep the repository clean and avoid permission-related issues, the cookie secret file is ignored by Git and generated locally as needed.
 
 ### File Location
@@ -111,39 +111,37 @@ Updating certificates and env settings from the main repo:
 
 ## Deploy with Helm (Kubernetes)
 
-This repository includes a Helm chart at [charts/cogstack-jupyterhub](./charts/cogstack-jupyterhub).
+The [CogStack JupyterHub chart](../../deployment/charts/jupyter-hub) wraps the upstream JupyterHub chart and uses KubeSpawner to start notebooks as Kubernetes pods. The default configuration requires a Kubernetes cluster with a default StorageClass for the Hub and notebook PVCs. It uses a shared demo password with `DummyAuthenticator`. Configure your authentication provider and HTTPS ingress before exposing the Hub to users.
 
-To deploy with the same env/config inputs used by Docker Compose, run from the repo root:
+Run from the repository root:
 
 ```bash
-helm upgrade --install cogstack-jupyterhub ./charts/cogstack-jupyterhub \
-  --namespace cogstack --create-namespace \
-  --set envFiles.useBundled=false \
-  --set hubFiles.useBundled=false \
-  --set securityFiles.useBundled=false \
-  --set-file envFiles.jupyter=env/jupyter.env \
-  --set-file envFiles.general=env/general.env \
-  --set-file hubFiles.jupyterhubConfig=config/jupyterhub_config.py \
-  --set-file hubFiles.userlist=config/userlist \
-  --set-file hubFiles.teamlist=config/teamlist \
-  --set-file securityFiles.cookieSecret=config/jupyterhub_cookie_secret \
-  --set-file securityFiles.tlsKey=security/nifi.key \
-  --set-file securityFiles.tlsCert=security/nifi.pem
+helm upgrade --install cogstack-jupyterhub ./deployment/charts/jupyter-hub \
+  --namespace cogstack --create-namespace --wait --timeout 10m
 ```
 
-For chart values and additional options, see [charts/cogstack-jupyterhub/README.md](./charts/cogstack-jupyterhub/README.md).
+The chart generates the Hub cookie secret in a Kubernetes Secret. Configure Helm deployments with an override file passed via `-f`, using `jupyterhub.hub.config` for authentication, `jupyterhub.ingress` for ingress and TLS, and `jupyterhub.singleuser.storage` for notebook PVCs. See the [chart values](../../deployment/charts/jupyter-hub/values.yaml) and [chart README](../../deployment/charts/jupyter-hub/README.md).
 
-### Helm smoke tests
-
-Run local smoke checks for Helm/Kubernetes manifests:
+The default proxy Service is internal to the cluster. To access it locally, run:
 
 ```bash
-bash scripts/helm_k8s_smoke_test.sh
+kubectl --namespace cogstack port-forward service/proxy-public 8888:80
+```
+
+Open `http://localhost:8888`. For the default demo configuration, sign in as `admin` using the password in the chart values under `jupyterhub.hub.config.DummyAuthenticator.password`. Start a notebook server to check that Kubernetes can provision the user’s storage and launch the notebook pod.
+
+### Validate the chart locally
+
+Lint and render the manifests from the repository root before deploying. If you use an override file, pass the same `-f` argument to both checks.
+
+```bash
+helm lint ./deployment/charts/jupyter-hub
+helm template cogstack-jupyterhub ./deployment/charts/jupyter-hub --namespace cogstack >/dev/null
 ```
 
 CI chart validation lives in the shared [Helm workflow](../../.github/workflows/build_helm_charts.yml).
 
-## Access and account control
+## Docker Compose access and account control
 
 To access Jupyter Hub on the host machine (e.g.localhost), one can type in the browser `https://localhost:8888`.
 
