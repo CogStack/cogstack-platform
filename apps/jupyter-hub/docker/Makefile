@@ -33,8 +33,8 @@ logs-dev: ## Follow the development container logs
 logs: ## Follow the JupyterHub container logs
 	docker logs -f --tail 10000 $(CONTAINER_NAME)
 
-health-check: ## Probe the local JupyterHub HTTPS endpoint
-	${WITH_ENV} curl -k -v https://localhost:${JUPYTERHUB_INTERNAL_PORT}/
+health-check: ## Probe JupyterHub through NGINX
+	$(WITH_ENV) curl -fsS --noproxy '*' "https://jupyter.localhost:$${JUPYTERHUB_INTERNAL_PORT:-8888}/hub/health"
 
 jupyter-generate-cookie-secret: ## Generate or replace the JupyterHub cookie secret (mode 0600)
 	@../scripts/generate_cookie_secret.sh
@@ -71,7 +71,7 @@ start-prod: ## Start the production stack in the background
 # Stop services
 
 stop-dev: ## Stop the development stack and remove its containers
-	$(WITH_ENV) docker compose -f $(COMPOSE_BASE) -f docker-compose.dev.yml ${DC_DOWN_CMD}
+	$(WITH_ENV) docker compose -f docker-compose.dev.yml ${DC_DOWN_CMD}
 
 stop-prod: ## Stop the production stack and remove its containers
 	$(WITH_ENV) docker compose -f $(COMPOSE_BASE) -f docker-compose.prod.yml ${DC_DOWN_CMD}
@@ -81,11 +81,12 @@ stop-all: ## Tear down services defined across the Compose configurations
 
 # Delete containers
 
-delete-prod: ## Stop and remove the default or production Hub container
-	$(WITH_ENV) docker compose -f $(COMPOSE_BASE) -f docker-compose.prod.yml $(DC_DELETE_CMD) $(CONTAINER_NAME)
+delete-prod: ## Stop and remove the default or production Hub and NGINX containers
+	$(WITH_ENV) docker compose -f $(COMPOSE_BASE) -f docker-compose.prod.yml $(DC_DELETE_CMD) $(CONTAINER_NAME) $(CONTAINER_NAME)-nginx
 
-delete-dev: ## Stop and remove the development Hub container
-	$(WITH_ENV) docker compose -f docker-compose.dev.yml $(DC_DELETE_CMD) $(CONTAINER_NAME_DEV)
+delete-dev: ## Stop and remove the development Hub and NGINX containers
+	$(WITH_ENV) docker compose -f docker-compose.dev.yml $(DC_DELETE_CMD) $(CONTAINER_NAME_DEV) $(CONTAINER_NAME_DEV)-nginx
 
-delete-all: ## Stop and remove both JupyterHub containers
-	$(WITH_ENV) docker compose -f $(COMPOSE_BASE) -f docker-compose.dev.yml -f docker-compose.prod.yml $(DC_DELETE_CMD) $(CONTAINER_NAME) $(CONTAINER_NAME_DEV)
+delete-all: ## Stop and remove all JupyterHub and NGINX containers
+	$(WITH_ENV) docker compose -f $(COMPOSE_BASE) -f docker-compose.dev.yml -f docker-compose.prod.yml $(DC_DELETE_CMD) \
+		$(CONTAINER_NAME) $(CONTAINER_NAME)-nginx $(CONTAINER_NAME_DEV) $(CONTAINER_NAME_DEV)-nginx

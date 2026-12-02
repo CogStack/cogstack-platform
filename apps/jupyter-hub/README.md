@@ -42,14 +42,14 @@ Top-level Python dependencies are declared in [pyproject.toml](./pyproject.toml)
 
 ### Docker Compose TLS certificates
 
-JupyterHub reuses the NGINX TLS certificate and matching private key. Before starting Docker Compose, provision these files under `deployment/security`:
+NGINX handles public HTTPS and forwards requests to JupyterHub on the internal Docker network. Before starting Docker Compose, provision these files under `deployment/security`:
 
 - `certificates/nginx/tls.crt` contains the PEM-encoded server certificate and any intermediate certificates.
 - `certificates/nginx/tls.key` contains the matching private key. Restrict its permissions to the account that manages the deployment.
 
-The certificate must cover the hostname or IP address users visit for JupyterHub, even when it runs on a different port from NGINX. For local access at `https://localhost:8888`, include `localhost` in the certificate's subject alternative names and configure your client to trust its issuer.
+For local access at `https://jupyter.localhost:8888`, include `jupyter.localhost` in `NGINX_TLS_NAMES` when generating the certificate and configure your client to trust its issuer. For other deployments, use the hostname users will visit.
 
-To use a custom certificate bundle, export `SECURITY_DIR` as the absolute path to the parent of `certificates/` before starting the service. Compose mounts both files read-only and fails if either is missing. If migrating from `DEFAULT_SECURITY_DIR`, use `SECURITY_DIR` and update any custom `JUPYTERHUB_SSL_CERT` and `JUPYTERHUB_SSL_KEY` settings to `/srv/jupyterhub/security/tls.crt` and `/srv/jupyterhub/security/tls.key`, respectively.
+To use a custom certificate bundle, export `SECURITY_DIR` as the absolute path to the parent of `certificates/` before starting the service. Compose mounts both files read-only into NGINX and fails if either is missing.
 
 ### Cookie Secret Management
 
@@ -107,10 +107,10 @@ This structure keeps the base clean while allowing environment-specific overlays
 
 Check the [env/general.env](./env/general.env), set the `CPU_ARCHITECTURE` variable to whatever you need, the default for most Laptops/PCs is `amd64`, if you have an ARM laptop/device then set to `arm64`, that should suffice.
 
-After provisioning the TLS files and cookie secret, start from the repository root:
+After provisioning the TLS files and cookie secret, build and start the dev stack from the repository root:
 
 ```bash
-make -C apps/jupyter-hub/docker start
+make -C apps/jupyter-hub/docker start-dev-build
 ```
 
 ## Deploy with Helm (Kubernetes)
@@ -147,9 +147,9 @@ CI chart validation lives in the shared [Helm workflow](../../.github/workflows/
 
 ## Docker Compose access and account control
 
-To access Jupyter Hub on the host machine (e.g.localhost), one can type in the browser `https://localhost:8888`.
+Open `https://jupyter.localhost:8888` to access the local Hub through NGINX.
 
-Creating accounts for other users is possible, just go to the admin page `https://localhost:8888/hub/admin#/`, click on add users and follow the instructions (make sure usernames are lower-cased and DO NOT contain symbols, if usernames contain uppercase they will be converted to lower case in the creation process).
+Creating accounts for other users is possible, just go to the admin page `https://jupyter.localhost:8888/hub/admin#/`, click on add users and follow the instructions (make sure usernames are lower-cased and DO NOT contain symbols, if usernames contain uppercase they will be converted to lower case in the creation process).
 
 The default password is blank, you can set the password for the admin user the first time you LOG IN, remember it.
 
@@ -178,7 +178,7 @@ JupyterHub can be configured to authenticate users via OAuth2/OIDC using Keycloa
    |----------|-------------|---------|
    | `JUPYTERHUB_OAUTH_CLIENT_ID` | OAuth client ID registered in Keycloak | `cogstack-jupyterhub` |
    | `JUPYTERHUB_OAUTH_CLIENT_SECRET` | OAuth client secret from Keycloak | `your-secure-secret-here` |
-   | `JUPYTERHUB_OAUTH_CALLBACK_URL` | OAuth callback URL (must match Keycloak config) | `https://localhost:8888/hub/oauth_callback` |
+   | `JUPYTERHUB_OAUTH_CALLBACK_URL` | OAuth callback URL (must match the public NGINX URL and Keycloak config) | `https://jupyter.localhost:8888/hub/oauth_callback` |
    | `JUPYTERHUB_KEYCLOAK_URL_PUBLIC` | Browser-accessible Keycloak URL | `http://keycloak.cogstack.localhost` |
    | `JUPYTERHUB_KEYCLOAK_URL_INTERNAL` | Internal container-to-container Keycloak URL | `http://keycloak:8080` |
    | `JUPYTERHUB_KEYCLOAK_REALM` | Keycloak realm name | `cogstack-realm` |

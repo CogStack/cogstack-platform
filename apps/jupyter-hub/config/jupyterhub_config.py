@@ -292,7 +292,7 @@ if ENABLE_OIDC_AUTH == "true":
     c.GenericOAuthenticator.client_secret = os.environ.get("JUPYTERHUB_OAUTH_CLIENT_SECRET", "")
     c.GenericOAuthenticator.oauth_callback_url = os.environ.get(
         "JUPYTERHUB_OAUTH_CALLBACK_URL",
-        "https://localhost:8888/hub/oauth_callback"
+        "https://jupyter.localhost:8888/hub/oauth_callback"
     )
 
     # Keycloak endpoints
@@ -327,27 +327,18 @@ else:
     c.JupyterHub.authenticator_class = "firstuseauthenticator.FirstUseAuthenticator"
 
 # User containers will access hub by container name on the Docker network
-c.JupyterHub.ip = "0.0.0.0"
+c.JupyterHub.bind_url = "http://0.0.0.0:8000"
 c.JupyterHub.hub_ip = "0.0.0.0"
 c.JupyterHub.hub_connect_ip = HUB_CONTAINER_IP_OR_NAME
 
-jupyter_hub_port = int(os.environ.get("JUPYTERHUB_INTERNAL_PORT", 8888))
 jupyter_hub_proxy_api_port = int(os.environ.get("JUPYTERHUB_INTERNAL_PROXY_API_PORT", 8887))
-jupyter_hub_ssl_port = int(os.environ.get("JUPYTERHUB_SSL_PORT", 443))
 jupyter_hub_proxy_url = str(os.environ.get("JUPYTERHUB_PROXY_API_URL", "http://127.0.0.1:"))
 
 c.ConfigurableHTTPProxy.api_url = jupyter_hub_proxy_url + str(jupyter_hub_proxy_api_port)
-# c.JupyterHub.hub_connect_url = f"https://{HUB_CONTAINER_IP_OR_NAME}:{jupyter_hub_ssl_port}"
-# c.DockerSpawner.hub_connect_url = c.JupyterHub.hub_connect_url
 
 # ideally a private network address
 # c.JupyterHub.proxy_api_ip = "10.0.1.4"
 # c.JupyterHub.proxy_api_port = jupyter_hub_proxy_api_port
-
-# TLS config
-c.JupyterHub.port = jupyter_hub_ssl_port
-c.JupyterHub.ssl_key = os.environ.get("JUPYTERHUB_SSL_KEY", "/srv/jupyterhub/security/tls.key")
-c.JupyterHub.ssl_cert = os.environ.get("JUPYTERHUB_SSL_CERT", "/srv/jupyterhub/security/tls.crt")
 
 # Persist hub data on volume mounted inside container
 data_dir = os.environ.get("JUPYTERHUB_DATA_VOLUME_CONTAINER", "")

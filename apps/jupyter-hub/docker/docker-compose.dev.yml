@@ -12,6 +12,13 @@ services:
     networks:
       - cognet
 
+  cogstack-jupyter-hub-dev-nginx:
+    extends:
+      file: docker-compose.base.yml
+      service: cogstack-jupyter-hub-nginx
+    environment:
+      JUPYTERHUB_UPSTREAM_HOST: cogstack-jupyter-hub-dev
+
 volumes:
   jupyter-hub-vol:
     driver: local
