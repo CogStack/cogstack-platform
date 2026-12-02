@@ -210,7 +210,6 @@ c.JupyterHub.spawner_class = DockerSpawner
 # set DockerSpawner args
 c.DockerSpawner.extra_create_kwargs = {"user": "root"}
 c.DockerSpawner.args = [
-    "--allow-root",
     "--NotebookApp.token=''",
 ]
 
@@ -271,6 +270,7 @@ if gpu_support_enabled.lower() == "true":
     }
 
 c.DockerSpawner.environment = {
+    "JUPYTER_ALLOW_ROOT": os.environ.get("JUPYTER_ALLOW_ROOT", "true"),
     "GRANT_SUDO": "1",
     "UID": "0", # workaround https://github.com/jupyter/docker-stacks/pull/420,
 }

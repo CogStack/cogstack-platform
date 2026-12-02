@@ -15,30 +15,14 @@ jupyterhub:
         password: "SuperSecret"
 
       KubeSpawner:
-        uid: 0
-        fs_gid: 0
         start_timeout: 300
         http_timeout: 120
         notebook_dir: /home/jovyan/work
 
       Spawner:
         default_url: /lab/
-        notebook_dir: /home/jovyan/work
 
-    # -- Extra hub configuration for custom spawner settings
     extraConfig:
-      00-log-level: |
-        c.Application.log_level = 'DEBUG'
-      00-custom-spawner: |
-        # Custom environment variables for user pods
-        c.KubeSpawner.environment = c.KubeSpawner.environment or {}
-        c.KubeSpawner.environment.update({
-          'GRANT_SUDO': '1',
-          'CHOWN_HOME': 'yes',
-          'CHOWN_HOME_OPTS': '-R',
-        })
-        # Allow root in notebooks
-        c.KubeSpawner.args = ['--allow-root']
       # -- Allow /hub/metrics to be scraped without authentication
       01-prometheus-authentication: |
         c.JupyterHub.authenticate_prometheus = False
@@ -58,8 +42,10 @@ jupyterhub:
   singleuser:
     image:
       name: cogstacksystems/jupyter-singleuser
-      tag: "2.3.6"
+      tag: "2.3.12"
       pullPolicy: IfNotPresent
+    extraEnv:
+      JUPYTER_ALLOW_ROOT: "true"
     lifecycleHooks:
       # -- Lifecycle hook to copy notebooks from image to PVC on first run
       postStart:
@@ -83,7 +69,6 @@ jupyterhub:
     # User pod configuration
     uid: 0
     fsGid: 0
-    cmd: ["jupyterhub-singleuser"]
 
     # -- Extra arguments passed to jupyterhub-singleuser
     extraPodConfig:
