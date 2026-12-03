@@ -2,7 +2,7 @@ apiVersion: v2
 name: jupyterhub-helm
 description: A Helm chart for CogStack Jupyter Hub using official JupyterHub chart
 type: application
-version: 0.5.1
+version: 0.6.0
 
 maintainers:
   - name: cogstack
