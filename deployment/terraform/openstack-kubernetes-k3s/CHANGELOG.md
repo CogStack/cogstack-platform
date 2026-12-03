@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.6](https://github.com/CogStack/cogstack-platform/compare/terraform-modules/openstack-kubernetes-k3s-v0.1.5...terraform-modules/openstack-kubernetes-k3s-v0.1.6) (2026-12-03)
+
+
+### Miscellaneous Chores
+
+* **main:** release helm-charts/jupyterhub-helm 0.6.0 ([#265](https://github.com/CogStack/cogstack-platform/issues/265)) ([c7a4a69](https://github.com/CogStack/cogstack-platform/commit/c7a4a69f6018e4fa7636a3baa828c9fe96d3e5b8))
+
 ## [0.1.5](https://github.com/CogStack/cogstack-platform/compare/terraform-modules/openstack-kubernetes-k3s-v0.1.4...terraform-modules/openstack-kubernetes-k3s-v0.1.5) (2026-12-03)
 
 
