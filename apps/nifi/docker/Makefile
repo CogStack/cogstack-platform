@@ -83,7 +83,7 @@ start-nifi-prod: ## Start the published NiFi and NGINX images on cogstack-net
 
 build-nifi-image: ## Build the local NiFi image without starting services
 	$(WITH_ENV) docker build \
-		--build-arg NIFI_VERSION="$${NIFI_VERSION:-2.12.0}" \
+		--build-arg NIFI_VERSION="$${NIFI_VERSION:-2.13.0}" \
 		--build-arg NIFI_BASE_IMAGE \
 		--build-arg NIFI_UID="$${COGSTACK_LOCAL_UID:-1000}" \
 		--build-arg NIFI_GID="$${COGSTACK_LOCAL_GID:-1000}" \

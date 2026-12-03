@@ -42,8 +42,8 @@ Preserve `NIFI_SENSITIVE_PROPS_KEY` with the flow configuration so NiFi can
 decrypt saved sensitive properties. For a non-local deployment, set
 `NIFI_WEB_PROXY_HOST` to the browser-facing host and port. If you change
 `NIFI_EXTERNAL_PORT_NGINX`, update that allowlist entry as well. See
-[Apache's startup script](https://github.com/apache/nifi/blob/rel/nifi-2.12.0/nifi-docker/dockerhub/sh/start.sh)
-and [Docker setup guide](https://github.com/apache/nifi/blob/rel/nifi-2.12.0/nifi-docker/dockerhub/README.md)
+[Apache's startup script](https://github.com/apache/nifi/blob/rel/nifi-2.13.0/nifi-docker/dockerhub/sh/start.sh)
+and [Docker setup guide](https://github.com/apache/nifi/blob/rel/nifi-2.13.0/nifi-docker/dockerhub/README.md)
 for additional settings.
 
 ### TLS certificates
