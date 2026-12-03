@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.4.0](https://github.com/CogStack/cogstack-platform/compare/cogstack-jupyter-hub-v2.3.14...cogstack-jupyter-hub-v2.4.0) (2026-12-03)
+
+
+### Features
+
+* updated j-hub img release refs. ([1ac2ef3](https://github.com/CogStack/cogstack-platform/commit/1ac2ef3ed711f88cfb1c03e5b2758ef7d84d2856))
+
 ## [2.3.14](https://github.com/CogStack/cogstack-platform/compare/cogstack-jupyter-hub-v2.3.13...cogstack-jupyter-hub-v2.3.14) (2026-12-03)
 
 
