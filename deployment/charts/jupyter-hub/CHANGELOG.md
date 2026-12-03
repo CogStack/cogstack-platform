@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/CogStack/cogstack-platform/compare/helm-charts/jupyterhub-helm-v0.5.0...helm-charts/jupyterhub-helm-v0.6.0) (2026-12-03)
+
+
+### Features
+
+* updated j-hub img release refs. ([1ac2ef3](https://github.com/CogStack/cogstack-platform/commit/1ac2ef3ed711f88cfb1c03e5b2758ef7d84d2856))
+
 ## [0.5.1](https://github.com/CogStack/cogstack-platform/compare/helm-charts/cogstack-jupyterhub-helm-v0.5.0...helm-charts/cogstack-jupyterhub-helm-v0.5.1) (2026-11-04)
 
 
