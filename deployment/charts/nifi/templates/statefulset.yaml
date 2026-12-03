@@ -1,3 +1,6 @@
+{{- if not (has (toString .Values.replicaCount) (list "0" "1")) -}}
+  {{- fail "NiFi supports replicaCount 1, or 0 for maintenance and CI." -}}
+{{- end -}}
 {{- $dedicatedDirectories := list "flowfile_repository" "content_repository" -}}
 {{- $sharedDirectories := list "provenance_repository" "database_repository" "state" "conf" -}}
 {{- $directories := concat $dedicatedDirectories $sharedDirectories -}}
