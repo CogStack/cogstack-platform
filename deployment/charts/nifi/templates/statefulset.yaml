@@ -1,4 +1,12 @@
-{{- $directories := list "flowfile_repository" "content_repository" "provenance_repository" "database_repository" "state" "conf" -}}
+{{- $dedicatedDirectories := list "flowfile_repository" "content_repository" -}}
+{{- $sharedDirectories := list "provenance_repository" "database_repository" "state" "conf" -}}
+{{- $directories := concat $dedicatedDirectories $sharedDirectories -}}
+{{- $volumes := .Values.persistence.volumes | default dict -}}
+{{- $useSharedClaim := ne $volumes.shared nil -}}
+{{- $claimKeys := $directories -}}
+{{- if $useSharedClaim -}}
+  {{- $claimKeys = append $dedicatedDirectories "shared" -}}
+{{- end -}}
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -73,8 +81,11 @@ spec:
                 sync -f /mnt/conf
               fi
           volumeMounts:
-            - name: conf
+            - name: {{ ternary "shared" "conf" $useSharedClaim }}
               mountPath: /mnt/conf
+              {{- if $useSharedClaim }}
+              subPath: conf
+              {{- end }}
       containers:
         - name: nifi
           securityContext:
@@ -106,8 +117,12 @@ spec:
 
           volumeMounts:
             {{- range $directory := $directories }}
-            - name: {{ $directory | replace "_" "-" }}
+            {{- $sharedMount := and $useSharedClaim (has $directory $sharedDirectories) }}
+            - name: {{ ternary "shared" ($directory | replace "_" "-") $sharedMount }}
               mountPath: /opt/nifi/nifi-current/{{ $directory }}
+              {{- if $sharedMount }}
+              subPath: {{ $directory }}
+              {{- end }}
             {{- end }}
 
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
@@ -127,14 +142,14 @@ spec:
             {{- toYaml .Values.resources | nindent 12 }}
 
   volumeClaimTemplates:
-    {{- range $directory := $directories }}
-    {{- $claim := required (printf "persistence.volumes.%s is required" $directory) (index $.Values.persistence.volumes $directory) }}
+    {{- range $claimKey := $claimKeys }}
+    {{- $claim := required (printf "persistence.volumes.%s is required" $claimKey) (index $volumes $claimKey) }}
     {{- $storageClass := $.Values.persistence.storageClassName }}
     {{- if hasKey $claim "storageClassName" }}
       {{- $storageClass = $claim.storageClassName }}
     {{- end }}
     - metadata:
-        name: {{ $directory | replace "_" "-" }}
+        name: {{ $claimKey | replace "_" "-" }}
       spec:
         accessModes:
           {{- toYaml (default $.Values.persistence.accessModes $claim.accessModes) | nindent 10 }}
@@ -144,5 +159,5 @@ spec:
         volumeMode: Filesystem
         resources:
           requests:
-            storage: {{ required (printf "persistence.volumes.%s.size is required" $directory) $claim.size | quote }}
+            storage: {{ required (printf "persistence.volumes.%s.size is required" $claimKey) $claim.size | quote }}
     {{- end }}

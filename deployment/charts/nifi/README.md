@@ -13,8 +13,8 @@ in the environment or `deployment/env/authentication.env`. The loader uses
 OpenSSL and prompts for a deployment password if needed. It preserves the
 existing `NIFI_SENSITIVE_PROPS_KEY` when upgrading.
 
-The namespace needs a StorageClass or persistent volumes for the six claims per
-replica. NiFi grants full access in HTTP mode. Use a cluster that enforces
+The namespace needs a StorageClass or persistent volumes for the chart's claims.
+NiFi grants full access in HTTP mode. Use a cluster that enforces
 NetworkPolicy so the chart can restrict access to the NGINX pods in the same
 namespace.
 
@@ -37,7 +37,7 @@ Use the NGINX `/nifi/` and `/nifi-api/` routes with HTTP Basic authentication.
 
 ## Persistent configuration and data
 
-The chart creates six PVCs per replica. Set their sizes in
+The chart creates six PVCs per replica by default. Set their sizes in
 `apps/nifi/env/nifi.env` using Kubernetes quantities such as `200Gi`.
 [NiFi environment settings](../../../apps/nifi/README.md#environment-files)
 
@@ -63,11 +63,35 @@ Claims are retained when the StatefulSet is deleted or scaled down. Configure
 storage with `persistence.storageClassName`, `persistence.accessModes` and
 `persistence.volumes.<name>`. A `null` StorageClass uses the cluster default;
 an empty string selects no StorageClass. Each claim can override the global
-StorageClass and access modes. Existing StatefulSet claim templates have
-Kubernetes immutability constraints; plan storage changes and backups separately.
+StorageClass and access modes. Kubernetes treats existing StatefulSet claim
+templates as immutable.
 
 Drivers, schemas and Python processors are bundled by the NiFi image. Startup
 and readiness probes use NiFi's loopback HTTP endpoint.
+
+### Three-claim layout
+
+For a new installation, pass a Helm values file with the shared claim size.
+
+```yaml
+persistence:
+  volumes:
+    shared:
+      size: 65Gi
+```
+
+The FlowFile and content repositories keep dedicated claims. The shared claim
+holds the provenance repository, database repository, local state and `conf`.
+Each directory mounts at its usual NiFi path using `subPath`. The example
+requests the same total capacity as the four individual claims at their default
+sizes. Size it for their combined usage and use split claims if provenance
+needs independent capacity or I/O.
+[NiFi repository storage guidance](https://nifi.apache.org/nifi-docs/administration-guide.html#content-repository)
+
+Use the same storage values on subsequent upgrades. Changing layouts for an
+existing release requires stopping NiFi, backing up the claims, and recreating
+the StatefulSet. Restore each affected directory into its target claim before
+starting NiFi, including the bootstrap marker in `conf`.
 
 ## Environment-based values
 
