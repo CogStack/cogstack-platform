@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.5](https://github.com/CogStack/cogstack-platform/compare/terraform-modules/openstack-kubernetes-k3s-v0.1.4...terraform-modules/openstack-kubernetes-k3s-v0.1.5) (2026-12-03)
+
+
+### Miscellaneous Chores
+
+* **main:** release cohorter 0.0.2 ([#261](https://github.com/CogStack/cogstack-platform/issues/261)) ([646ad5e](https://github.com/CogStack/cogstack-platform/commit/646ad5e260de53c94d7539e93d4e9ee94196e59c))
+
 ## [0.1.4](https://github.com/CogStack/cogstack-platform/compare/terraform-modules/openstack-kubernetes-k3s-v0.1.3...terraform-modules/openstack-kubernetes-k3s-v0.1.4) (2026-11-24)
 
 
