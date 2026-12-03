@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.3.14](https://github.com/CogStack/cogstack-platform/compare/cogstack-jupyter-hub-v2.3.13...cogstack-jupyter-hub-v2.3.14) (2026-12-03)
+
+
+### Dependencies
+
+* **jupyter:** bump aiohttp from 3.14.1 to 3.14.4 in /apps/jupyter-hub ([#256](https://github.com/CogStack/cogstack-platform/issues/256)) ([41092da](https://github.com/CogStack/cogstack-platform/commit/41092da3dfc97d42a97469d7aa9ce423f8a49582))
+* **jupyter:** bump certifi from 2026.5.20 to 2026.10.18 in /apps/jupyter-hub ([#257](https://github.com/CogStack/cogstack-platform/issues/257)) ([d731b9b](https://github.com/CogStack/cogstack-platform/commit/d731b9bf5de4f312bb41b799249369e2fab784c0))
+* **jupyter:** bump certifi in /apps/jupyter-hub ([d731b9b](https://github.com/CogStack/cogstack-platform/commit/d731b9bf5de4f312bb41b799249369e2fab784c0))
+
 ## [2.3.13](https://github.com/CogStack/cogstack-platform/compare/cogstack-jupyter-hub-v2.3.12...cogstack-jupyter-hub-v2.3.13) (2026-12-02)
 
 

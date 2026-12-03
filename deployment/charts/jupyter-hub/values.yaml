@@ -2,7 +2,7 @@ jupyterhub:
   hub:
     image:
       name: cogstacksystems/jupyter-hub
-      tag: "2.3.12"
+      tag: "2.3.14"
       pullPolicy: IfNotPresent
 
     config:
@@ -42,7 +42,7 @@ jupyterhub:
   singleuser:
     image:
       name: cogstacksystems/jupyter-singleuser
-      tag: "2.3.12"
+      tag: "2.3.14"
       pullPolicy: IfNotPresent
     extraEnv:
       JUPYTER_ALLOW_ROOT: "true"
