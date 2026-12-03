@@ -39,11 +39,11 @@ RUN set -eux; \
       git \
       iputils-ping \
       jq \
+      libpq-dev \
       libsqlite3-dev \
       libssl-dev \
       make \
       openssl \
-      postgresql-server-dev-all \
       python3.11 \
       python3.11-dev \
       python3-dev \
@@ -58,16 +58,9 @@ RUN set -eux; \
     apt-get clean; \
     rm -rf /var/lib/apt/lists/*
 
-# install rust, medcat requirement, install UV
+# Install uv as root.
 ENV HOME=/root
-ENV PATH="/root/.cargo/bin:${PATH}"
 ENV UV_INSTALL_DIR=/usr/local/bin
-
-RUN set -eux; \
-    curl -sSf https://sh.rustup.rs -o /tmp/rustup-init.sh; \
-    chmod +x /tmp/rustup-init.sh; \
-    /tmp/rustup-init.sh -y; \
-    rm /tmp/rustup-init.sh
 
 # Install the exact or minimum uv version required by the repository.
 COPY pyproject.toml /tmp/cogstack_nifi/pyproject.toml
@@ -83,8 +76,15 @@ RUN set -eux; \
 RUN uv pip install --no-cache-dir --break-system-packages --system --upgrade pip setuptools wheel
 
 # Install the locked runtime dependencies used by NiFi scripts and extensions.
+# Keep Rust available for source builds and remove it in the same layer.
 COPY uv.lock /tmp/cogstack_nifi/uv.lock
-RUN uv export \
+RUN set -eux; \
+    rust_toolchain="$(mktemp -d)"; \
+    export CARGO_HOME="$rust_toolchain/cargo" RUSTUP_HOME="$rust_toolchain/rustup"; \
+    export PATH="$CARGO_HOME/bin:$PATH"; \
+    curl -fsSL https://sh.rustup.rs -o "$rust_toolchain/install.sh"; \
+    sh "$rust_toolchain/install.sh" -y --profile minimal --no-modify-path; \
+    uv export \
       --project /tmp/cogstack_nifi \
       --frozen \
       --no-dev \
@@ -96,7 +96,8 @@ RUN uv export \
       --break-system-packages \
       --target=${NIFI_HOME}/python/framework \
       -r /tmp/cogstack_nifi/requirements.txt \
-      --index-url https://pypi.org/simple
+      --index-url https://pypi.org/simple \
+    && rm -rf "$rust_toolchain"
 
 #######################################################################################################
 
