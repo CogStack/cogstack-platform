@@ -27,6 +27,7 @@ ENV PIP_NO_CACHE_DIR=1
 # Turns off buffering for easier container logging
 ENV PYTHONUNBUFFERED=1
 
+
 USER root
 
 # Install system dependencies using the repositories provided by the base image.
@@ -189,7 +190,7 @@ RUN sed -i \
 
 # We keep a copy of the image conf folder because we use it later in Helm to copy contents directly to the PVC 
 # rather than doing the weird trick where we create a init container to copy contents, no more initContainer needed :)
-RUN cp -a "${NIFI_HOME}/conf" /tmp/cogstack_nifi/conf
+RUN cp -a "${NIFI_HOME}/conf" /tmp/cogstack_nifi/conf && chown -R "${NIFI_UID}:${NIFI_GID}" /tmp/cogstack_nifi/conf
 
 # Remap Apache's NiFi account for custom UID/GID builds. The owner-only
 # executables must follow the account when its UID changes.
@@ -209,6 +210,10 @@ RUN set -eux; \
       "${NIFI_HOME}"/{conf,logs,run,work,database_repository,flowfile_repository,content_repository,provenance_repository,state,nar_extensions,python_extensions} \
       /home/nifi /opt/nifi/pipeline/flowfile-errors /data /opt/models
 
+COPY --chmod=755 docker/entrypoint.sh /opt/nifi/scripts/cogstack-entrypoint.sh
+
+
+ENV COGSTACK_NIFI_MODE=docker
 ENV HOME=/home/nifi
 ENV NIFI_WEB_HTTPS_HOST="0.0.0.0"
 ENV PATH=/usr/local/bin:${JAVA_HOME}/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin
@@ -222,3 +227,5 @@ USER ${NIFI_UID}:${NIFI_GID}
 
 HEALTHCHECK --interval=30s --timeout=10s --start-period=300s --retries=3 \
   CMD ["/opt/nifi/scripts/cogstack-healthcheck.sh", "ready"]
+
+ENTRYPOINT ["/opt/nifi/scripts/cogstack-entrypoint.sh"]
