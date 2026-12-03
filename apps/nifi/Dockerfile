@@ -184,8 +184,12 @@ RUN sed -i \
       -e 's|^nifi.security.autoreload.enabled=.*|nifi.security.autoreload.enabled=true|' \
       -e 's|^nifi.flowcontroller.graceful.shutdown.period=.*|nifi.flowcontroller.graceful.shutdown.period=30 sec|' \
       "${NIFI_HOME}/conf/nifi.properties" \
-    && sed -i 's|^graceful.shutdown.seconds=.*|graceful.shutdown.seconds=60|' "${NIFI_HOME}/conf/bootstrap.conf" \
-    && cp -a "${NIFI_HOME}/conf" /tmp/cogstack_nifi/conf
+    && sed -i 's|^graceful.shutdown.seconds=.*|graceful.shutdown.seconds=60|' "${NIFI_HOME}/conf/bootstrap.conf" 
+
+
+# We keep a copy of the image conf folder because we use it later in Helm to copy contents directly to the PVC 
+# rather than doing the weird trick where we create a init container to copy contents, no more initContainer needed :)
+RUN cp -a "${NIFI_HOME}/conf" /tmp/cogstack_nifi/conf
 
 # Remap Apache's NiFi account for custom UID/GID builds. The owner-only
 # executables must follow the account when its UID changes.
@@ -212,7 +216,9 @@ ENV UV_CACHE_DIR=/opt/nifi/nifi-current/work/python/uv-cache
 ENV PYTHONPYCACHEPREFIX=/opt/nifi/nifi-current/work/python/pycache
 ENV NIFI_USER_SCRIPT_LOGS_DIR=/opt/nifi/nifi-current/logs/user_scripts
 ENV NIFI_USER_SCRIPT_DB_DIR=/opt/nifi/nifi-current/state/user_scripts/db
+
 WORKDIR /opt/nifi/nifi-current
 USER ${NIFI_UID}:${NIFI_GID}
+
 HEALTHCHECK --interval=30s --timeout=10s --start-period=300s --retries=3 \
   CMD ["/opt/nifi/scripts/cogstack-healthcheck.sh", "ready"]
