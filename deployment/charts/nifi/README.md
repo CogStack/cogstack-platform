@@ -6,7 +6,7 @@ NGINX handles HTTPS and login for the UI and API. [NGINX chart](../nginx/README.
 
 ## Prerequisites
 
-Run `make -C deployment k3s-load-auth SERVICE=nifi` to create or update `nifi-auth` with
+Run `make -C deployment k3s-load-auth nifi` to create or update `nifi-auth` with
 the NiFi flow encryption key and the NGINX `htpasswd` entry. Set
 `NIFI_SINGLE_USER_CREDENTIALS_USERNAME` and `NIFI_SINGLE_USER_CREDENTIALS_PASSWORD`
 in the environment or `deployment/env/authentication.env`. The loader uses

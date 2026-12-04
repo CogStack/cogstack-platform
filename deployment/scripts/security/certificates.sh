@@ -48,11 +48,11 @@ case "$action" in
             bash scripts/security/create_opensearch_client_admin_certs.sh
         ;;
     load)
-        service=${2:-${SERVICE:-all}}
+        service=${2:-}
         case "$service" in
             all) services=(nginx opensearch) ;;
             nginx|opensearch) services=("$service") ;;
-            *) printf 'Set SERVICE to nginx, opensearch, or all.\n' >&2; exit 2 ;;
+            *) printf 'Usage: make k3s-load-certs <nginx|opensearch|all>\n' >&2; exit 2 ;;
         esac
         manifests=()
         for service in "${services[@]}"; do
@@ -70,7 +70,7 @@ case "$action" in
             kubectl -n "$KUBE_NAMESPACE" apply --server-side --field-manager=cogstack-certificates -f -
         ;;
     delete)
-        selection=${2:-${CERT:-}}
+        selection=${2:-}
         case "$selection" in
             all) targets=("$certs_dir"/{root,nifi,opensearch,nginx}) ;;
             nifi|opensearch|nginx) targets=("$certs_dir/$selection") ;;

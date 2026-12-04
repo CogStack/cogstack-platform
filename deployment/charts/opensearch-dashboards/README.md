@@ -13,7 +13,7 @@ to share the `kibanaserver` password. If OpenSearch is already initialized, use
 its current `kibanaserver` password.
 
 ```bash
-make -C deployment k3s-load-auth SERVICE=opensearch-dashboards
+make -C deployment k3s-load-auth opensearch-dashboards
 make -C deployment install opensearch-dashboards
 ```
 

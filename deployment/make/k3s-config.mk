@@ -1,18 +1,28 @@
 # Kubernetes configuration
 
+k3s_auth_services := nifi opensearch-dashboards opensearch
+k3s_runtime_services := nginx opensearch
+
 # Make treats the positional service as a second goal.
 k3s_command := $(firstword $(filter k3s-load-auth k3s-delete-auth k3s-load-env k3s-load-certs,$(MAKECMDGOALS)))
-ifneq ($(and $(k3s_command),$(word 2,$(MAKECMDGOALS))),)
-k3s_services := all opensearch $(if $(filter k3s-load-env k3s-load-certs,$(k3s_command)),nginx,nifi opensearch-dashboards)
-k3s_service := $(filter $(k3s_services),$(word 2,$(MAKECMDGOALS)))
-ifneq ($(MAKECMDGOALS),$(k3s_command) $(k3s_service))
+ifneq ($(k3s_command),)
+k3s_services := all $(if $(filter k3s-load-env k3s-load-certs,$(k3s_command)),$(k3s_runtime_services),$(k3s_auth_services))
+k3s_argument := $(filter $(k3s_services),$(word 2,$(MAKECMDGOALS)))
+k3s_service := $(or $(k3s_argument),$(if $(filter-out k3s-delete-auth,$(k3s_command)),all))
+ifneq ($(origin SERVICE),undefined)
+$(error Pass the service name after $(k3s_command))
+endif
+ifneq ($(MAKECMDGOALS),$(strip $(k3s_command) $(k3s_argument)))
 $(error Use make $(k3s_command) with one service from $(k3s_services))
 endif
-export SERVICE
-$(k3s_command): override SERVICE := $(k3s_service)
-.PHONY: $(k3s_service)
-$(k3s_service): $(k3s_command)
+ifeq ($(k3s_service),)
+$(error Use make $(k3s_command) with one service from $(k3s_services))
+endif
+ifneq ($(k3s_argument),)
+.PHONY: $(k3s_argument)
+$(k3s_argument): $(k3s_command)
 	@:
+endif
 endif
 
 .PHONY: prepare
@@ -23,29 +33,24 @@ prepare: ## Render values and apply TLS, runtime, and auth resources for both st
 	$(MAKE) k3s-load-env-all
 	$(MAKE) k3s-load-auth-all
 
-tls_targets := k3s-load-certs-all k3s-load-certs-nginx k3s-load-certs-opensearch
+tls_targets := $(addprefix k3s-load-certs-,all $(k3s_runtime_services))
 .PHONY: k3s-load-certs $(tls_targets)
 
-k3s-load-certs: ## Apply TLS Secrets (make k3s-load-certs nginx, defaults to all)
-	@$(cert_script) load
+k3s-load-certs: $(addprefix k3s-load-certs-,$(k3s_service)) ## Apply TLS Secrets (make k3s-load-certs nginx, defaults to all)
 
 $(tls_targets):
 	@$(cert_script) load $(@:k3s-load-certs-%=%)
 
-.PHONY: k3s-load-auth k3s-load-auth-all k3s-load-auth-nifi k3s-load-auth-opensearch
-.PHONY: k3s-load-auth-opensearch-dashboards
+auth_targets := $(addprefix k3s-load-auth-,all $(k3s_auth_services))
+.PHONY: k3s-load-auth $(auth_targets)
+
+k3s-load-auth: $(addprefix k3s-load-auth-,$(k3s_service)) ## Apply authentication Secrets (make k3s-load-auth nifi, defaults to all)
 
 # Load Dashboards before OpenSearch so they share the service account password.
-k3s-load-auth: ## Apply authentication Secrets (make k3s-load-auth nifi, defaults to all)
-k3s-load-auth k3s-load-auth-all k3s-load-auth-nifi k3s-load-auth-opensearch k3s-load-auth-opensearch-dashboards:
+$(auth_targets):
 	@set -e; \
-	service=$(@:k3s-load-auth-%=%); \
-	if [ "$$service" = k3s-load-auth ]; then service="$${SERVICE:-all}"; fi; \
-	case "$$service" in \
-		all) services="nifi opensearch-dashboards opensearch";; \
-		nifi|opensearch|opensearch-dashboards) services="$$service";; \
-		*) printf 'Set SERVICE to nifi, opensearch, opensearch-dashboards, or all.\n' >&2; exit 2;; \
-	esac; \
+	services=$(@:k3s-load-auth-%=%); \
+	if [ "$$services" = all ]; then services="$(k3s_auth_services)"; fi; \
 	for service in $$services; do \
 		case "$$service" in \
 			nifi) bash scripts/security/load_nifi_auth.sh;; \
@@ -53,40 +58,27 @@ k3s-load-auth k3s-load-auth-all k3s-load-auth-nifi k3s-load-auth-opensearch k3s-
 		esac; \
 	done
 
-.PHONY: k3s-delete-auth k3s-delete-auth-all k3s-delete-auth-nifi
-.PHONY: k3s-delete-auth-opensearch k3s-delete-auth-opensearch-dashboards
+.PHONY: k3s-delete-auth
 
 k3s-delete-auth: ## Delete authentication Secrets for a service (make k3s-delete-auth nifi)
-	@service="$${SERVICE:-}"; \
-	case "$$service" in \
-		nifi|opensearch|opensearch-dashboards|all) $(MAKE) "k3s-delete-auth-$$service";; \
-		*) printf 'Use make k3s-delete-auth with one service from all nifi opensearch opensearch-dashboards.\n' >&2; exit 2;; \
-	esac
-
-k3s-delete-auth-all: k3s-delete-auth-nifi k3s-delete-auth-opensearch k3s-delete-auth-opensearch-dashboards
-
-k3s-delete-auth-nifi k3s-delete-auth-opensearch k3s-delete-auth-opensearch-dashboards:
 	@set -e; \
 	$(load_kube_namespace); \
-	case "$(@:k3s-delete-auth-%=%)" in \
-		nifi) secret=nifi-auth;; \
-		opensearch) secret=opensearch-security-bootstrap;; \
-		opensearch-dashboards) secret=dashboards-auth;; \
+	case "$(k3s_service)" in \
+		nifi) secrets=(nifi-auth);; \
+		opensearch) secrets=(opensearch-security-bootstrap);; \
+		opensearch-dashboards) secrets=(dashboards-auth);; \
+		all) secrets=(nifi-auth opensearch-security-bootstrap dashboards-auth);; \
 	esac; \
-	kubectl -n "$$namespace" delete secret "$$secret" --ignore-not-found
+	kubectl -n "$$namespace" delete secret "$${secrets[@]}" --ignore-not-found
 
-.PHONY: k3s-load-env k3s-load-env-all k3s-load-env-nginx k3s-load-env-opensearch
+env_targets := $(addprefix k3s-load-env-,$(k3s_runtime_services))
+.PHONY: k3s-load-env k3s-load-env-all $(env_targets)
 
-k3s-load-env: ## Apply runtime ConfigMaps (make k3s-load-env nginx, defaults to all)
-	@service="$${SERVICE:-all}"; \
-	case "$$service" in \
-		nginx|opensearch|all) $(MAKE) "k3s-load-env-$$service";; \
-		*) printf 'Set SERVICE to nginx, opensearch, or all.\n' >&2; exit 2;; \
-	esac
+k3s-load-env: $(addprefix k3s-load-env-,$(k3s_service)) ## Apply runtime ConfigMaps (make k3s-load-env nginx, defaults to all)
 
-k3s-load-env-all: k3s-load-env-nginx k3s-load-env-opensearch
+k3s-load-env-all: $(env_targets)
 
-k3s-load-env-nginx k3s-load-env-opensearch:
+$(env_targets):
 	@set -eo pipefail; \
 	$(load_kube_namespace); \
 	service=$(@:k3s-load-env-%=%); \

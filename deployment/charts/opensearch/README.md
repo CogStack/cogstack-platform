@@ -14,7 +14,7 @@ Use an absolute `SECURITY_DIR` for a custom certificate directory.
 
 ```bash
 make -C deployment cert opensearch-nodes NODES=opensearch-shared
-make -C deployment k3s-load-certs SERVICE=opensearch
+make -C deployment k3s-load-certs opensearch
 make -C deployment install opensearch-stack
 ```
 
@@ -24,7 +24,7 @@ and Dashboards. It uses `KUBE_NAMESPACE` from `deployment/env/general.env`.
 To install OpenSearch on its own, prepare the bootstrap Secret before installing.
 
 ```bash
-make -C deployment k3s-load-auth SERVICE=opensearch
+make -C deployment k3s-load-auth opensearch
 make -C deployment install opensearch
 ```
 

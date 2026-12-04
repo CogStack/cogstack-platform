@@ -10,12 +10,12 @@ release namespace.
 | `/opensearch/` | OpenSearch on `9200` | OpenSearch Security |
 | `/dashboards/` | OpenSearch Dashboards on `5601` | Dashboards login |
 
-Load `nginx-tls` with `make -C deployment k3s-load-certs SERVICE=nginx`, or provide a
+Load `nginx-tls` with `make -C deployment k3s-load-certs nginx`, or provide a
 TLS Secret and set `tls.existingSecret`. The certificate must cover the hostname
 or IP that clients use. `NGINX_TLS_NAMES` controls the names when generating a
 certificate with `make -C deployment cert nginx`.
 
-For NiFi, run `make -C deployment k3s-load-auth SERVICE=nifi` to load the password hash
+For NiFi, run `make -C deployment k3s-load-auth nifi` to load the password hash
 into `nifi-auth`. NGINX needs the `htpasswd` key in this Secret to grant access
 to NiFi.
 
