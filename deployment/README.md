@@ -108,8 +108,11 @@ reinstallation. To delete the OpenSearch data PVCs after uninstalling, run
 
 Use `make k3s-delete-auth SERVICE=<service>` to remove the selected authentication
 Secrets. It accepts the same service names as `k3s-load-auth`, including an
-explicit `SERVICE=all`. Use `make delete-certs-all` to remove generated local
-certificates, keys, and stores.
+explicit `SERVICE=all`.
+
+Use `make delete-cert nginx` to remove an entire local certificate bundle
+after confirming the prompt. Choose `nifi`, `opensearch`, `nginx`, or `all`.
+`make delete-cert all` also removes the root CA.
 
 ## Verify and access the applications
 
