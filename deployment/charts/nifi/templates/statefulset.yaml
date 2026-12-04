@@ -44,53 +44,9 @@ spec:
       securityContext:
         {{- toYaml .Values.podSecurityContext | nindent 8 }}
       terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
-      initContainers:
-        - name: initialize-conf
-          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
-          imagePullPolicy: {{ .Values.image.pullPolicy }}
-          securityContext:
-            {{- toYaml .Values.securityContext | nindent 12 }}
-          resources:
-            {{- toYaml .Values.resources | nindent 12 }}
-          command: ["/bin/sh", "-ec"]
-          args:
-            - |
-              marker=/mnt/conf/.nifi-bootstrap-incomplete
-              complete=/mnt/conf/.nifi-bootstrap-complete
-              if [ -e "$marker" ]; then
-                echo "Interrupted conf initialization; restore the conf PVC before starting NiFi." >&2
-                exit 1
-              fi
-              test -w /mnt/conf || { echo "The conf PVC is not writable by the configured NiFi UID/GID." >&2; exit 1; }
-              if [ ! -f "$complete" ]; then
-                if [ -n "$(find /mnt/conf -mindepth 1 -maxdepth 1 ! -name lost+found -print -quit)" ]; then
-                  echo "Unverified non-empty conf PVC; verify or restore its configuration before creating .nifi-bootstrap-complete." >&2
-                  exit 1
-                fi
-                touch "$marker"
-                sync -f /mnt/conf
-                find "$NIFI_HOME/conf" -mindepth 1 -maxdepth 1 \
-                  -exec cp -R --preserve=mode,timestamps -t /mnt/conf -- {} +
-              fi
-              for file in nifi.properties bootstrap.conf state-management.xml authorizers.xml login-identity-providers.xml logback.xml; do
-                if [ ! -s "/mnt/conf/$file" ] || [ ! -r "/mnt/conf/$file" ] || [ ! -w "/mnt/conf/$file" ]; then
-                  echo "Missing, empty or inaccessible NiFi configuration file: $file" >&2
-                  exit 1
-                fi
-              done
-              if [ -e "$marker" ]; then
-                sync -f /mnt/conf
-                mv "$marker" "$complete"
-                sync -f /mnt/conf
-              fi
-          volumeMounts:
-            - name: {{ ternary "shared" "conf" $useSharedClaim }}
-              mountPath: /mnt/conf
-              {{- if $useSharedClaim }}
-              subPath: conf
-              {{- end }}
+
       containers:
-        - name: nifi
+        - name: nifi-container
           securityContext:
             {{- toYaml .Values.securityContext | nindent 12 }}
           env:
@@ -99,24 +55,10 @@ spec:
                 secretKeyRef:
                   name: nifi-auth
                   key: NIFI_SENSITIVE_PROPS_KEY
-          command: ["/bin/sh", "-ec"]
-          args:
-            - |
-              # The upstream container entrypoint always configures HTTPS.
-              . /opt/nifi/scripts/common.sh
-              prop_replace 'nifi.web.http.host' '0.0.0.0'
-              prop_replace 'nifi.web.http.port' '{{ .Values.nifi.internalPort | int }}'
-              prop_replace 'nifi.remote.input.secure' 'false'
-              prop_replace 'nifi.security.autoreload.enabled' 'false'
-              sed -i -E \
-                -e 's/^(nifi\.web\.https\.(host|port))=.*/\1=/' \
-                -e 's/^(nifi\.security\.(keystore[^=]*|truststore[^=]*|keyPasswd))=.*/\1=/' \
-                -e 's/^(nifi\.security\.user\.(authorizer|login\.identity\.provider))=.*/\1=/' "$nifi_props_file"
-              prop_replace 'nifi.sensitive.props.key' "$NIFI_SENSITIVE_PROPS_KEY"
-              uncomment 'nifi.python.command' "$nifi_props_file"
-              prop_replace 'nifi.python.extensions.source.directory.default' "$NIFI_HOME/python_extensions"
-              prop_replace 'nifi.nar.library.autoload.directory' "$NIFI_HOME/nar_extensions"
-              exec "$NIFI_HOME/bin/nifi.sh" run
+            - name: COGSTACK_NIFI_MODE
+              value: "kubernetes"
+            - name: NIFI_WEB_HTTP_PORT
+              value: {{ .Values.nifi.internalPort | int | quote }}
 
           volumeMounts:
             {{- range $directory := $directories }}
