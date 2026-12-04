@@ -9,11 +9,11 @@ to the hostname or IP clients will use for NGINX. Set the certificate store
 passwords and provide deployment credentials. [Environment settings](#environment-settings)
 
 ```bash
-make certs
+make cert
 make install
 ```
 
-`make certs` generates the Kubernetes certificate bundle. `make install`
+`make cert` generates the Kubernetes certificate bundle. `make install`
 renders Helm values, applies the TLS Secrets, runtime ConfigMaps, and
 authentication Secrets, then installs or upgrades both stacks.
 
@@ -37,7 +37,7 @@ Docker, K3s, and Helm, then creates the namespace from `env/general.env`.
 
 Set `SECURITY_DIR` to use an existing bundle or write certificates to a different
 directory. It defaults to `deployment/security`, with the bundle under
-`certificates/`. Use `make certs CERT=nginx` to issue an NGINX certificate from
+`certificates/`. Use `make cert nginx` to issue an NGINX certificate from
 the existing CA, then `make k3s-load-certs SERVICE=nginx` to apply it.
 [Certificate targets](scripts/README.md#certificates)
 

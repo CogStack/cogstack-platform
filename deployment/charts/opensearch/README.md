@@ -13,7 +13,7 @@ Use an absolute `SECURITY_DIR` for a custom certificate directory.
 [Cluster prerequisites](https://docs.opensearch.org/latest/opensearch/install/helm/#prerequisites)
 
 ```bash
-make -C deployment certs CERT=opensearch-nodes NODES=opensearch-shared
+make -C deployment cert opensearch-nodes NODES=opensearch-shared
 make -C deployment k3s-load-certs SERVICE=opensearch
 make -C deployment install CHART=opensearch-stack
 ```

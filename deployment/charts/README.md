@@ -35,7 +35,7 @@ prerequisites, then run these commands from the repository root.
 
 ```bash
 make -C deployment setup-k3s-namespace
-make -C deployment certs
+make -C deployment cert
 make -C deployment install
 ```
 

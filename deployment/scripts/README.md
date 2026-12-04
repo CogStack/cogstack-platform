@@ -20,13 +20,13 @@ and loading. Choose a bundle when generating fresh certificates.
 
 | Command | Certificates |
 | --- | --- |
-| `make -C deployment certs` | CA, NGINX HTTPS, and OpenSearch transport |
-| `make -C deployment certs CERT=all` | K3s bundle plus the NiFi, OpenSearch admin, and Dashboards certificates for Docker |
-| `make -C deployment certs CERT=root` | Root CA |
-| `make -C deployment certs CERT=nifi` | NiFi certificate and stores using the existing CA |
-| `make -C deployment certs CERT=nginx` | NGINX HTTPS certificate using the existing CA |
-| `make -C deployment certs CERT=opensearch` | Shared OpenSearch transport and admin client certificates |
-| `make -C deployment certs CERT=opensearch-nodes NODES="node1 node2"` | OpenSearch node certificates using the existing CA |
+| `make -C deployment cert` | CA, NGINX HTTPS, and OpenSearch transport |
+| `make -C deployment cert all` | K3s bundle plus the NiFi, OpenSearch admin, and Dashboards certificates for Docker |
+| `make -C deployment cert root` | Root CA |
+| `make -C deployment cert nifi` | NiFi certificate and stores using the existing CA |
+| `make -C deployment cert nginx` | NGINX HTTPS certificate using the existing CA |
+| `make -C deployment cert opensearch` | Shared OpenSearch transport and admin client certificates |
+| `make -C deployment cert opensearch-nodes NODES="node1 node2"` | OpenSearch node certificates using the existing CA |
 
 For a direct invocation of the root CA generator, load the file to use its
 sample store password.
