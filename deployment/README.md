@@ -96,8 +96,8 @@ from a read-only checkout.
 | --- | --- |
 | `make helm-values CHART=nginx` | `all` (default), `nifi`, `nginx`, `opensearch`, `opensearch-dashboards` |
 | `make k3s-load-certs SERVICE=nginx` | `all` (default), `nginx`, `opensearch` |
-| `make k3s-load-env SERVICE=opensearch` | `all` (default), `nginx`, `opensearch` |
-| `make k3s-load-auth SERVICE=nifi` | `all` (default), `nifi`, `opensearch`, `opensearch-dashboards` |
+| `make k3s-load-env nginx` | `all` (default), `nginx`, `opensearch` |
+| `make k3s-load-auth nifi` | `all` (default), `nifi`, `opensearch`, `opensearch-dashboards` |
 
 ### Uninstall and clean up
 
@@ -106,9 +106,9 @@ above, including `jupyter-hub`. NiFi and OpenSearch PVCs are retained for
 reinstallation. To delete the OpenSearch data PVCs after uninstalling, run
 `make helm-delete-opensearch-volumes`.
 
-Use `make k3s-delete-auth SERVICE=<service>` to remove the selected authentication
-Secrets. It accepts the same service names as `k3s-load-auth`, including an
-explicit `SERVICE=all`.
+Use `make k3s-delete-auth <service>` to remove the selected authentication
+Secrets. It accepts the same service names as `k3s-load-auth`. Pass `all` to
+delete all authentication Secrets.
 
 Use `make delete-cert nginx` to remove an entire local certificate bundle
 after confirming the prompt. Choose `nifi`, `opensearch`, `nginx`, or `all`.

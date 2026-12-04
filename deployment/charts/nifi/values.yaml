@@ -2,7 +2,7 @@ nameOverride: ""
 fullnameOverride: ""
 
 replicaCount: 1
-allowedNodes: 
+allowedNodes: []
 
 image:
   repository: cogstacksystems/nifi
@@ -25,27 +25,27 @@ podSecurityContext:
 
 nifi:
   internalPort: 8443
-  web_proxy_host: localhost:8443,127.0.0.1:8443
+  web_proxy_host: localhost:8443,127.0.0.1:8443,nifi.cogstack:8443
 
 persistence:
   # null uses the cluster default; "" selects no StorageClass (pre-provisioned PVs).
   # Select a durable production backend; Retain does not replace backups.
-  storageClassName: 
+  storageClassName: null
   accessModes: [ReadWriteOnce]
   # Each claim can override storageClassName and accessModes.
   # Existing data must be restored while NiFi is stopped; no automatic migration or resizing.
   # Claim templates are immutable on existing StatefulSets; plan replacement/expansion explicitly.
   volumes:
     flowfile_repository:
-      size: "20Gi"
+      size: "50Gi"
     content_repository:
       size: "100Gi"
     provenance_repository:
-      size: "50Gi"
+      size: "100Gi"
     database_repository:
-      size: "5Gi"
+      size: "10Gi"
     state:
-      size: "5Gi"
+      size: "20Gi"
     conf:
       # Seeded only when empty; image upgrades never overwrite persisted configuration.
       # Existing PVCs without .nifi-bootstrap-complete require verification and explicit marking.
