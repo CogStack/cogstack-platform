@@ -29,38 +29,19 @@ install: ## Install or upgrade a chart or stack (CHART=all by default)
 	esac
 
 helm-install:
-	@set -e; \
-	$(load_kube_namespace); \
-	chart="charts/$${CHART:?Set CHART to a directory under deployment/charts}"; \
-	release="$$CHART"; \
-	args=(); \
-	case "$$CHART" in \
-		nifi|nginx) release="cogstack-$$CHART";; \
-		opensearch|opensearch-dashboards) \
-			helm repo add opensearch https://opensearch-project.github.io/helm-charts/; \
-			helm dependency build "$$chart";; \
-		jupyter-hub) \
-			build_dir=$$(mktemp -d "$${TMPDIR:-/tmp}/cogstack-jupyter-hub.XXXXXX"); \
-			trap 'rm -rf -- "$$build_dir"' EXIT; \
-			cp -R "$$chart" "$$build_dir/"; \
-			chart="$$build_dir/$$CHART"; \
-			chmod -R u+w "$$chart"; \
-			helm repo add jupyterhub https://hub.jupyter.org/helm-chart/; \
-			helm dependency build "$$chart";; \
-	esac; \
-	if [ "$$CHART" = opensearch ]; then \
-		args+=(--set-file "opensearch.config.opensearch\\.yml=$$chart/config/opensearch.yml"); \
-	fi; \
-	if [ -n "$${HELM_VALUES:-}" ]; then args+=(-f "$$HELM_VALUES"); fi; \
-	helm upgrade --install "$$release" "$$chart" -n "$$namespace" \
-		--wait --timeout "$${HELM_TIMEOUT:-10m}" "$${args[@]}"
+	@bash scripts/utils/helm_install.sh
+
+# Full installs apply both runtime ConfigMaps during preparation.
+helm_install_prepared := 0
 
 helm-install-all: prepare
-	$(MAKE) helm-install-nifi-stack
-	$(MAKE) helm-install-opensearch-stack BOOTSTRAP_OPENSEARCH_SECURITY=0
+	$(MAKE) helm-install-nifi-stack helm_install_prepared=1
+	$(MAKE) helm-install-opensearch-stack helm_install_prepared=1 BOOTSTRAP_OPENSEARCH_SECURITY=0
 
+ifneq ($(helm_install_prepared),1)
 helm-install-nginx: k3s-load-env-nginx
 helm-install-opensearch: k3s-load-env-opensearch
+endif
 
 helm-install-nifi helm-install-nginx helm-install-opensearch \
 helm-install-opensearch-dashboards helm-install-jupyter-hub:
@@ -76,33 +57,23 @@ helm-install-opensearch-stack:
 	$(MAKE) helm-install-opensearch HELM_VALUES=
 	$(MAKE) helm-install-opensearch-dashboards
 
-.PHONY: uninstall helm-uninstall-nifi helm-uninstall-nginx helm-uninstall-nifi-stack
-.PHONY: helm-uninstall-opensearch helm-uninstall-opensearch-dashboards helm-uninstall-opensearch-stack
-.PHONY: helm-uninstall-jupyter-hub
-.PHONY: helm-delete-opensearch-volumes
+.PHONY: uninstall helm-delete-opensearch-volumes
 
 uninstall: ## Uninstall an explicit CHART or stack and retain NiFi and OpenSearch PVCs
-	@chart="$${CHART:?Set CHART to a chart or stack listed in deployment/README.md}"; \
-	case "$$chart" in \
-		nifi-stack|opensearch-stack|nifi|nginx|opensearch|opensearch-dashboards|jupyter-hub) \
-			$(MAKE) "helm-uninstall-$$chart";; \
-		*) printf 'Unknown chart or stack %s. See deployment/README.md for uninstall options.\n' "$$chart" >&2; exit 2;; \
-	esac
-
-helm-uninstall-nifi helm-uninstall-nginx helm-uninstall-opensearch \
-helm-uninstall-opensearch-dashboards helm-uninstall-jupyter-hub:
 	@set -e; \
+	chart="$${CHART:?Set CHART to a chart or stack listed in deployment/README.md}"; \
+	case "$$chart" in \
+		nifi-stack) releases=(cogstack-nginx cogstack-nifi);; \
+		opensearch-stack) releases=(opensearch-dashboards opensearch);; \
+		nifi|nginx) releases=("cogstack-$$chart");; \
+		opensearch|opensearch-dashboards|jupyter-hub) releases=("$$chart");; \
+		*) printf 'Unknown chart or stack %s. See deployment/README.md for uninstall options.\n' "$$chart" >&2; exit 2;; \
+	esac; \
 	$(load_kube_namespace); \
-	release=$(@:helm-uninstall-%=%); \
-	case "$$release" in nifi|nginx) release="cogstack-$$release";; esac; \
-	helm uninstall "$$release" -n "$$namespace" --ignore-not-found \
-		--cascade foreground --wait --timeout "$${HELM_TIMEOUT:-10m}"
-
-helm-uninstall-nifi-stack: helm-uninstall-nginx
-	$(MAKE) helm-uninstall-nifi
-
-helm-uninstall-opensearch-stack: helm-uninstall-opensearch-dashboards
-	$(MAKE) helm-uninstall-opensearch
+	for release in "$${releases[@]}"; do \
+		helm uninstall "$$release" -n "$$namespace" --ignore-not-found \
+			--cascade foreground --wait --timeout "$${HELM_TIMEOUT:-10m}"; \
+	done
 
 helm-delete-opensearch-volumes: ## Delete OpenSearch data PVCs after uninstalling
 	@set -e; \
