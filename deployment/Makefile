@@ -2,6 +2,8 @@ SHELL := /usr/bin/env bash
 .SHELLFLAGS := -o pipefail -c
 .DEFAULT_GOAL := help
 
+load_kube_namespace = . ./env/general.env; namespace="$${KUBE_NAMESPACE:?Set KUBE_NAMESPACE in env/general.env}"
+
 include $(addprefix $(dir $(lastword $(MAKEFILE_LIST)))make/,setup.mk certs.mk k3s.mk charts.mk)
 
 .PHONY: help

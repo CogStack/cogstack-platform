@@ -60,8 +60,7 @@ k3s-delete-auth-all: k3s-delete-auth-nifi k3s-delete-auth-opensearch k3s-delete-
 
 k3s-delete-auth-nifi k3s-delete-auth-opensearch k3s-delete-auth-opensearch-dashboards:
 	@set -e; \
-	. ./env/general.env; \
-	namespace="$${KUBE_NAMESPACE:?Set KUBE_NAMESPACE in env/general.env}"; \
+	$(load_kube_namespace); \
 	case "$(@:k3s-delete-auth-%=%)" in \
 		nifi) secret=nifi-auth;; \
 		opensearch) secret=opensearch-security-bootstrap;; \
@@ -82,8 +81,7 @@ k3s-load-env-all: k3s-load-env-nginx k3s-load-env-opensearch
 
 k3s-load-env-nginx k3s-load-env-opensearch:
 	@set -eo pipefail; \
-	. ./env/general.env; \
-	namespace="$${KUBE_NAMESPACE:?Set KUBE_NAMESPACE in env/general.env}"; \
+	$(load_kube_namespace); \
 	service=$(@:k3s-load-env-%=%); \
 	env_file="./env/$$service.env"; \
 	if [[ "$$service" == opensearch || -f "$$env_file" ]]; then . "$$env_file"; fi; \

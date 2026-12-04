@@ -13,8 +13,8 @@ setup-k3s-cluster-remote: ## Install prerequisites, initialize the first server,
 
 setup-k3s-namespace: ## Create the namespace configured in env/general.env
 	@set -eo pipefail; \
-	. ./env/general.env; \
-	kubectl create namespace "$${KUBE_NAMESPACE:?Set KUBE_NAMESPACE in env/general.env}" --dry-run=client -o yaml | \
+	$(load_kube_namespace); \
+	kubectl create namespace "$$namespace" --dry-run=client -o yaml | \
 		kubectl apply --server-side --field-manager=cogstack-namespace -f -
 
 setup-verify: ## Check local Docker, Docker Compose, and K3s access without sudo
