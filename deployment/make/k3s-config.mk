@@ -1,9 +1,9 @@
 # Kubernetes configuration
 
 # Make treats the positional service as a second goal.
-k3s_command := $(firstword $(filter k3s-load-auth k3s-delete-auth k3s-load-env,$(MAKECMDGOALS)))
+k3s_command := $(firstword $(filter k3s-load-auth k3s-delete-auth k3s-load-env k3s-load-certs,$(MAKECMDGOALS)))
 ifneq ($(and $(k3s_command),$(word 2,$(MAKECMDGOALS))),)
-k3s_services := all opensearch $(if $(filter k3s-load-env,$(k3s_command)),nginx,nifi opensearch-dashboards)
+k3s_services := all opensearch $(if $(filter k3s-load-env k3s-load-certs,$(k3s_command)),nginx,nifi opensearch-dashboards)
 k3s_service := $(filter $(k3s_services),$(word 2,$(MAKECMDGOALS)))
 ifneq ($(MAKECMDGOALS),$(k3s_command) $(k3s_service))
 $(error Use make $(k3s_command) with one service from $(k3s_services))
@@ -15,7 +15,7 @@ $(k3s_service): $(k3s_command)
 	@:
 endif
 
-.PHONY: prepare k3s-prepare-all
+.PHONY: prepare
 
 prepare: ## Render values and apply TLS, runtime, and auth resources for both stacks
 	$(MAKE) helm-values-all
@@ -23,7 +23,14 @@ prepare: ## Render values and apply TLS, runtime, and auth resources for both st
 	$(MAKE) k3s-load-env-all
 	$(MAKE) k3s-load-auth-all
 
-k3s-prepare-all: prepare
+tls_targets := k3s-load-certs-all k3s-load-certs-nginx k3s-load-certs-opensearch
+.PHONY: k3s-load-certs $(tls_targets)
+
+k3s-load-certs: ## Apply TLS Secrets (make k3s-load-certs nginx, defaults to all)
+	@$(cert_script) load
+
+$(tls_targets):
+	@$(cert_script) load $(@:k3s-load-certs-%=%)
 
 .PHONY: k3s-load-auth k3s-load-auth-all k3s-load-auth-nifi k3s-load-auth-opensearch
 .PHONY: k3s-load-auth-opensearch-dashboards

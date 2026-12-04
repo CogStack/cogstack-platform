@@ -2,10 +2,10 @@
 
 .PHONY: setup-all setup-install-pre-requisites setup-k3s-cluster-init setup-verify setup-k3s-cluster-remote setup-k3s-namespace
 
-setup-install-pre-requisites: ## Install host tools, Docker, K3s, and Helm locally by default
+setup-install-pre-requisites:
 	bash scripts/installation_utils/install_os_tools_and_software.sh
 
-setup-k3s-cluster-init: ## Initialize the first K3s server on this machine
+setup-k3s-cluster-init:
 	bash scripts/installation_utils/setup_kubernetes_cluster.sh k3s server --cluster-init
 
 setup-k3s-cluster-remote: ## Install prerequisites, initialize the first server, and join the rest over SSH

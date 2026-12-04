@@ -38,7 +38,7 @@ Docker, K3s, and Helm, then creates the namespace from `env/general.env`.
 Set `SECURITY_DIR` to use an existing bundle or write certificates to a different
 directory. It defaults to `deployment/security`, with the bundle under
 `certificates/`. Use `make cert nginx` to issue an NGINX certificate from
-the existing CA, then `make k3s-load-certs SERVICE=nginx` to apply it.
+the existing CA, then `make k3s-load-certs nginx` to apply it.
 [Certificate targets](scripts/README.md#certificates)
 
 ## Environment settings
@@ -95,7 +95,7 @@ from a read-only checkout.
 | Makefile command | Values for the selector |
 | --- | --- |
 | `make helm-values CHART=nginx` | `all` (default), `nifi`, `nginx`, `opensearch`, `opensearch-dashboards` |
-| `make k3s-load-certs SERVICE=nginx` | `all` (default), `nginx`, `opensearch` |
+| `make k3s-load-certs nginx` | `all` (default), `nginx`, `opensearch` |
 | `make k3s-load-env nginx` | `all` (default), `nginx`, `opensearch` |
 | `make k3s-load-auth nifi` | `all` (default), `nifi`, `opensearch`, `opensearch-dashboards` |
 
