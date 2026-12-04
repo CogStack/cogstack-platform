@@ -4,24 +4,17 @@ SHELL := /usr/bin/env bash
 
 load_kube_namespace = . ./env/general.env; namespace="$${KUBE_NAMESPACE:?Set KUBE_NAMESPACE in env/general.env}"
 
-include $(addprefix $(dir $(lastword $(MAKEFILE_LIST)))make/,setup.mk certs.mk k3s-config.mk charts.mk)
+recipe_files := make/setup.mk make/certs.mk make/k3s-config.mk make/charts.mk
+include make/arguments.mk $(recipe_files)
 
 .PHONY: help
 
-# Use the first comment in each included file as its help section heading.
+# Use the first comment in each recipe file as its help section heading.
 help: ## Show deployment commands
 	@printf '%s\n' 'Deployment commands'
 	@awk -F ':.*## ' ' \
-		FNR == 1 && /^# / { labels[++count] = substr($$0, 3); next } \
-		NF == 2 && $$1 ~ /^[[:alnum:]_-]+$$/ { \
-			labels[++count] = $$1; descriptions[count] = $$2; \
-			if (length($$1) > width) width = length($$1); \
-		} \
-		END { \
-			for (i = 1; i <= count; i++) { \
-				if (i in descriptions) printf "  %-*s  %s\n", width, labels[i], descriptions[i]; \
-				else printf "\n%s\n", labels[i]; \
-			} \
-		}' $(MAKEFILE_LIST)
+		FNR == 1 && /^# / { printf "\n%s\n", substr($$0, 3); next } \
+		NF == 2 && $$1 ~ /^[[:alnum:]_-]+$$/ { printf "  %-30s  %s\n", $$1, $$2 }' \
+		Makefile $(recipe_files)
 	@printf '\n%s\n  %s\n' 'Remote setup example' \
 		'make setup-k3s-cluster-remote NODES="admin@server1 admin@server2 admin@server3"'
