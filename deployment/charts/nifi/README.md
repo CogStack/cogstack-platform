@@ -95,7 +95,7 @@ starting NiFi, including the bootstrap marker in `conf`.
 
 ## Environment-based values
 
-Run `make -C deployment helm-values CHART=nifi` to render `values.env.yaml` using
+Run `make -C deployment helm-values nifi` to render `values.env.yaml` using
 `deployment/env/nifi.env`, which links to `apps/nifi/env/nifi.env`. Set
 `NIFI_K3S_WHITELIST` to comma-separated names from `kubectl get nodes` to
 populate `allowedNodes`. An empty list allows any otherwise eligible node.

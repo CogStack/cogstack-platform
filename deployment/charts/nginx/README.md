@@ -23,7 +23,7 @@ On K3s using ServiceLB, disable the bundled Traefik controller on all servers
 with `--disable=traefik` to free port `443` for NGINX.
 
 ```bash
-make -C deployment install CHART=nginx
+make -C deployment install nginx
 ```
 
 For local access, set `service.type: ClusterIP` and forward the NGINX Service.

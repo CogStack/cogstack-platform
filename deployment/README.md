@@ -70,21 +70,21 @@ stacks in a separate step. For chart-specific prerequisites, see the
 
 | Makefile command | What it installs or upgrades |
 | --- | --- |
-| `make install CHART=nifi-stack` | NiFi, then NGINX for the HTTPS UI and API. |
-| `make install CHART=opensearch-stack` | OpenSearch, then Dashboards. |
-| `make install CHART=nifi` | The NiFi StatefulSet. Use NGINX for HTTPS access. |
-| `make install CHART=nginx` | The HTTPS gateway for the backends you deploy. |
-| `make install CHART=opensearch` | The OpenSearch cluster and its REST API. |
-| `make install CHART=opensearch-dashboards` | Dashboards. Install OpenSearch first. |
+| `make install nifi-stack` | NiFi, then NGINX for the HTTPS UI and API. |
+| `make install opensearch-stack` | OpenSearch, then Dashboards. |
+| `make install nifi` | The NiFi StatefulSet. Use NGINX for HTTPS access. |
+| `make install nginx` | The HTTPS gateway for the backends you deploy. |
+| `make install opensearch` | The OpenSearch cluster and its REST API. |
+| `make install opensearch-dashboards` | Dashboards. Install OpenSearch first. |
 
 `HELM_TIMEOUT` defaults to `10m`. Set `HELM_VALUES` to a path or `-` for
-standard input. For `CHART=opensearch-stack`, the override applies to Dashboards.
+standard input. For `make install opensearch-stack`, the override applies to Dashboards.
 Set `BOOTSTRAP_OPENSEARCH_SECURITY=0` on that stack to reuse existing auth Secrets.
-For other local charts, use `make helm-install CHART=<directory>`.
+For other local charts, pass the directory name under `charts/` to `make install`.
 
 ### Standalone JupyterHub
 
-Run `make install CHART=jupyter-hub` with the namespace from `env/general.env`
+Run `make install jupyter-hub` with the namespace from `env/general.env`
 in place. Use `make setup-k3s-namespace` to create the namespace if needed.
 The target stages the chart in a writable temporary directory, so it works
 from a read-only checkout.
@@ -94,15 +94,15 @@ from a read-only checkout.
 
 | Makefile command | Values for the selector |
 | --- | --- |
-| `make helm-values CHART=nginx` | `all` (default), `nifi`, `nginx`, `opensearch`, `opensearch-dashboards` |
+| `make helm-values nginx` | `all` (default), `nifi`, `nginx`, `opensearch`, `opensearch-dashboards` |
 | `make k3s-load-certs nginx` | `all` (default), `nginx`, `opensearch` |
 | `make k3s-load-env nginx` | `all` (default), `nginx`, `opensearch` |
 | `make k3s-load-auth nifi` | `all` (default), `nifi`, `opensearch`, `opensearch-dashboards` |
 
 ### Uninstall and clean up
 
-Use `make uninstall CHART=<chart-or-stack>` with one of the explicit names
-above, including `jupyter-hub`. NiFi and OpenSearch PVCs are retained for
+Use `make uninstall <chart-or-stack>` with one of the names in the install table
+or `jupyter-hub`. NiFi and OpenSearch PVCs are retained for
 reinstallation. To delete the OpenSearch data PVCs after uninstalling, run
 `make helm-delete-opensearch-volumes`.
 

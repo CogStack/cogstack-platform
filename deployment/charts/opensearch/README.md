@@ -15,7 +15,7 @@ Use an absolute `SECURITY_DIR` for a custom certificate directory.
 ```bash
 make -C deployment cert opensearch-nodes NODES=opensearch-shared
 make -C deployment k3s-load-certs SERVICE=opensearch
-make -C deployment install CHART=opensearch-stack
+make -C deployment install opensearch-stack
 ```
 
 The stack target prepares the authentication Secrets, then installs OpenSearch
@@ -25,7 +25,7 @@ To install OpenSearch on its own, prepare the bootstrap Secret before installing
 
 ```bash
 make -C deployment k3s-load-auth SERVICE=opensearch
-make -C deployment install CHART=opensearch
+make -C deployment install opensearch
 ```
 
 The loader requires `htpasswd`. Set `OPENSEARCH_KIBANA_PASSWORD` for
@@ -49,7 +49,7 @@ External clients use the NGINX `/opensearch/` route over HTTPS.
 ## Replicas
 
 Set `OPENSEARCH_K3S_REPLICA_COUNT` in `deployment/env/opensearch.env`
-and run `make -C deployment helm-values CHART=opensearch` before installing or
+and run `make -C deployment helm-values opensearch` before installing or
 scaling up with Helm. The default is one replica. Required pod anti-affinity
 places each replica on a separate Kubernetes node, so two replicas require
 two schedulable nodes.
@@ -75,7 +75,7 @@ or leave it empty to use the cluster default.
 Render the values and inspect the claim template before installing.
 
 ```bash
-make -C deployment helm-values CHART=opensearch
+make -C deployment helm-values opensearch
 helm template opensearch deployment/charts/opensearch -n cogstack \
   --show-only charts/opensearch/templates/statefulset.yaml
 ```

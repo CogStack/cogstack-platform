@@ -14,7 +14,7 @@ its current `kibanaserver` password.
 
 ```bash
 make -C deployment k3s-load-auth SERVICE=opensearch-dashboards
-make -C deployment install CHART=opensearch-dashboards
+make -C deployment install opensearch-dashboards
 ```
 
 The default values use `dashboards-auth` and `.kibana`, which matches the
