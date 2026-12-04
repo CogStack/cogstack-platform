@@ -59,6 +59,8 @@ spec:
               value: "kubernetes"
             - name: NIFI_WEB_HTTPS_PORT
               value: {{ .Values.nifi.internalPort | int | quote }}
+            - name: NIFI_WEB_PROXY_HOST
+              value: {{ .Values.nifi.web_proxy_host | toString | quote }}
 
           volumeMounts:
             {{- range $directory := $directories }}
