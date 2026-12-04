@@ -1,14 +1,19 @@
 # Helm values and releases
 
-.PHONY: helm-values-all helm-values-nifi helm-values-nginx helm-values-opensearch helm-values-opensearch-dashboards
+helm_values_targets := helm-values-nifi helm-values-nginx helm-values-opensearch helm-values-opensearch-dashboards
 
-helm-values-all: helm-values-nifi helm-values-nginx helm-values-opensearch helm-values-opensearch-dashboards ## Render all four charts' environment-based values
-helm-values-nifi: ## Render NiFi values.yaml from env/nifi.env
-helm-values-nginx: ## Render NGINX values.yaml from env/nifi.env and optional env/nginx.env
-helm-values-opensearch: ## Render OpenSearch values.yaml from env/opensearch.env
-helm-values-opensearch-dashboards: ## Render OpenSearch Dashboards values.yaml from env/opensearch-dashboards.env
+.PHONY: helm-values helm-values-all $(helm_values_targets)
 
-helm-values-nifi helm-values-nginx helm-values-opensearch helm-values-opensearch-dashboards:
+helm-values: ## Render values.yaml from env files (CHART=all by default)
+	@chart="$${CHART:-all}"; \
+	case "$$chart" in \
+		nifi|nginx|opensearch|opensearch-dashboards|all) $(MAKE) "helm-values-$$chart";; \
+		*) printf 'Set CHART to nifi, nginx, opensearch, opensearch-dashboards, or all.\n' >&2; exit 2;; \
+	esac
+
+helm-values-all: $(helm_values_targets)
+
+$(helm_values_targets):
 	@set -e; \
 	service=$(@:helm-values-%=%); \
 	env_file="./env/$$service.env"; \
@@ -76,26 +81,19 @@ helm-values-nifi helm-values-nginx helm-values-opensearch helm-values-opensearch
 	envsubst < "$$template" > "$$tmp/values.yaml"; \
 	mv -- "$$tmp/values.yaml" "$$chart/values.yaml"
 
-.PHONY: helm-install helm-install-all helm-install-nifi helm-install-nginx helm-install-nifi-stack
+.PHONY: install helm-install helm-install-all helm-install-nifi helm-install-nginx helm-install-nifi-stack
 .PHONY: helm-install-opensearch helm-install-opensearch-dashboards helm-install-opensearch-stack
 .PHONY: helm-install-jupyter-hub
 
-# Set KUBE_NAMESPACE in deployment/env/general.env and create the namespace
-# and required Secrets and ConfigMaps. Run these from the repository root.
-#   make -C deployment helm-install-nifi HELM_TIMEOUT=15m
-#   make -C deployment helm-install-nginx
-#   make -C deployment helm-install-nifi-stack
-# Load dashboards-auth first to share its service account password with bootstrap.
-#   make -C deployment k3s-load-auth-opensearch-dashboards
-#   make -C deployment k3s-load-auth-opensearch
-#   make -C deployment helm-install-opensearch
-#   make -C deployment helm-install-opensearch-dashboards HELM_VALUES=/path/to/dashboards-values.yaml
-# Set BOOTSTRAP_OPENSEARCH_SECURITY=0 to use existing auth Secrets.
-#   make -C deployment helm-install-opensearch-stack HELM_VALUES=/path/to/dashboards-values.yaml
-# The stack target uses HELM_VALUES for Dashboards.
-# HELM_VALUES accepts an absolute path, a path relative to deployment/, or - for stdin.
-# HELM_TIMEOUT defaults to 10m.
-helm-install: ## Install or upgrade CHART with optional HELM_VALUES and HELM_TIMEOUT
+install: ## Install or upgrade a chart or stack (CHART=all by default)
+	@chart="$${CHART:-all}"; \
+	case "$$chart" in \
+		all|nifi-stack|opensearch-stack|nifi|nginx|opensearch|opensearch-dashboards|jupyter-hub) \
+			$(MAKE) "helm-install-$$chart";; \
+		*) printf 'Unknown chart or stack %s. See deployment/README.md for install options.\n' "$$chart" >&2; exit 2;; \
+	esac
+
+helm-install:
 	@set -e; \
 	. ./env/general.env; \
 	namespace="$${KUBE_NAMESPACE:?Set KUBE_NAMESPACE in env/general.env}"; \
@@ -123,41 +121,39 @@ helm-install: ## Install or upgrade CHART with optional HELM_VALUES and HELM_TIM
 	helm upgrade --install "$$release" "$$chart" -n "$$namespace" \
 		--wait --timeout "$${HELM_TIMEOUT:-10m}" "$${args[@]}"
 
-helm-install-all: k3s-prepare-all ## Prepare and install or upgrade both application stacks
+helm-install-all: prepare
 	$(MAKE) helm-install-nifi-stack
 	$(MAKE) helm-install-opensearch-stack BOOTSTRAP_OPENSEARCH_SECURITY=0
 
-helm-install-nifi: ## Install or upgrade NiFi
-helm-install-nginx: k3s-load-env-nginx ## Load the NGINX environment, then install or upgrade NGINX
-helm-install-opensearch: k3s-load-env-opensearch ## Load the OpenSearch environment, then install or upgrade OpenSearch
-helm-install-opensearch-dashboards: ## Install or upgrade OpenSearch Dashboards
-helm-install-jupyter-hub: ## Install or upgrade standalone JupyterHub
+helm-install-nginx: k3s-load-env-nginx
+helm-install-opensearch: k3s-load-env-opensearch
 
 helm-install-nifi helm-install-nginx helm-install-opensearch \
 helm-install-opensearch-dashboards helm-install-jupyter-hub:
 	$(MAKE) helm-install CHART=$(@:helm-install-%=%)
 
-helm-install-nifi-stack: helm-install-nifi ## Load the runtime environment and install or upgrade NiFi and NGINX
+helm-install-nifi-stack: helm-install-nifi
 	$(MAKE) helm-install-nginx
 
-helm-install-opensearch-stack: ## Install OpenSearch and then Dashboards
+helm-install-opensearch-stack:
 	@if [ "$${BOOTSTRAP_OPENSEARCH_SECURITY:-1}" = 1 ]; then \
-		$(MAKE) k3s-load-auth-opensearch-dashboards && $(MAKE) k3s-bootstrap-opensearch; \
+		$(MAKE) k3s-load-auth-opensearch-dashboards && $(MAKE) k3s-load-auth-opensearch; \
 	fi
 	$(MAKE) helm-install-opensearch HELM_VALUES=
 	$(MAKE) helm-install-opensearch-dashboards
 
-.PHONY: helm-uninstall-nifi helm-uninstall-nginx helm-uninstall-nifi-stack
+.PHONY: uninstall helm-uninstall-nifi helm-uninstall-nginx helm-uninstall-nifi-stack
 .PHONY: helm-uninstall-opensearch helm-uninstall-opensearch-dashboards helm-uninstall-opensearch-stack
 .PHONY: helm-uninstall-jupyter-hub
 .PHONY: helm-delete-opensearch-volumes
 
-# Reinstall in the same namespace with the same StatefulSet names to reuse the retained PVCs.
-helm-uninstall-nifi: ## Uninstall NiFi and retain its PVCs
-helm-uninstall-nginx: ## Uninstall NGINX
-helm-uninstall-opensearch: ## Uninstall OpenSearch and retain its PVCs
-helm-uninstall-opensearch-dashboards: ## Uninstall OpenSearch Dashboards
-helm-uninstall-jupyter-hub: ## Uninstall standalone JupyterHub
+uninstall: ## Uninstall an explicit CHART or stack and retain NiFi and OpenSearch PVCs
+	@chart="$${CHART:?Set CHART to a chart or stack listed in deployment/README.md}"; \
+	case "$$chart" in \
+		nifi-stack|opensearch-stack|nifi|nginx|opensearch|opensearch-dashboards|jupyter-hub) \
+			$(MAKE) "helm-uninstall-$$chart";; \
+		*) printf 'Unknown chart or stack %s. See deployment/README.md for uninstall options.\n' "$$chart" >&2; exit 2;; \
+	esac
 
 helm-uninstall-nifi helm-uninstall-nginx helm-uninstall-opensearch \
 helm-uninstall-opensearch-dashboards helm-uninstall-jupyter-hub:
@@ -169,10 +165,10 @@ helm-uninstall-opensearch-dashboards helm-uninstall-jupyter-hub:
 	helm uninstall "$$release" -n "$$namespace" --ignore-not-found \
 		--cascade foreground --wait --timeout "$${HELM_TIMEOUT:-10m}"
 
-helm-uninstall-nifi-stack: helm-uninstall-nginx ## Uninstall NGINX, then NiFi, and retain PVCs
+helm-uninstall-nifi-stack: helm-uninstall-nginx
 	$(MAKE) helm-uninstall-nifi
 
-helm-uninstall-opensearch-stack: helm-uninstall-opensearch-dashboards ## Uninstall Dashboards, then OpenSearch, and retain PVCs
+helm-uninstall-opensearch-stack: helm-uninstall-opensearch-dashboards
 	$(MAKE) helm-uninstall-opensearch
 
 helm-delete-opensearch-volumes: ## Delete OpenSearch data PVCs after uninstalling

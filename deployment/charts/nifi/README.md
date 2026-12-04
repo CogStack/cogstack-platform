@@ -6,7 +6,7 @@ NGINX handles HTTPS and login for the UI and API. [NGINX chart](../nginx/README.
 
 ## Prerequisites
 
-Run `make -C deployment k3s-load-auth-nifi` to create or update `nifi-auth` with
+Run `make -C deployment k3s-load-auth SERVICE=nifi` to create or update `nifi-auth` with
 the NiFi flow encryption key and the NGINX `htpasswd` entry. Set
 `NIFI_SINGLE_USER_CREDENTIALS_USERNAME` and `NIFI_SINGLE_USER_CREDENTIALS_PASSWORD`
 in the environment or `deployment/env/authentication.env`. The loader uses
@@ -95,7 +95,7 @@ starting NiFi, including the bootstrap marker in `conf`.
 
 ## Environment-based values
 
-Run `make -C deployment helm-values-nifi` to render `values.env.yaml` using
+Run `make -C deployment helm-values CHART=nifi` to render `values.env.yaml` using
 `deployment/env/nifi.env`, which links to `apps/nifi/env/nifi.env`. Set
 `NIFI_K3S_WHITELIST` to comma-separated names from `kubectl get nodes` to
 populate `allowedNodes`. An empty list allows any otherwise eligible node.
