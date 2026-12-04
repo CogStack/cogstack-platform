@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.4.1](https://github.com/CogStack/cogstack-platform/compare/cogstack-jupyter-hub-v2.4.0...cogstack-jupyter-hub-v2.4.1) (2026-12-04)
+
+
+### Dependencies
+
+* **jupyter:** bump anyio from 4.13.0 to 4.14.2 in /apps/jupyter-hub ([#269](https://github.com/CogStack/cogstack-platform/issues/269)) ([a31fd0f](https://github.com/CogStack/cogstack-platform/commit/a31fd0ffdf2c5a450bb596c9b5d4363d86fbe6a1))
+
 ## [2.4.0](https://github.com/CogStack/cogstack-platform/compare/cogstack-jupyter-hub-v2.3.14...cogstack-jupyter-hub-v2.4.0) (2026-12-03)
 
 
