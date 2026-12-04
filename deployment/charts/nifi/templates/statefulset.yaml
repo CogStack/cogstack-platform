@@ -57,7 +57,7 @@ spec:
                   key: NIFI_SENSITIVE_PROPS_KEY
             - name: COGSTACK_NIFI_MODE
               value: "kubernetes"
-            - name: NIFI_WEB_HTTP_PORT
+            - name: NIFI_WEB_HTTPS_PORT
               value: {{ .Values.nifi.internalPort | int | quote }}
 
           volumeMounts:
@@ -77,7 +77,7 @@ spec:
               containerPort: {{ .Values.nifi.internalPort | int }}
           startupProbe:
             exec: &healthcheck
-              command: ["curl", "-fsS", "--noproxy", "*", "-o", "/dev/null", "http://127.0.0.1:{{ .Values.nifi.internalPort }}/nifi-api/authentication/configuration"]
+              command: ["curl", "-4kfsS", "--noproxy", "*", "-o", "/dev/null", "https://localhost:{{ .Values.nifi.internalPort }}/nifi-api/authentication/configuration"]
             timeoutSeconds: 10
             failureThreshold: 30
           readinessProbe:

@@ -6,7 +6,7 @@ allowedNodes: []
 
 image:
   repository: cogstacksystems/nifi
-  tag: "latest"
+  tag: "nifi_chart_updates"
   pullPolicy: Always
 
 
@@ -24,7 +24,7 @@ podSecurityContext:
   fsGroupChangePolicy: OnRootMismatch
 
 nifi:
-  internalPort: 8080
+  internalPort: 8443
 
 persistence:
   # null uses the cluster default; "" selects no StorageClass (pre-provisioned PVs).
