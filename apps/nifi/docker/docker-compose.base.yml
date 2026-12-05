@@ -75,7 +75,7 @@ services:
     shm_size: ${NGINX_SHM_SIZE:-512mb}
     environment:
       NIFI_INTERNAL_PORT_NGINX: ${NIFI_INTERNAL_PORT_NGINX:-8443}
-      NIFI_WEB_PROXY_PORT: ${NIFI_WEB_PROXY_PORT:-${NIFI_EXTERNAL_PORT_NGINX:-8443}}
+      NIFI_WEB_PROXY_PORT: ${NIFI_WEB_PROXY_PORT:-${NIFI_INTERNAL_PORT_NGINX:-8443}}
       NIFI_INTERNAL_PORT: ${NIFI_INTERNAL_PORT:-8443}
       NIFI_UPSTREAM_HOST: ${NIFI_UPSTREAM_HOST:-nifi}
       NIFI_UPSTREAM_PORT: ${NIFI_UPSTREAM_PORT:-${NIFI_WEB_HTTPS_PORT:-${NIFI_INTERNAL_PORT:-8443}}}
@@ -99,7 +99,7 @@ services:
       - <<: *root-ca
         target: /certificates/root/root-ca.pem
     ports:
-      - "${NIFI_EXTERNAL_PORT_NGINX:-8443}:${NIFI_INTERNAL_PORT_NGINX:-8443}"
+      - "${NIFI_INTERNAL_PORT_NGINX:-8443}:${NIFI_INTERNAL_PORT_NGINX:-8443}"
     networks: [cognet]
     logging: *nifi-logging-common
 
