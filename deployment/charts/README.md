@@ -7,14 +7,15 @@ Folder names use component names, such as `medcat-service` and `jupyter-hub`.
 ## Kubernetes HTTPS entry point
 
 Deploy the four standalone charts in the same namespace. NGINX serves HTTPS
-for the stack and forwards requests to the application Services over HTTP.
+for the stack. It connects to NiFi over HTTPS and to OpenSearch and Dashboards
+over HTTP.
 
 - **NiFi (`nifi/`)** runs Apache NiFi as a StatefulSet with persistent storage
   for flow configuration and repositories. A NetworkPolicy restricts its
-  internal HTTP port `8080` to NGINX pods. Users reach the UI at `/nifi/` and the
+  internal HTTPS port `8443` to NGINX pods. Users reach the UI at `/nifi/` and the
   API at `/nifi-api/`. [NiFi chart](nifi/README.md)
 - **NGINX (`nginx/`)** exposes a `LoadBalancer` Service on port `443` and
-  terminates TLS with the `nginx-tls` Secret. It handles NiFi Basic Auth using
+  terminates TLS with the `nginx-tls` Secret. NiFi handles its own login using
   credentials from `nifi-auth`. [NGINX chart](nginx/README.md)
 - **OpenSearch (`opensearch/`)** runs a StatefulSet with persistent storage.
   OpenSearch Security controls access to the HTTP REST API on port `9200`, which
@@ -35,11 +36,12 @@ prerequisites, then run these commands from the repository root.
 
 ```bash
 make -C deployment setup-k3s-namespace
-make -C deployment certs-k3s
-make -C deployment helm-install-all
+make -C deployment cert
+make -C deployment install
 ```
 
-Existing deployments must reload `nifi-auth` for NGINX before upgrading.
+Run `make -C deployment k3s-load-auth nifi` before upgrading NiFi and NGINX
+together to populate the native login credentials in `nifi-auth`.
 OpenSearch upgrades also require the bootstrap Secret and preparation of
 administrative access when using an admin certificate. [OpenSearch upgrade details](opensearch/README.md#install)
 
@@ -59,7 +61,7 @@ helm template cogstack-nginx deployment/charts/nginx --namespace cogstack
 ```
 
 See each chart's README for the ConfigMaps, Secrets and storage needed before
-installation. Run `make -C deployment helm-values-<chart>` for NiFi, NGINX,
+installation. Run `make -C deployment helm-values <chart>` for NiFi, NGINX,
 OpenSearch, or OpenSearch Dashboards to render `values.env.yaml` into
 `values.yaml` using `deployment/env/<chart>.env`. NGINX reads `nifi.env` for
 its listener port and applies `nginx.env` when present. Docker memory sizes such

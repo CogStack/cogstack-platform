@@ -18,10 +18,15 @@ or the generator's configuration.
 The Makefile loads `deployment/env/certificates.env` for certificate generation
 and loading. Choose a bundle when generating fresh certificates.
 
-| Target | Certificates |
+| Command | Certificates |
 | --- | --- |
-| `certs-k3s` | CA, NGINX HTTPS, and OpenSearch transport |
-| `certs-all` | K3s bundle plus the NiFi, OpenSearch admin, and Dashboards certificates for Docker |
+| `make -C deployment cert` | CA, NGINX HTTPS, and OpenSearch transport |
+| `make -C deployment cert all` | K3s bundle plus the NiFi, OpenSearch admin, and Dashboards certificates for Docker |
+| `make -C deployment cert root` | Root CA |
+| `make -C deployment cert nifi` | NiFi certificate and stores using the existing CA |
+| `make -C deployment cert nginx` | NGINX HTTPS certificate using the existing CA |
+| `make -C deployment cert opensearch` | Shared OpenSearch transport and admin client certificates |
+| `make -C deployment cert opensearch-nodes NODES="node1 node2"` | OpenSearch node certificates using the existing CA |
 
 For a direct invocation of the root CA generator, load the file to use its
 sample store password.
@@ -96,7 +101,7 @@ prefix. Use the issued node and admin subjects in the corresponding OpenSearch
 DN settings.
 
 Kubernetes uses the NGINX certificate and the OpenSearch transport certificate.
-Load them with `make -C deployment k3s-load-certs-all`.
+Load them with `make -C deployment k3s-load-certs`.
 
 ## Install, initialize and verify
 
