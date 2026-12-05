@@ -1,9 +1,12 @@
 opensearch-dashboards:
   opensearchHosts: http://opensearch-cluster-master:9200
+  service:
+    port: 5601
   opensearchAccount:
     secret: dashboards-auth
   config:
     opensearch_dashboards.yml:
+      server.port: 5601
       server.ssl.enabled: false
       server.basePath: /dashboards
       server.rewriteBasePath: true

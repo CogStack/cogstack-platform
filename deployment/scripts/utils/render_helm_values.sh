@@ -4,7 +4,11 @@ set -eo pipefail
 service=${1:?Set a chart name}
 env_file="./env/$service.env"
 set -a
+if [[ "$service" == nginx || "$service" == opensearch-dashboards ]]; then
+    . ./env/opensearch.env
+fi
 if [ "$service" = nginx ]; then
+    . ./env/opensearch-dashboards.env
     : "${NGINX_DOCKER_CPU_MIN:=1}" "${NGINX_DOCKER_CPU_MAX:=1}" "${NGINX_DOCKER_RAM:=512M}"
     if [ -f "$env_file" ] && [ -f ./env/nifi.env ]; then . ./env/nifi.env; fi
     [ -f "$env_file" ] || env_file=./env/nifi.env

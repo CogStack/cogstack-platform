@@ -1,5 +1,6 @@
 opensearch:
   replicas: 1
+  httpPort: 9200
   protocol: http
   antiAffinity: hard
   nodeAffinity: {}
@@ -10,6 +11,8 @@ opensearch:
     storageClass: ""
   # Supply opensearch.yml with --set-file as shown in the README.
   extraEnvs:
+    - name: http.port
+      value: "9200"
     - name: DISABLE_INSTALL_DEMO_CONFIG
       value: "true"
     - name: plugins.security.ssl.http.enabled
