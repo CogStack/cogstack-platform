@@ -5,10 +5,10 @@ kind: ServiceAccount
 metadata:
   name: opensearch-dashboards-dashboards
   labels:
-    helm.sh/chart: opensearch-dashboards-3.9.0
+    helm.sh/chart: opensearch-dashboards-3.10.0
     app.kubernetes.io/name: opensearch-dashboards
     app.kubernetes.io/instance: opensearch-dashboards
-    app.kubernetes.io/version: "3.9.0"
+    app.kubernetes.io/version: "3.10.0"
     app.kubernetes.io/managed-by: Helm
 ---
 # Source: opensearch-dashboards/charts/opensearch-dashboards/templates/configmap.yaml
@@ -17,10 +17,10 @@ kind: ConfigMap
 metadata:
   name: opensearch-dashboards-config
   labels: 
-    helm.sh/chart: opensearch-dashboards-3.9.0
+    helm.sh/chart: opensearch-dashboards-3.10.0
     app.kubernetes.io/name: opensearch-dashboards
     app.kubernetes.io/instance: opensearch-dashboards
-    app.kubernetes.io/version: "3.9.0"
+    app.kubernetes.io/version: "3.10.0"
     app.kubernetes.io/managed-by: Helm
 data:
   opensearch_dashboards.yml: |
@@ -39,10 +39,10 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
   labels:
-    helm.sh/chart: opensearch-dashboards-3.9.0
+    helm.sh/chart: opensearch-dashboards-3.10.0
     app.kubernetes.io/name: opensearch-dashboards
     app.kubernetes.io/instance: opensearch-dashboards
-    app.kubernetes.io/version: "3.9.0"
+    app.kubernetes.io/version: "3.10.0"
     app.kubernetes.io/managed-by: Helm
   name: opensearch-dashboards-dashboards-rolebinding
 roleRef:
@@ -61,10 +61,10 @@ kind: Service
 metadata:
   name: opensearch-dashboards
   labels:
-    helm.sh/chart: opensearch-dashboards-3.9.0
+    helm.sh/chart: opensearch-dashboards-3.10.0
     app.kubernetes.io/name: opensearch-dashboards
     app.kubernetes.io/instance: opensearch-dashboards
-    app.kubernetes.io/version: "3.9.0"
+    app.kubernetes.io/version: "3.10.0"
     app.kubernetes.io/managed-by: Helm
 spec:
   type: ClusterIP
@@ -87,10 +87,10 @@ kind: Deployment
 metadata:
   name: opensearch-dashboards
   labels:
-    helm.sh/chart: opensearch-dashboards-3.9.0
+    helm.sh/chart: opensearch-dashboards-3.10.0
     app.kubernetes.io/name: opensearch-dashboards
     app.kubernetes.io/instance: opensearch-dashboards
-    app.kubernetes.io/version: "3.9.0"
+    app.kubernetes.io/version: "3.10.0"
     app.kubernetes.io/managed-by: Helm
 spec:
   replicas: 1
@@ -106,7 +106,7 @@ spec:
         app.kubernetes.io/name: opensearch-dashboards
         app.kubernetes.io/instance: opensearch-dashboards
       annotations:
-        configchecksum: d1e75995a830349bc408753a17b8c3f055dee6b5155c343b9e553965d3a9fde
+        configchecksum: d079808d57231bf9b43d7bc1efef8bf41cf4f9e53abdca2b04212deab121507
     spec:
       securityContext:
         {}
@@ -123,7 +123,7 @@ spec:
             - ALL
           runAsNonRoot: true
           runAsUser: 1000
-        image: "opensearchproject/opensearch-dashboards:3.9.0"
+        image: "opensearchproject/opensearch-dashboards:3.10.0"
         imagePullPolicy: "IfNotPresent"
         readinessProbe:
           failureThreshold: 10
