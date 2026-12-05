@@ -1,12 +1,12 @@
 # CogStack NGINX Helm chart
 
 This chart exposes NGINX over HTTPS on port `443` through a `LoadBalancer`
-Service. NGINX forwards requests to the cluster-internal HTTP Services in the
-release namespace.
+Service. It proxies to NiFi over HTTPS and to OpenSearch and Dashboards over
+HTTP within the release namespace.
 
 | HTTPS path | Backend | Client authentication |
 | --- | --- | --- |
-| `/nifi/`, `/nifi-api/` | NiFi on `8080` | NGINX Basic Auth |
+| `/nifi/`, `/nifi-api/` | NiFi on `8443` | NiFi login and API bearer tokens |
 | `/opensearch/` | OpenSearch on `9200` | OpenSearch Security |
 | `/dashboards/` | OpenSearch Dashboards on `5601` | Dashboards login |
 
@@ -15,9 +15,9 @@ TLS Secret and set `tls.existingSecret`. The certificate must cover the hostname
 or IP that clients use. `NGINX_TLS_NAMES` controls the names when generating a
 certificate with `make -C deployment cert nginx`.
 
-For NiFi, run `make -C deployment k3s-load-auth nifi` to load the password hash
-into `nifi-auth`. NGINX needs the `htpasswd` key in this Secret to grant access
-to NiFi.
+Run `make -C deployment k3s-load-auth nifi` to supply NiFi's login credentials.
+NiFi reads the `nifi-auth` Secret at startup. NGINX forwards API bearer tokens
+to NiFi. [NiFi credentials](../nifi/README.md#prerequisites)
 
 On K3s using ServiceLB, disable the bundled Traefik controller on all servers
 with `--disable=traefik` to free port `443` for NGINX.

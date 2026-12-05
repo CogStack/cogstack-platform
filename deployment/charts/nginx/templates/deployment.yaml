@@ -38,9 +38,6 @@ spec:
             - name: tls
               mountPath: /certificates
               readOnly: true
-            - name: nifi-auth
-              mountPath: /etc/nginx/nifi-auth
-              readOnly: true
 
           readinessProbe:
             tcpSocket:
@@ -56,10 +53,3 @@ spec:
         - name: tls
           secret:
             secretName: {{ .Values.tls.existingSecret }}
-        - name: nifi-auth
-          secret:
-            secretName: nifi-auth
-            optional: true
-            items:
-              - key: htpasswd
-                path: htpasswd

@@ -55,6 +55,14 @@ spec:
                 secretKeyRef:
                   name: nifi-auth
                   key: NIFI_SENSITIVE_PROPS_KEY
+            {{- range list "SINGLE_USER_CREDENTIALS_USERNAME" "SINGLE_USER_CREDENTIALS_PASSWORD" }}
+            - name: {{ . }}
+              valueFrom:
+                secretKeyRef:
+                  name: nifi-auth
+                  key: {{ . }}
+                  optional: true
+            {{- end }}
             - name: COGSTACK_NIFI_MODE
               value: "kubernetes"
             - name: NIFI_WEB_HTTPS_PORT

@@ -45,7 +45,6 @@ server {
     }
 
     location / {
-        proxy_set_header Authorization "";
         proxy_set_header Host "{{ .Values.nifi.tlsName | default "localhost" }}:{{ .Values.nifi.port }}";
         proxy_set_header X-ProxyHost $host;
         proxy_set_header X-ProxyPort $nifi_public_port;
