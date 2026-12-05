@@ -1,4 +1,7 @@
 opensearch:
+  image:
+    # The upstream 3.10.0 chart defaults to the 3.10.0 image.
+    tag: "3.10.1"
   replicas: 1
   httpPort: 9200
   protocol: http

@@ -5,10 +5,10 @@ kind: PodDisruptionBudget
 metadata:
   name: "opensearch-cluster-master-pdb"
   labels:
-    helm.sh/chart: opensearch-3.9.0
+    helm.sh/chart: opensearch-3.10.0
     app.kubernetes.io/name: opensearch
     app.kubernetes.io/instance: opensearch
-    app.kubernetes.io/version: "3.9.0"
+    app.kubernetes.io/version: "3.10.0"
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/component: opensearch-cluster-master
 spec:
@@ -25,10 +25,10 @@ kind: ConfigMap
 metadata:
   name: opensearch-cluster-master-config
   labels:
-    helm.sh/chart: opensearch-3.9.0
+    helm.sh/chart: opensearch-3.10.0
     app.kubernetes.io/name: opensearch
     app.kubernetes.io/instance: opensearch
-    app.kubernetes.io/version: "3.9.0"
+    app.kubernetes.io/version: "3.10.0"
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/component: opensearch-cluster-master
 data:
@@ -91,10 +91,10 @@ apiVersion: v1
 metadata:
   name: opensearch-cluster-master
   labels:
-    helm.sh/chart: opensearch-3.9.0
+    helm.sh/chart: opensearch-3.10.0
     app.kubernetes.io/name: opensearch
     app.kubernetes.io/instance: opensearch
-    app.kubernetes.io/version: "3.9.0"
+    app.kubernetes.io/version: "3.10.0"
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/component: opensearch-cluster-master
   annotations:
@@ -122,10 +122,10 @@ apiVersion: v1
 metadata:
   name: opensearch-cluster-master-headless
   labels:
-    helm.sh/chart: opensearch-3.9.0
+    helm.sh/chart: opensearch-3.10.0
     app.kubernetes.io/name: opensearch
     app.kubernetes.io/instance: opensearch
-    app.kubernetes.io/version: "3.9.0"
+    app.kubernetes.io/version: "3.10.0"
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/component: opensearch-cluster-master
   annotations:
@@ -152,10 +152,10 @@ kind: StatefulSet
 metadata:
   name: opensearch-cluster-master
   labels:
-    helm.sh/chart: opensearch-3.9.0
+    helm.sh/chart: opensearch-3.10.0
     app.kubernetes.io/name: opensearch
     app.kubernetes.io/instance: opensearch
-    app.kubernetes.io/version: "3.9.0"
+    app.kubernetes.io/version: "3.10.0"
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/component: opensearch-cluster-master
   annotations:
@@ -183,14 +183,14 @@ spec:
     metadata:
       name: "opensearch-cluster-master"
       labels:
-        helm.sh/chart: opensearch-3.9.0
+        helm.sh/chart: opensearch-3.10.0
         app.kubernetes.io/name: opensearch
         app.kubernetes.io/instance: opensearch
-        app.kubernetes.io/version: "3.9.0"
+        app.kubernetes.io/version: "3.10.0"
         app.kubernetes.io/managed-by: Helm
         app.kubernetes.io/component: opensearch-cluster-master
       annotations:
-        configchecksum: b13d23a94094e0ef22d3738303a7d39ecc7ce393b6512d00f884d7b29434656
+        configchecksum: 899009aebde02716a5610cc089f46d435b59931230df6ea18488fb598fffe53
     spec:
       securityContext:
         fsGroup: 1000
@@ -249,7 +249,7 @@ spec:
           - name: "opensearch-cluster-master"
             mountPath: /usr/share/opensearch/data
       - name: configfile
-        image: "opensearchproject/opensearch:3.9.0"
+        image: "opensearchproject/opensearch:3.10.1"
         imagePullPolicy: "IfNotPresent"
         command:
         - sh
@@ -280,7 +280,7 @@ spec:
           runAsNonRoot: true
           runAsUser: 1000
 
-        image: "opensearchproject/opensearch:3.9.0"
+        image: "opensearchproject/opensearch:3.10.1"
         imagePullPolicy: "IfNotPresent"
         readinessProbe:
           failureThreshold: 3
