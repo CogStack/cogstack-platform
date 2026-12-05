@@ -3,6 +3,7 @@ opensearch:
     # The upstream 3.10.0 chart defaults to the 3.10.0 image.
     tag: "3.10.1"
   replicas: 1
+  httpPort: 9200
   protocol: http
   antiAffinity: hard
   nodeAffinity: {}
@@ -13,6 +14,8 @@ opensearch:
     storageClass: ""
   # Supply opensearch.yml with --set-file as shown in the README.
   extraEnvs:
+    - name: http.port
+      value: "9200"
     - name: DISABLE_INSTALL_DEMO_CONFIG
       value: "true"
     - name: plugins.security.ssl.http.enabled

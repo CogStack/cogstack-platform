@@ -42,8 +42,8 @@ Preserve `NIFI_SENSITIVE_PROPS_KEY` with the flow configuration so NiFi can
 decrypt saved sensitive properties. For a non-local deployment, set
 `NIFI_WEB_PROXY_HOST` to the browser-facing host and port. If you change
 `NIFI_EXTERNAL_PORT_NGINX`, update that allowlist entry as well. See
-[Apache's startup script](https://github.com/apache/nifi/blob/rel/nifi-2.12.0/nifi-docker/dockerhub/sh/start.sh)
-and [Docker setup guide](https://github.com/apache/nifi/blob/rel/nifi-2.12.0/nifi-docker/dockerhub/README.md)
+[Apache's startup script](https://github.com/apache/nifi/blob/rel/nifi-2.13.0/nifi-docker/dockerhub/sh/start.sh)
+and [Docker setup guide](https://github.com/apache/nifi/blob/rel/nifi-2.13.0/nifi-docker/dockerhub/README.md)
 for additional settings.
 
 ### TLS certificates
@@ -88,10 +88,10 @@ Run these commands from `apps/nifi/docker/`:
 | Command | Configuration |
 | --- | --- |
 | `make check-config` | Resolve and validate all three Compose configurations using the env files. |
-| `make start-nifi` | Use `docker-compose.yml` to start published images with a Compose-managed `cogstack-net`. |
-| `make start-nifi-dev` | Start NiFi and NGINX with the dev settings. |
-| `make start-nifi-dev-build` | Apply `docker-compose.dev.yml` over the base, build both images locally, mount editable NiFi resources and dev data, and use `nifi-dev-net`. |
-| `make start-nifi-prod` | Apply `docker-compose.prod.yml` over the base and start published images on an existing `cogstack-net`. |
+| `make start` | Use `docker-compose.yml` to start published images with a Compose-managed `cogstack-net`. |
+| `make start-dev` | Start NiFi and NGINX with the dev settings. |
+| `make start-dev-build` | Apply `docker-compose.dev.yml` over the base, build both images locally, mount editable NiFi resources and dev data, and use `nifi-dev-net`. |
+| `make start-prod` | Apply `docker-compose.prod.yml` over the base and start published images on an existing `cogstack-net`. |
 
 Default and prod use Compose project `nifi` and share its named volumes. Dev uses
 separate volumes by default. To pin the published images, set `NIFI_IMAGE` and
@@ -122,11 +122,13 @@ host data.
 
 The base configuration keeps seven named volumes for configuration, state,
 logs, and the database, FlowFile, content, and provenance repositories. Use
-`make stop-nifi-dev`, `make stop-nifi-prod`, or `docker compose stop` for the
-default stack after sourcing the env files. `make delete-nifi` removes the
-**dev** containers and preserves their volumes. `make delete-nifi-dev-volumes`
-also deletes their named storage, including saved flows and queued data. Back
-up FlowFile and content repositories together when preserving queues.
+`make stop-dev`, `make stop-prod`, or `docker compose stop` for the
+default stack after sourcing the env files. `make delete-dev` removes the
+**dev** containers and preserves their volumes. `make delete-all` stops and
+removes the NiFi and NGINX containers across the default, dev, and prod stacks.
+`make delete-dev-volumes` also deletes the dev volumes, including saved flows
+and queued data. Back up FlowFile and content repositories together when
+preserving queues.
 
 ## Build the image
 

@@ -16,6 +16,7 @@ on:
       - 'deployment/scripts/security/**'
       - 'deployment/security/templates/**'
       - 'apps/opensearch/**'
+      - '.github/scripts/smoke_nifi_login.sh'
       - '.github/workflows/helm_smoke_logins.yml'
   pull_request:
     paths: *paths
@@ -95,7 +96,7 @@ jobs:
             type: ClusterIP
           YAML
 
-      - name: NGINX Helm proxy login
+      - name: NiFi login through NGINX
         if: matrix.stack == 'nifi' || matrix.stack == 'nginx'
         run: |
           kubectl port-forward svc/cogstack-nginx 8443:443 &
@@ -104,8 +105,8 @@ jobs:
             --retry 12 --retry-all-errors --retry-delay 2 --max-time 10)
           api=https://127.0.0.1:8443/nifi-api/flow/current-user
           [[ $("${request[@]}" -o /dev/null -w '%{http_code}' "$api") == 401 ]]
-          "${request[@]}" -f -u "$SINGLE_USER_CREDENTIALS_USERNAME:$SMOKE_PASSWORD" "$api" |
-            jq -e '.anonymous == true'
+          SINGLE_USER_CREDENTIALS_PASSWORD="$SMOKE_PASSWORD" \
+            bash .github/scripts/smoke_nifi_login.sh https://127.0.0.1:8443
 
       - name: OpenSearch and Dashboards through NGINX
         if: matrix.stack == 'opensearch'

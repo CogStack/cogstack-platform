@@ -1,25 +1,21 @@
 # CogStack deployment
 
-Run the Makefile commands below from the `deployment/` directory. [Deployment Makefile](Makefile)
+Run these commands from `deployment/`. Run `make` to see the available commands.
 
-## Quickstart after setup
+## Deploy both stacks
 
 After `make setup-all` succeeds, set `NGINX_TLS_NAMES` in `env/certificates.env`
 to the hostname or IP clients will use for NGINX. Set the certificate store
-passwords, provide deployment credentials, and copy `../apps/nifi/env/nifi.env.example`
-to `../apps/nifi/env/nifi.env` if it’s missing. [Environment settings](#environment-settings)
+passwords and provide deployment credentials. [Environment settings](#environment-settings)
 
 ```bash
-make certs-all
-make k3s-prepare-all
+make cert
+make install
 ```
 
-`certs-all` generates the certificate bundle. `k3s-prepare-all` renders Helm
-values and loads the TLS Secrets, runtime ConfigMaps, and authentication Secrets.
-
-To deploy all four services, run `make certs-all` followed by
-`make helm-install-all`, which runs preparation automatically.
-[Install options](#install-the-applications)
+`make cert` generates the Kubernetes certificate bundle. `make install`
+renders Helm values, applies the TLS Secrets, runtime ConfigMaps, and
+authentication Secrets, then installs or upgrades both stacks.
 
 ## On-premises setup
 
@@ -39,10 +35,10 @@ Docker, K3s, and Helm, then creates the namespace from `env/general.env`.
 
 ### Generate certificates
 
-Use `make certs-k3s` to generate the CA, NGINX HTTPS certificate, and OpenSearch
-transport certificate for K3s. If you already have a bundle, set
-`SECURITY_DIR` to the directory containing `certificates/` and start with
-`make k3s-prepare-all`. The default directory is `deployment/security`.
+Set `SECURITY_DIR` to use an existing bundle or write certificates to a different
+directory. It defaults to `deployment/security`, with the bundle under
+`certificates/`. Use `make cert nginx` to issue an NGINX certificate from
+the existing CA, then `make k3s-load-certs nginx` to apply it.
 [Certificate targets](scripts/README.md#certificates)
 
 ## Environment settings
@@ -57,9 +53,9 @@ transport certificate for K3s. If you already have a bundle, set
 | `env/opensearch.env` | `OPENSEARCH_K3S_REPLICA_COUNT`, `OPENSEARCH_K3S_BLACKLIST`, `OPENSEARCH_K3S_VOLUME_SIZE`, `OPENSEARCH_K3S_STORAGE_CLASS`, `OPENSEARCH_DOCKER_*` resources, and `OPENSEARCH_LOG_LEVEL`. |
 | `env/opensearch-dashboards.env` | `OPENSEARCH_DASHBOARDS_DOCKER_*` resources. |
 
-`k3s-prepare-all` reads login credentials from `env/authentication.env` by
-default. To use a private copy, export its absolute path as `NIFI_AUTH_FILE`
-and `OPENSEARCH_AUTH_FILE`. Set
+`make prepare` and the full install read login credentials from
+`env/authentication.env` by default. To use a private copy, export its absolute
+path as `NIFI_AUTH_FILE` and `OPENSEARCH_AUTH_FILE`. Set
 `NIFI_SINGLE_USER_CREDENTIALS_USERNAME` and `NIFI_SINGLE_USER_CREDENTIALS_PASSWORD`
 for NiFi, `OPENSEARCH_KIBANA_PASSWORD` for the Dashboards service account, and
 `OPENSEARCH_ANALYST_PASSWORD` to sign in to Dashboards as `cogstack_user`.
@@ -68,24 +64,55 @@ Compose sample.
 
 ## Install the applications
 
-After `make k3s-prepare-all`, choose a stack or install the charts individually.
+Run `make prepare` to render values and apply Kubernetes configuration for both
+stacks in a separate step. For chart-specific prerequisites, see the
+[chart guides](charts/README.md#kubernetes-https-entry-point).
 
 | Makefile command | What it installs or upgrades |
 | --- | --- |
-| `make helm-install-nifi-stack` | NiFi, then NGINX for the HTTPS UI and API. |
-| `make helm-install-opensearch-stack` | OpenSearch, then Dashboards using the prepared authentication Secrets. |
-| `make helm-install-nifi` | The NiFi StatefulSet. Use NGINX for HTTPS access. |
-| `make helm-install-nginx` | The HTTPS gateway for the backends you deploy. |
-| `make helm-install-opensearch` | The OpenSearch cluster and its REST API. |
-| `make helm-install-opensearch-dashboards` | Dashboards. Install OpenSearch first. |
+| `make install nifi-stack` | NiFi, then NGINX for the HTTPS UI and API. |
+| `make install opensearch-stack` | OpenSearch, then Dashboards. |
+| `make install nifi` | The NiFi StatefulSet. Use NGINX for HTTPS access. |
+| `make install nginx` | The HTTPS gateway for the backends you deploy. |
+| `make install opensearch` | The OpenSearch cluster and its REST API. |
+| `make install opensearch-dashboards` | Dashboards. Install OpenSearch first. |
+
+`HELM_TIMEOUT` defaults to `10m`. Set `HELM_VALUES` to a path or `-` for
+standard input. For `make install opensearch-stack`, the override applies to Dashboards.
+Set `BOOTSTRAP_OPENSEARCH_SECURITY=0` on that stack to reuse existing auth Secrets.
+For other local charts, pass the directory name under `charts/` to `make install`.
 
 ### Standalone JupyterHub
 
-Run `make helm-install-jupyter-hub` with the namespace from `env/general.env`
+Run `make install jupyter-hub` with the namespace from `env/general.env`
 in place. Use `make setup-k3s-namespace` to create the namespace if needed.
 The target stages the chart in a writable temporary directory, so it works
 from a read-only checkout.
 [JupyterHub chart values](charts/jupyter-hub/values.yaml)
+
+### Update configuration
+
+| Makefile command | Values for the selector |
+| --- | --- |
+| `make helm-values nginx` | `all` (default), `nifi`, `nginx`, `opensearch`, `opensearch-dashboards` |
+| `make k3s-load-certs nginx` | `all` (default), `nginx`, `opensearch` |
+| `make k3s-load-env nginx` | `all` (default), `nginx`, `opensearch` |
+| `make k3s-load-auth nifi` | `all` (default), `nifi`, `opensearch`, `opensearch-dashboards` |
+
+### Uninstall and clean up
+
+Use `make uninstall <chart-or-stack>` with one of the names in the install table
+or `jupyter-hub`. NiFi and OpenSearch PVCs are retained for
+reinstallation. To delete the OpenSearch data PVCs after uninstalling, run
+`make helm-delete-opensearch-volumes`.
+
+Use `make k3s-delete-auth <service>` to remove the selected authentication
+Secrets. It accepts the same service names as `k3s-load-auth`. Pass `all` to
+delete all authentication Secrets.
+
+Use `make delete-cert nginx` to remove an entire local certificate bundle
+after confirming the prompt. Choose `nifi`, `opensearch`, `nginx`, or `all`.
+`make delete-cert all` also removes the root CA.
 
 ## Verify and access the applications
 
