@@ -1,6 +1,6 @@
 \set ON_ERROR_STOP on
-\getenv ingest_user POSTGRES_INGEST_USER_SAMPLES
-\getenv ingest_password POSTGRES_INGEST_PASSWORD_SAMPLES
+\getenv ingest_user POSTGRES_INGEST_USER
+\getenv ingest_password POSTGRES_INGEST_PASSWORD
 
 BEGIN;
 CREATE ROLE :"ingest_user" LOGIN PASSWORD :'ingest_password';

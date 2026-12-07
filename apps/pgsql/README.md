@@ -1,13 +1,11 @@
 # PostgreSQL
 
-The Compose app runs the official PostgreSQL 18 image as `samples-db`. It
-initializes an empty `db_samples` database and a read-only NiFi login. The
-sample schema and data can be imported as the bootstrap user. The NiFi login
-can read tables the bootstrap user creates in `public`.
+The Compose app runs the official PostgreSQL 18 image as `samples-db` with a
+`db_samples` database and a read-only NiFi login.
 
 ## Start the database
 
-Set `POSTGRES_PASSWORD_SAMPLES` and `POSTGRES_INGEST_PASSWORD_SAMPLES` in
+Set `POSTGRES_PASSWORD_SAMPLES` and `POSTGRES_INGEST_PASSWORD` in
 [`deployment/env/authentication.env`](../../deployment/env/authentication.env)
 or export them in your shell. Use distinct bootstrap and ingestion usernames.
 Set `POSTGRES_AUTH_FILE` to an absolute path to use a private copy of the auth
@@ -28,6 +26,13 @@ volume. The matching `stop`, `stop-dev` and `stop-prod` targets retain the data.
 PostgreSQL creates the logins when it first initializes the volume. For an
 existing database, change passwords in PostgreSQL before updating the env file.
 
+## Load sample data
+
+New volumes start empty with `POSTGRES_SAMPLES_INGEST=0`. Set it to `1` and set
+`POSTGRES_SAMPLES_DIR` to the absolute path of a CogStack-NiFi checkout's
+[`services/pgsamples`](https://github.com/CogStack/CogStack-NiFi/tree/main/services/pgsamples)
+directory to run its loader during the first start with a fresh volume.
+
 ## Connect NiFi
 
 Export the sample database settings before starting NiFi in the matching
@@ -42,6 +47,6 @@ make -C apps/nifi/docker start
 ```
 
 The database-to-OpenSearch and database-via-OCR templates use
-`POSTGRES_SAMPLES_JDBC_URL`, `POSTGRES_INGEST_USER_SAMPLES`, and
-`POSTGRES_INGEST_PASSWORD_SAMPLES`. The default JDBC URL is
+`POSTGRES_SAMPLES_JDBC_URL` and the credential aliases exported by `pgsql.env`.
+The default JDBC URL is
 `jdbc:postgresql://samples-db:5432/db_samples`.

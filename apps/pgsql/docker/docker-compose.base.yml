@@ -10,15 +10,22 @@ services:
       POSTGRES_DB: ${POSTGRES_SAMPLES_DB_NAME}
       POSTGRES_USER: ${POSTGRES_USER_SAMPLES:?Set POSTGRES_USER_SAMPLES in the authentication file}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD_SAMPLES:?Set POSTGRES_PASSWORD_SAMPLES in the authentication file}
-      POSTGRES_INGEST_USER_SAMPLES: ${POSTGRES_INGEST_USER_SAMPLES:?Set POSTGRES_INGEST_USER_SAMPLES in the authentication file}
-      POSTGRES_INGEST_PASSWORD_SAMPLES: ${POSTGRES_INGEST_PASSWORD_SAMPLES:?Set POSTGRES_INGEST_PASSWORD_SAMPLES in the authentication file}
+      POSTGRES_INGEST_USER: ${POSTGRES_INGEST_USER:?Set POSTGRES_INGEST_USER in the authentication file}
+      POSTGRES_INGEST_PASSWORD: ${POSTGRES_INGEST_PASSWORD:?Set POSTGRES_INGEST_PASSWORD in the authentication file}
+      POSTGRES_SAMPLES_INGEST: ${POSTGRES_SAMPLES_INGEST:-0}
     ports:
       - "${POSTGRES_SAMPLES_OUTPUT_HOST}:${POSTGRES_SAMPLES_OUTPUT_PORT}:5432"
     volumes:
       - data:/var/lib/postgresql
       - type: bind
-        source: ./init/01-ingest-role.sql
-        target: /docker-entrypoint-initdb.d/01-ingest-role.sql
+        source: ./init
+        target: /docker-entrypoint-initdb.d
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${POSTGRES_SAMPLES_DIR:-./init}
+        target: /pgsamples
         read_only: true
         bind:
           create_host_path: false
@@ -27,8 +34,9 @@ services:
       test:
         - CMD-SHELL
         - >-
-          PGPASSWORD="$$POSTGRES_INGEST_PASSWORD_SAMPLES"
-          psql -X -w -h 127.0.0.1 -U "$$POSTGRES_INGEST_USER_SAMPLES"
+          { [ "$$POSTGRES_SAMPLES_INGEST" = 0 ] || [ -f "$$PGDATA/.samples-loaded" ]; } &&
+          PGPASSWORD="$$POSTGRES_INGEST_PASSWORD"
+          psql -X -w -h 127.0.0.1 -U "$$POSTGRES_INGEST_USER"
           -d "$$POSTGRES_DB" -c 'SELECT 1' >/dev/null
       interval: 10s
       timeout: 5s
