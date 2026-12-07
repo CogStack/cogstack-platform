@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.7.0](https://github.com/CogStack/cogstack-platform/compare/helm-charts/jupyterhub-helm-v0.6.0...helm-charts/jupyterhub-helm-v0.7.0) (2026-12-05)
+## [0.7.0](https://github.com/CogStack/cogstack-platform/compare/helm-charts/jupyterhub-helm-v0.6.0...helm-charts/jupyterhub-helm-v0.7.0) (2026-12-07)
 
 
 ### Features
