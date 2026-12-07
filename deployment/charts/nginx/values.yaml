@@ -19,6 +19,9 @@ opensearch:
 dashboards:
   host: ""
   port: 5601
+ocr:
+  host: ""
+  port: 8090
 
 tls:
   existingSecret: nginx-tls

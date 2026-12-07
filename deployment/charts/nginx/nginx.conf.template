@@ -1,4 +1,5 @@
 {{- $domain := printf "%s.svc.%s" .Release.Namespace .Values.clusterDomain -}}
+{{- $ocr := .Values.ocr | default dict -}}
 resolver ${NGINX_LOCAL_RESOLVERS} valid=10s;
 resolver_timeout 3s;
 
@@ -13,6 +14,10 @@ upstream opensearch {
 upstream dashboards {
     zone dashboards 64k;
     server {{ .Values.dashboards.host | default (printf "opensearch-dashboards.%s" $domain) }}:{{ .Values.dashboards.port }} resolve;
+}
+upstream ocr {
+    zone ocr 64k;
+    server {{ $ocr.host | default (printf "ocr-service.%s" $domain) }}:{{ $ocr.port | default 8090 }} resolve;
 }
 
 map $request_port $nifi_public_port {
@@ -42,6 +47,12 @@ server {
 
     location /dashboards/ {
         proxy_pass http://dashboards;
+    }
+
+    location /ocr/api/ {
+        client_max_body_size 100m;
+        proxy_read_timeout 300s;
+        proxy_pass http://ocr/api/;
     }
 
     location / {
