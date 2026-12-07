@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/CogStack/cogstack-platform/compare/helm-charts/nifi-v0.2.0...helm-charts/nifi-v0.3.0) (2026-12-07)
+
+
+### Features
+
+* Added option to mount user_templates, scripts, processors from local.. ([#283](https://github.com/CogStack/cogstack-platform/issues/283)) ([91e9566](https://github.com/CogStack/cogstack-platform/commit/91e956654d3c2125f23b65c16016abffdf2b7aca))
+
 ## [0.2.0](https://github.com/CogStack/cogstack-platform/compare/helm-charts/nifi-v0.1.0...helm-charts/nifi-v0.2.0) (2026-12-05)
 
 
