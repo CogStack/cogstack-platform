@@ -1,0 +1,58 @@
+name: docker_smoke_pgsql_samples
+
+on:
+  push:
+    branches: ['**']
+    paths: &paths
+      - 'apps/pgsql/**'
+      - 'deployment/env/authentication.env'
+      - '.github/workflows/docker_smoke_pgsql_samples.yml'
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+    working-directory: apps/pgsql/docker
+
+jobs:
+  smoke:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    env:
+      COMPOSE_PROJECT_NAME: pgsql-smoke-${{ github.run_id }}-${{ github.run_attempt }}
+      POSTGRES_DOCKER_NETWORK: pgsql-smoke-${{ github.run_id }}-${{ github.run_attempt }}
+      POSTGRES_PASSWORD_SAMPLES: smoke-bootstrap
+      POSTGRES_INGEST_PASSWORD: smoke-reader
+      POSTGRES_SAMPLES_INGEST: '1'
+      POSTGRES_SAMPLES_DIR: ../pgsamples
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Start PostgreSQL and verify sample data
+        run: |
+          docker compose up -d --wait --wait-timeout 180
+          rows_loaded=$(docker compose exec -T samples-db sh -ec '
+            PGPASSWORD="$POSTGRES_INGEST_PASSWORD" psql -X -w -h 127.0.0.1 \
+              -U "$POSTGRES_INGEST_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -At
+          ' <<'SQL'
+          SELECT EXISTS (SELECT 1 FROM public.medical_reports_text)
+             AND EXISTS (SELECT 1 FROM public.encounters_pdf_img_small);
+          SQL
+          )
+          if [[ "$rows_loaded" != t ]]; then
+            echo 'Expected rows in both the text and OCR sample datasets.' >&2
+            exit 1
+          fi
+
+      - name: Show PostgreSQL logs
+        if: failure()
+        run: docker compose logs --no-color --tail 80 samples-db
+
+      - name: Remove test database
+        if: always()
+        run: docker compose down --volumes

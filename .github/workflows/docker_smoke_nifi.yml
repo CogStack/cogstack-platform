@@ -33,7 +33,7 @@ defaults:
 jobs:
   smoke:
     name: Smoke-test NiFi services
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 45
     env:
       COMPOSE_PROJECT_NAME: nifi-smoke-${{ github.run_id }}-${{ github.run_attempt }}
