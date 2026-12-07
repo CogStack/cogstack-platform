@@ -45,6 +45,14 @@ spec:
         {{- toYaml .Values.podSecurityContext | nindent 8 }}
       terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
 
+      {{- with .Values.nifi.localAssetsPath }}
+      volumes:
+        - name: local-assets
+          hostPath:
+            path: {{ . | quote }}
+            type: Directory
+      {{- end }}
+
       containers:
         - name: nifi-container
           securityContext:
@@ -78,6 +86,18 @@ spec:
               {{- if $sharedMount }}
               subPath: {{ $directory }}
               {{- end }}
+            {{- end }}
+            {{- if .Values.nifi.localAssetsPath }}
+            {{- range $source, $target := dict
+                "user_scripts" "/opt/nifi/user_scripts"
+                "user_templates" "/opt/nifi/user_templates"
+                "user_schemas" "/opt/nifi/user_schemas"
+                "user_python_extensions" "/opt/nifi/nifi-current/python_extensions" }}
+            - name: local-assets
+              subPath: {{ $source }}
+              mountPath: {{ $target }}
+              readOnly: {{ has $source (list "user_schemas" "user_templates") }}
+            {{- end }}
             {{- end }}
 
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"

@@ -20,6 +20,9 @@ case "$service" in
     nifi)
         node_setting=NIFI_K3S_WHITELIST
         export NIFI_K3S_ALLOWED_NODES='[]'
+        local_assets_path=${NIFI_K3S_LOCAL_ASSETS_PATH:-}
+        local_assets_path=${local_assets_path//\'/\'\'}
+        export NIFI_K3S_LOCAL_ASSETS_PATH_YAML="'$local_assets_path'"
         export NIFI_K3S_FLOWFILE_VOLUME_SIZE="${NIFI_K3S_FLOWFILE_VOLUME_SIZE:-20Gi}"
         export NIFI_K3S_CONTENT_VOLUME_SIZE="${NIFI_K3S_CONTENT_VOLUME_SIZE:-100Gi}"
         export NIFI_K3S_PROVENANCE_VOLUME_SIZE="${NIFI_K3S_PROVENANCE_VOLUME_SIZE:-50Gi}"
