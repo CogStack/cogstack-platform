@@ -26,6 +26,7 @@ podSecurityContext:
 nifi:
   internalPort: 8443
   web_proxy_host: localhost:8443,127.0.0.1:8443,nifi.cogstack:8443
+  localAssetsPath: ""
 
 persistence:
   # null uses the cluster default; "" selects no StorageClass (pre-provisioned PVs).
