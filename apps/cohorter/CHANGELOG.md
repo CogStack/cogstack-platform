@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.0.3](https://github.com/CogStack/cogstack-platform/compare/cohorter-v0.0.2...cohorter-v0.0.3) (2026-12-07)
+
+
+### Dependencies
+
+* **deps:** bump proxy-addr from 2.0.7 to 2.0.8 in /apps/cohorter/NL2DSL ([#282](https://github.com/CogStack/cogstack-platform/issues/282)) ([d6667eb](https://github.com/CogStack/cogstack-platform/commit/d6667ebfd3dc8ac0cb399880a381fddc13feb775))
+* **deps:** bump proxy-addr in /apps/cohorter/NL2DSL ([d6667eb](https://github.com/CogStack/cogstack-platform/commit/d6667ebfd3dc8ac0cb399880a381fddc13feb775))
+
 ## [0.0.2](https://github.com/CogStack/cogstack-platform/compare/cohorter-v0.0.1...cohorter-v0.0.2) (2026-12-03)
 
 
