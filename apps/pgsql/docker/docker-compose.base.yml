@@ -1,0 +1,43 @@
+name: pgsql
+
+services:
+  samples-db:
+    image: ${POSTGRES_DOCKER_IMAGE:?Load ../env/pgsql.env}
+    restart: unless-stopped
+    mem_limit: ${POSTGRES_DOCKER_RAM}
+    shm_size: ${POSTGRES_DOCKER_SHM_SIZE}
+    environment:
+      POSTGRES_DB: ${POSTGRES_SAMPLES_DB_NAME}
+      POSTGRES_USER: ${POSTGRES_USER_SAMPLES:?Set POSTGRES_USER_SAMPLES in the authentication file}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD_SAMPLES:?Set POSTGRES_PASSWORD_SAMPLES in the authentication file}
+      POSTGRES_INGEST_USER_SAMPLES: ${POSTGRES_INGEST_USER_SAMPLES:?Set POSTGRES_INGEST_USER_SAMPLES in the authentication file}
+      POSTGRES_INGEST_PASSWORD_SAMPLES: ${POSTGRES_INGEST_PASSWORD_SAMPLES:?Set POSTGRES_INGEST_PASSWORD_SAMPLES in the authentication file}
+    ports:
+      - "${POSTGRES_SAMPLES_OUTPUT_HOST}:${POSTGRES_SAMPLES_OUTPUT_PORT}:5432"
+    volumes:
+      - data:/var/lib/postgresql
+      - type: bind
+        source: ./init/01-ingest-role.sql
+        target: /docker-entrypoint-initdb.d/01-ingest-role.sql
+        read_only: true
+        bind:
+          create_host_path: false
+    networks: [cognet]
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          PGPASSWORD="$$POSTGRES_INGEST_PASSWORD_SAMPLES"
+          psql -X -w -h 127.0.0.1 -U "$$POSTGRES_INGEST_USER_SAMPLES"
+          -d "$$POSTGRES_DB" -c 'SELECT 1' >/dev/null
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+
+volumes:
+  data:
+
+networks:
+  cognet:
+    name: ${POSTGRES_DOCKER_NETWORK}
