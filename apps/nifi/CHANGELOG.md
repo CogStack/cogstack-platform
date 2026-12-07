@@ -1,6 +1,6 @@
 # Changelog
 
-## [2.2.0](https://github.com/CogStack/cogstack-platform/compare/nifi-v2.1.0...nifi-v2.2.0) (2026-12-05)
+## [2.2.0](https://github.com/CogStack/cogstack-platform/compare/nifi-v2.1.0...nifi-v2.2.0) (2026-12-07)
 
 
 ### Features
