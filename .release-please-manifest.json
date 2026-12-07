@@ -7,7 +7,7 @@
     "deployment/charts/jupyter-hub": "0.7.0",
     "deployment/charts/ocr-service": "0.1.0",
     "deployment/charts/nifi": "0.2.0",
-    "deployment/charts/nginx": "0.0.0",
+    "deployment/charts/nginx": "0.1.0",
     "deployment/charts/hapi-fhir": "0.1.0",
     "deployment/terraform/openstack-kubernetes-k3s": "0.1.6",
     "apps/cohorter": "0.0.2",
