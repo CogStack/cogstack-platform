@@ -9,7 +9,7 @@ esac
 
 CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.."
 source ./env/general.env
-source ./env/authentication.env
+source "${OPENSEARCH_AUTH_FILE:-./env/authentication.env}"
 namespace="${KUBE_NAMESPACE:?Set KUBE_NAMESPACE in env/general.env}"
 if [[ "$service" == opensearch ]]; then
     bootstrap=$(kubectl -n "$namespace" get secret opensearch-security-bootstrap --ignore-not-found -o name)
