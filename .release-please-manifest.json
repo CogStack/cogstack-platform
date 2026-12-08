@@ -11,7 +11,7 @@
     "deployment/charts/hapi-fhir": "0.1.0",
     "deployment/terraform/openstack-kubernetes-k3s": "0.1.6",
     "apps/cohorter": "0.0.3",
-    "apps/nifi": "2.3.0",
+    "apps/nifi": "2.4.0",
     "apps/ocr-service": "1.1.4",
     "apps/jupyter-hub": "2.5.0"
 }
