@@ -3,8 +3,8 @@
 # For: Root CA and Node/Client Certificates
 # =========================================================================================
 
-# The issuers pass validated SAN overrides or additions through the environment.
-COGSTACK_NGINX_SANS = DNS:localhost,IP:127.0.0.1
+# Deployment-specific SANs can be supplied in OpenSSL format through the environment.
+NGINX_TLS_SANS = DNS:localhost,IP:127.0.0.1
 COGSTACK_OPENSEARCH_NODE_EXTRA_SANS =
 COGSTACK_OPENSEARCH_DASHBOARDS_EXTRA_SANS =
 
@@ -46,7 +46,7 @@ DNS.1 = cogstack-databank-pgsql
 basicConstraints = critical, CA:FALSE
 keyUsage = critical, digitalSignature, keyEncipherment
 extendedKeyUsage = serverAuth
-subjectAltName = ${ENV::COGSTACK_NGINX_SANS}
+subjectAltName = ${ENV::NGINX_TLS_SANS}
 subjectKeyIdentifier = hash
 authorityKeyIdentifier = keyid,issuer
 

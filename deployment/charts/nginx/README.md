@@ -13,8 +13,8 @@ Service over HTTP within the release namespace.
 
 Load `nginx-tls` with `make -C deployment k3s-load-certs nginx`, or provide a
 TLS Secret and set `tls.existingSecret`. The certificate must cover the hostname
-or IP that clients use. `NGINX_TLS_NAMES` controls the names when generating a
-certificate with `make -C deployment cert nginx`.
+or IP that clients use. Set `NGINX_TLS_SANS` with `DNS:` or `IP:` prefixes when
+issuing a certificate for a custom endpoint with `make -C deployment cert nginx`.
 
 Run `make -C deployment k3s-load-auth nifi` to supply NiFi's login credentials.
 NiFi reads the `nifi-auth` Secret at startup. NGINX forwards API bearer tokens

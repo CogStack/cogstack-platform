@@ -13,8 +13,8 @@
 #
 # Optional environment variables:
 #     - SECURITY_DIR defaults to deployment/security/
-#     - NGINX_TLS_NAMES is a comma-separated list of HTTPS hostnames or IP addresses
-#       and defaults to localhost,127.0.0.1. Wildcards such as *.cogstack.internal are supported.
+#     - NGINX_TLS_SANS overrides the profile's SANs in OpenSSL format.
+#       Example: DNS:*.cogstack.internal,IP:192.0.2.10
 #
 # Output:
 #     deployment/security/certificates/nginx/tls.crt - CA-signed HTTPS certificate in PEM format
@@ -55,33 +55,6 @@ require_new_file() {
 }
 require_new_file "$output_dir/tls.key"
 require_new_file "$output_dir/tls.crt"
-
-# Override the profile's SANs only when the deployment supplies hostnames.
-unset COGSTACK_NGINX_SANS
-tls_names=${NGINX_TLS_NAMES:-}
-if [[ -n "$tls_names" ]]; then
-    if [[ "$tls_names" == ,* || "$tls_names" == *, || "$tls_names" == *,,* || "$tls_names" == *[[:space:]]* ]]; then
-        printf 'NGINX_TLS_NAMES must contain comma-separated hostnames or IP addresses without spaces.\n' >&2
-        exit 2
-    fi
-    IFS=, read -r -a names <<< "$tls_names"
-    dns_label='[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?'
-    dns_name="^$dns_label(\.$dns_label)*$"
-    wildcard_name="^\*\.$dns_label(\.$dns_label)+$"
-    sans=
-    for name in "${names[@]}"; do
-        if [[ "$name" =~ ^[0-9]+(\.[0-9]+){3}$ || ( "$name" == *:* && "$name" =~ ^[[:xdigit:]:.]+$ ) ]]; then
-            type=IP
-        elif (( ${#name} <= 253 )) && [[ "$name" =~ $dns_name || "$name" =~ $wildcard_name ]]; then
-            type=DNS
-        else
-            printf 'Invalid NGINX TLS hostname or IP address: %s\n' "$name" >&2
-            exit 2
-        fi
-        sans+="${sans:+,}$type:$name"
-    done
-    export COGSTACK_NGINX_SANS="$sans"
-fi
 
 # Finish and verify both files before publishing the pair.
 scratch_dir=$(mktemp -d)

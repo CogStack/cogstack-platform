@@ -4,9 +4,10 @@ Run these commands from `deployment/`. Run `make` to see the available commands.
 
 ## Deploy both stacks
 
-After `make setup-all` succeeds, set `NGINX_TLS_NAMES` in `env/certificates.env`
-to the hostname or IP clients will use for NGINX. Set the certificate store
-passwords and provide deployment credentials. [Environment settings](#environment-settings)
+After `make setup-all` succeeds, set the certificate store passwords and
+provide deployment credentials. For a custom NGINX hostname or IP, set
+`NGINX_TLS_SANS` in `env/certificates.env` with `DNS:` or `IP:` prefixes.
+[Environment settings](#environment-settings)
 
 ```bash
 make cert
@@ -46,7 +47,7 @@ the existing CA, then `make k3s-load-certs nginx` to apply it.
 | File | Settings used by the deployment |
 | --- | --- |
 | `env/general.env` | `KUBE_NAMESPACE` (default `cogstack`) and `CLUSTER_DOMAIN`. |
-| `env/certificates.env` | `SECURITY_DIR`, `NGINX_TLS_NAMES`, and certificate store passwords. |
+| `env/certificates.env` | `SECURITY_DIR`, `NGINX_TLS_SANS`, and certificate store passwords. |
 | `env/authentication.env` | NiFi login and OpenSearch account passwords. |
 | `env/nifi.env` | `NIFI_UID`, `NIFI_GID`, `NIFI_DOCKER_*` resources, `NIFI_INTERNAL_PORT_NGINX`, `NIFI_K3S_WHITELIST`, `NIFI_K3S_STORAGE_CLASS`, and `NIFI_K3S_*_VOLUME_SIZE`. [NiFi storage settings](charts/nifi/README.md#persistent-configuration-and-data) |
 | `env/nginx.env` (optional) | `NGINX_DOCKER_*` resource overrides and `NGINX_NIFI_SERVER_NAME`. |

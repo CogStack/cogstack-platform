@@ -28,8 +28,8 @@ over HTTP.
 
 ### Install the standalone charts
 
-For a new deployment, set `NGINX_TLS_NAMES` to the hostname or IP clients will
-use. Supply your deployment credentials. The OpenSearch loader uses `htpasswd`
+For a custom NGINX endpoint, set `NGINX_TLS_SANS` with `DNS:` or `IP:` prefixes.
+Supply your deployment credentials. The OpenSearch loader uses `htpasswd`
 (`apache2-utils` on Debian/Ubuntu or `httpd-tools` on RHEL). Follow the host
 prerequisites, then run these commands from the repository root.
 [On-premises deployment guide](../README.md)
