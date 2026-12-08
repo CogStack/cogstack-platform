@@ -8,13 +8,13 @@ on:
     paths:
       - "apps/observability/**"
       - "apps/nginx/**"
-      - "deployment/examples/observability/**"
+      - "deployment/observability/**"
       - ".github/workflows/docker_build_observability.yml"
   pull_request:
     paths:
       - "apps/observability/**"
       - "apps/nginx/**"
-      - "deployment/examples/observability/**"
+      - "deployment/observability/**"
       - ".github/workflows/docker_build_observability.yml"
 
 permissions:
@@ -105,14 +105,14 @@ jobs:
           cache: pip
 
       - name: Install Python dependencies
-        run: pip install -r deployment/examples/observability/test/requirements.txt
+        run: pip install -r deployment/observability/test/requirements.txt
 
       - name: Run quickstart tests
         run: |
           echo "🧪 Running quickstart tests..."
           IMAGE_TAG="sha-${GITHUB_SHA::7}"
           echo "Using images tagged ${IMAGE_TAG}"
-          export OBSERVABILITY_BASE_URL="file://${GITHUB_WORKSPACE}/deployment/examples/observability"
+          export OBSERVABILITY_BASE_URL="file://${GITHUB_WORKSPACE}/deployment/observability"
           export COMPOSE_FILE="docker-compose.yml:${RUNNER_TEMP}/observability-images.yml"
           {
             echo "services:"
@@ -122,4 +122,4 @@ jobs:
             done
             printf '  nginx:\n    image: cogstacksystems/nginx:test\n'
           } > "${RUNNER_TEMP}/observability-images.yml"
-          bash deployment/examples/observability/test/test-quickstart.sh
+          bash deployment/observability/test/test-quickstart.sh

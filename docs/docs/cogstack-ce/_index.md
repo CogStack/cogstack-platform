@@ -61,4 +61,4 @@ See [CogStack CE architecture](./reference.md) for a diagram of the deployed ser
 After setting up and trying CogStack Community edition, you can look into the details and wider tools in the platform
 
 - [Getting Started with CogStack Platform](../overview/getting-started.md)
-- View the cloud deployment examples for running it in [AWS](../platform/deployment/examples/aws-kubernetes-eks.md) or [Azure](../platform/deployment/examples/azure-kubernetes-aks.md)
+- [CogStack CE Helm chart](../platform/deployment/helm/charts/ce.md)

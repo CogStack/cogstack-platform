@@ -9,7 +9,7 @@ It provides the following features:
 - Blackbox Probing of services to find service level indicators of uptime and latency
 - A working inventory of what is running where
 
-Image definitions and bundled configuration are in this directory. Deployment examples and quickstart smoke tests are in [deployment/examples/observability](../../deployment/examples/observability).
+Image definitions and bundled configuration are in this directory. Deployment examples and quickstart smoke tests are in [deployment/observability](../../deployment/observability).
 
 See the [full documentation](../../docs/docs/platform/observability/index.md).
 
@@ -20,7 +20,7 @@ from the repository root. Alloy provides availability probing.
 
 From the repository root, run the stack locally with
 ```
-cd ./deployment/examples/observability/simple
+cd ./deployment/observability/simple
 docker compose up -d --remove-orphans
 ```
 

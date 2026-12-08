@@ -9,7 +9,6 @@
     "deployment/charts/nifi": "0.3.0",
     "deployment/charts/nginx": "0.2.0",
     "deployment/charts/hapi-fhir": "0.1.0",
-    "deployment/terraform/openstack-kubernetes-k3s": "0.1.6",
     "apps/cohorter": "0.1.0",
     "apps/nifi": "2.4.0",
     "apps/ocr-service": "1.2.0",

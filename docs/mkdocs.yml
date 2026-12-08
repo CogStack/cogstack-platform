@@ -79,16 +79,8 @@ nav:
               - Cogstack Cohorter Helm: platform/deployment/helm/charts/cohorter.md
               - Cogstack Observability Helm: platform/deployment/helm/charts/observability.md
               - Cogstack JupyterHub Helm: platform/deployment/helm/charts/jupyter-hub.md
-      - Examples:
-          - Examples: platform/deployment/examples/index.md
-          - AWS Kubernetes EKS: platform/deployment/examples/aws-kubernetes-eks.md
-          - Azure Kubernetes AKS: platform/deployment/examples/azure-kubernetes-aks.md
-          - OpenStack Kubernetes K3s: platform/deployment/examples/openstack-kubernetes-k3s.md
-          - OpenStack Docker: platform/deployment/examples/openstack-docker.md
       - Reference:
           - Docker Compose: platform/deployment/reference/docker-compose/_index.md
-          - Terraform:
-              - OpenStack Kubernetes K3s: platform/deployment/reference/terraform/terraform-openstack-kubernetes-k3s.md
 
   - Observability:
       - Overview: platform/observability/index.md
@@ -136,7 +128,6 @@ plugins:
       scripts:
         - scripts/gen_helm_readme.py
         - scripts/copy_files_from_repo.py
-        - scripts/zip_deployment_examples.py
   - termynal
   - mkdocs-jupyter:
       ignore_h1_titles: True
@@ -158,8 +149,6 @@ markdown_extensions:
       check_paths: true
       base_path:
         - docs
-        - ../deployment/examples
-        - deployment/examples
   - pymdownx.tabbed:
       alternate_style: true
   - pymdownx.emoji:
