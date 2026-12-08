@@ -3,6 +3,11 @@
 # For: Root CA and Node/Client Certificates
 # =========================================================================================
 
+# Deployment-specific SANs can be supplied in OpenSSL format through the environment.
+NGINX_TLS_SANS = DNS:localhost,IP:127.0.0.1
+COGSTACK_OPENSEARCH_NODE_EXTRA_SANS =
+COGSTACK_OPENSEARCH_DASHBOARDS_EXTRA_SANS =
+
 [v3_ca]
 subjectKeyIdentifier = hash
 authorityKeyIdentifier = keyid:always,issuer
@@ -25,6 +30,51 @@ DNS.2 = localhost
 DNS.3 = cogstack-nifi
 DNS.4 = cogstack-nifi-headless
 IP.1 = 127.0.0.1
+
+[v3_pgsql]
+basicConstraints = critical, CA:FALSE
+keyUsage = critical, digitalSignature, keyEncipherment
+extendedKeyUsage = serverAuth
+subjectAltName = @pgsql_alt_names
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid,issuer
+
+[pgsql_alt_names]
+DNS.1 = cogstack-databank-pgsql
+
+[v3_nginx]
+basicConstraints = critical, CA:FALSE
+keyUsage = critical, digitalSignature, keyEncipherment
+extendedKeyUsage = serverAuth
+subjectAltName = ${ENV::NGINX_TLS_SANS}
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid,issuer
+
+[v3_opensearch_node]
+basicConstraints = critical, CA:FALSE
+keyUsage = critical, digitalSignature, keyEncipherment
+extendedKeyUsage = serverAuth, clientAuth
+subjectAltName = DNS:opensearch${ENV::COGSTACK_OPENSEARCH_NODE_EXTRA_SANS}
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid,issuer
+
+[opensearch_node_request]
+subjectAltName = ${v3_opensearch_node::subjectAltName}
+
+[v3_opensearch_dashboards]
+basicConstraints = critical, CA:FALSE
+keyUsage = critical, digitalSignature, keyEncipherment
+extendedKeyUsage = serverAuth, clientAuth
+subjectAltName = DNS:opensearch-dashboards,DNS:kibana${ENV::COGSTACK_OPENSEARCH_DASHBOARDS_EXTRA_SANS}
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid,issuer
+
+[v3_opensearch_admin]
+basicConstraints = critical, CA:FALSE
+keyUsage = critical, digitalSignature
+extendedKeyUsage = clientAuth
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid,issuer
 
 [req]
 default_bits       = 4096

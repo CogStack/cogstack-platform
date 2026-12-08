@@ -1,0 +1,8 @@
+name: pgsql
+
+include:
+  - path: docker-compose.base.yml
+    env_file:
+      - ../env/general.env
+      - ${POSTGRES_AUTH_FILE:-../../../deployment/env/authentication.env}
+      - ../env/pgsql.env

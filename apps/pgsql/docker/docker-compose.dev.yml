@@ -1,0 +1,5 @@
+name: pgsql-dev
+
+networks:
+  cognet:
+    name: ${POSTGRES_DOCKER_DEV_NETWORK}

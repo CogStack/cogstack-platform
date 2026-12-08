@@ -1,0 +1,20 @@
+name: cogstack-databank-pgsql
+image: "postgres:18.6-trixie"
+database: "cogstack"
+authSecret: pgsql-auth
+replicaCount: 1
+
+samples:
+  ingest: "0"
+  database: "db_samples"
+  path: "../pgsamples"
+
+persistence:
+  size: 10Gi
+  storageClassName: null
+
+resources:
+  requests:
+    memory: 256Mi
+  limits:
+    memory: 2Gi

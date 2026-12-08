@@ -6,10 +6,11 @@ as the user who will use `kubectl`.
 
 ## Certificates
 
-All five generators use OpenSSL and accept `--days DAYS`. The default validity
-is 1,460 days for the root CA and OpenSearch certificates and 397 days for
-NiFi and NGINX. The root CA, NiFi and OpenSearch node generators also use
-Java's `keytool`. `SECURITY_DIR` defaults to `deployment/security/`.
+The certificate generators use OpenSSL. The CA, NiFi, NGINX, and OpenSearch
+generators accept `--days DAYS`. The default validity is 1,460 days for the
+root CA and OpenSearch, 397 days for NiFi and NGINX, and 365 days for
+PostgreSQL. The root CA, NiFi and OpenSearch node generators also use Java's
+`keytool`. `SECURITY_DIR` defaults to `deployment/security/`.
 
 The generators prompt for missing passwords with hidden input in a terminal.
 For non-interactive runs, provide the required passwords through the environment
@@ -25,6 +26,7 @@ and loading. Choose a bundle when generating fresh certificates.
 | `make -C deployment cert root` | Root CA |
 | `make -C deployment cert nifi` | NiFi certificate and stores using the existing CA |
 | `make -C deployment cert nginx` | NGINX HTTPS certificate using the existing CA |
+| `make -C deployment cert pgsql` | PostgreSQL server certificate using the existing CA |
 | `make -C deployment cert opensearch` | Shared OpenSearch transport and admin client certificates |
 | `make -C deployment cert opensearch-nodes NODES="node1 node2"` | OpenSearch node certificates using the existing CA |
 
@@ -69,13 +71,12 @@ Each invocation writes `nifi.key`, `nifi.csr`, `nifi.pem`, `nifi.crt` (DER),
 
 ### NGINX
 
-Use the existing root CA to issue the browser-facing certificate. Set
-`NGINX_TLS_NAMES` to a comma-separated list of DNS names or IP addresses,
-including wildcard DNS names. The supplied list replaces the defaults of
-`localhost` and `127.0.0.1`.
+Use the existing root CA to issue the browser-facing certificate. The shared
+profile covers `localhost` and `127.0.0.1` by default. Set `NGINX_TLS_SANS` to
+replace that list with comma-separated `DNS:` and `IP:` entries.
 
 ```bash
-NGINX_TLS_NAMES='*.cogstack.internal,192.0.2.10' ./deployment/scripts/security/create_nginx_certs.sh
+NGINX_TLS_SANS='DNS:*.cogstack.internal,IP:192.0.2.10' ./deployment/scripts/security/create_nginx_certs.sh
 ```
 
 The generator writes `tls.crt` and `tls.key` under

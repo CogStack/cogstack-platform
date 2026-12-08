@@ -5,7 +5,7 @@ cert_script := bash scripts/security/certificates.sh
 
 .PHONY: cert $(cert_targets) delete-cert
 
-cert: $(addprefix certs-,$(cert_argument)) ## Generate certificates (make cert nginx, defaults to k3s)
+cert: $(addprefix certs-,$(cert_argument)) ## Generate certificates (make cert nginx or make cert pgsql, defaults to k3s)
 
 certs-k3s: certs-root
 certs-all: certs-k3s

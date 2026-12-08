@@ -46,6 +46,7 @@ fi
 
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 security_dir=${SECURITY_DIR:-"$script_dir/../../security"}
+profile="$script_dir/../../security/templates/ssl-extensions-x509.cnf"
 ca_cert="$security_dir/certificates/root/root-ca.pem"
 ca_key="$security_dir/certificates/root/root-ca.key"
 output_dir="$security_dir/certificates/opensearch"
@@ -59,16 +60,15 @@ validate_hostname() {
     fi
 }
 
-san_names=(opensearch)
+san_names=()
 if [[ -n ${OPENSEARCH_NODE_DNS_NAMES:-} ]]; then
     if [[ ! "$OPENSEARCH_NODE_DNS_NAMES" =~ ^[A-Za-z0-9.-]+(,[A-Za-z0-9.-]+)*$ ]]; then
         printf '%s\n' 'OPENSEARCH_NODE_DNS_NAMES must contain comma-separated DNS hostnames.' >&2
         exit 2
     fi
-    IFS=, read -r -a extra_names <<< "$OPENSEARCH_NODE_DNS_NAMES"
-    for name in "${extra_names[@]}"; do
+    IFS=, read -r -a san_names <<< "$OPENSEARCH_NODE_DNS_NAMES"
+    for name in "${san_names[@]}"; do
         validate_hostname "$name"
-        san_names+=("$name")
     done
 fi
 
@@ -126,28 +126,27 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-# DNS names are case-insensitive. Keep each SAN only once.
+# The template supplies opensearch. Keep each additional DNS name only once.
 for node in "$@"; do
     mkdir -- "$scratch_dir/$node"
     stage="$scratch_dir/$node/$node"
-    sans="DNS:$node"
-    for name in "${san_names[@]}"; do
-        if [[ ",$sans," != *",DNS:$name,"* ]]; then
-            sans+=",DNS:$name"
+    extra_sans=
+    for name in "$node" "${san_names[@]:-}"; do
+        if [[ -n "$name" && "$name" != opensearch && "$extra_sans," != *",DNS:$name,"* ]]; then
+            extra_sans+=",DNS:$name"
         fi
     done
     subject="/C=UK/ST=London/L=UK/O=cogstack/OU=cogstack/CN=$node"
 
     # Issue a leaf valid for both sides of OpenSearch node transport TLS.
     openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -out "$stage.key"
+    export COGSTACK_OPENSEARCH_NODE_EXTRA_SANS="$extra_sans"
     openssl req -new -sha256 -key "$stage.key" -subj "$subject" \
-        -out "$stage.csr" -addext "subjectAltName=$sans"
+        -config "$profile" -reqexts opensearch_node_request -out "$stage.csr"
     serial=$(openssl rand -hex 16)
     openssl x509 -req -sha256 -days "$days" -set_serial "0x$serial" \
         -in "$stage.csr" -CA "$ca_cert" -CAkey "$ca_key" -out "$stage.crt" \
-        -extfile <(printf '%s\n' 'basicConstraints=critical,CA:FALSE' \
-            'keyUsage=critical,digitalSignature,keyEncipherment' 'extendedKeyUsage=serverAuth,clientAuth' \
-            'subjectKeyIdentifier=hash' 'authorityKeyIdentifier=keyid,issuer' "subjectAltName=$sans")
+        -extfile "$profile" -extensions v3_opensearch_node
     openssl verify -CAfile "$ca_cert" "$stage.crt" >/dev/null
 
     # Preserve OpenSearch's original aliases and the separate leaf-pinning truststore.

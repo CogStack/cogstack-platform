@@ -9,8 +9,8 @@
 # deployment/env/general.env. Safe to run again: existing Secrets are kept.
 #
 # The charts read four Secrets that cannot be committed, so step 1 creates any
-# that are missing. OpenSearch users and their passwords come from
-# deployment/env/authentication.env.
+# that are missing. OpenSearch credentials come from OPENSEARCH_AUTH_FILE,
+# which defaults to deployment/env/authentication.env.
 #
 # Set INGRESS_DOMAIN to publish the three services through the cluster's default
 # ingress controller, at hapi.<domain>, opensearch.<domain> and nifi.<domain>:
@@ -73,13 +73,16 @@ helm template opensearch charts/opensearch --skip-tests \
     > rendered/opensearch.yaml
 kubectl -n "$ns" apply -f rendered/opensearch.yaml
 
-helm template cogstack-nifi charts/nifi > rendered/nifi.yaml
+nifi_chart=(charts/nifi)
+if [[ -n "${INGRESS_DOMAIN:-}" ]]; then
+    nifi_chart+=(--set-literal "nifi.web_proxy_host=localhost:8443,127.0.0.1:8443,nifi.cogstack:8443,nifi.$INGRESS_DOMAIN")
+fi
+helm template cogstack-nifi "${nifi_chart[@]}" > rendered/nifi.yaml
 kubectl -n "$ns" apply -f rendered/nifi.yaml
 
 # --- 3. Ingress ----------------------------------------------------------------
-# HAPI FHIR and NiFi have no login of their own, so the ingress controller must
-# add one if the address is public. Where NetworkPolicy is enforced, NiFi's
-# policy admits only NGINX pods and the nifi host will not answer.
+# The ingress controller must protect public access to HAPI FHIR and use HTTPS
+# to reach NiFi. Where NetworkPolicy is enforced, NiFi currently admits NGINX pods only.
 ingress() { # ingress <host prefix> <service> <port>
     cat <<EOF
 ---
@@ -105,7 +108,7 @@ if [[ -n "${INGRESS_DOMAIN:-}" ]]; then
     {
         ingress hapi hapi-fhir 8080
         ingress opensearch opensearch-cluster-master 9200
-        ingress nifi cogstack-nifi 8080
+        ingress nifi cogstack-nifi 8443
     } > rendered/ingress.yaml
     kubectl -n "$ns" apply -f rendered/ingress.yaml
 fi
@@ -119,7 +122,7 @@ Pods take a few minutes to become ready: kubectl -n $ns get pods -w
 All Services are cluster-internal:
   HAPI FHIR    http://hapi-fhir:8080/fhir
   OpenSearch   http://opensearch-cluster-master:9200
-  NiFi         http://cogstack-nifi:8080, which only NGINX pods may reach
+  NiFi         https://cogstack-nifi:8443, which only NGINX pods may reach where NetworkPolicy is enforced
 
 To try HAPI FHIR from this machine:
   kubectl -n $ns port-forward svc/hapi-fhir 8080:8080

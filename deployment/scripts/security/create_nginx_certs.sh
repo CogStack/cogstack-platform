@@ -13,8 +13,8 @@
 #
 # Optional environment variables:
 #     - SECURITY_DIR defaults to deployment/security/
-#     - NGINX_TLS_NAMES is a comma-separated list of HTTPS hostnames or IP addresses
-#       and defaults to localhost,127.0.0.1. Wildcards such as *.cogstack.internal are supported.
+#     - NGINX_TLS_SANS overrides the profile's SANs in OpenSSL format.
+#       Example: DNS:*.cogstack.internal,IP:192.0.2.10
 #
 # Output:
 #     deployment/security/certificates/nginx/tls.crt - CA-signed HTTPS certificate in PEM format
@@ -35,6 +35,7 @@ fi
 
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 security_dir=${SECURITY_DIR:-"$script_dir/../../security"}
+profile="$script_dir/../../security/templates/ssl-extensions-x509.cnf"
 ca_cert="$security_dir/certificates/root/root-ca.pem"
 ca_key="$security_dir/certificates/root/root-ca.key"
 output_dir="$security_dir/certificates/nginx"
@@ -55,29 +56,6 @@ require_new_file() {
 require_new_file "$output_dir/tls.key"
 require_new_file "$output_dir/tls.crt"
 
-# === Build the SAN list for the names clients use to reach NGINX
-tls_names=${NGINX_TLS_NAMES:-localhost,127.0.0.1}
-if [[ "$tls_names" == ,* || "$tls_names" == *, || "$tls_names" == *,,* || "$tls_names" == *[[:space:]]* ]]; then
-    printf 'NGINX_TLS_NAMES must contain comma-separated hostnames or IP addresses without spaces.\n' >&2
-    exit 2
-fi
-IFS=, read -r -a names <<< "$tls_names"
-dns_label='[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?'
-dns_name="^$dns_label(\.$dns_label)*$"
-wildcard_name="^\*\.$dns_label(\.$dns_label)+$"
-sans=
-for name in "${names[@]}"; do
-    if [[ "$name" =~ ^[0-9]+(\.[0-9]+){3}$ || ( "$name" == *:* && "$name" =~ ^[[:xdigit:]:.]+$ ) ]]; then
-        type=IP
-    elif (( ${#name} <= 253 )) && [[ "$name" =~ $dns_name || "$name" =~ $wildcard_name ]]; then
-        type=DNS
-    else
-        printf 'Invalid NGINX TLS hostname or IP address: %s\n' "$name" >&2
-        exit 2
-    fi
-    sans+="${sans:+,}$type:$name"
-done
-
 # Finish and verify both files before publishing the pair.
 scratch_dir=$(mktemp -d)
 published=()
@@ -97,9 +75,7 @@ openssl req -new -newkey rsa:4096 -nodes -sha256 -subj '/CN=CogStack NGINX' \
 serial=$(openssl rand -hex 16)
 openssl x509 -req -sha256 -days "$days" -set_serial "0x$serial" \
     -in "$scratch_dir/tls.csr" -CA "$ca_cert" -CAkey "$ca_key" -out "$scratch_dir/tls.crt" \
-    -extfile <(printf '%s\n' 'basicConstraints=critical,CA:FALSE' \
-        'keyUsage=critical,digitalSignature,keyEncipherment' 'extendedKeyUsage=serverAuth' \
-        'subjectKeyIdentifier=hash' 'authorityKeyIdentifier=keyid,issuer' "subjectAltName=$sans")
+    -extfile "$profile" -extensions v3_nginx
 openssl verify -purpose sslserver -CAfile "$ca_cert" "$scratch_dir/tls.crt" >/dev/null
 
 # === Publish the certificate and key at the NGINX mount paths

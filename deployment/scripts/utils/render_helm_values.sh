@@ -3,13 +3,18 @@ set -eo pipefail
 
 service=${1:?Set a chart name}
 env_file="./env/$service.env"
+if [[ "$service" == jupyter-hub ]]; then
+    env_file=./env/jupyter.env
+fi
+
 set -a
 if [[ "$service" == nginx || "$service" == opensearch-dashboards ]]; then
     . ./env/opensearch.env
 fi
 if [ "$service" = nginx ]; then
     . ./env/opensearch-dashboards.env
-    : "${NGINX_DOCKER_CPU_MIN:=1}" "${NGINX_DOCKER_CPU_MAX:=1}" "${NGINX_DOCKER_RAM:=512M}"
+    . ./env/ocr_service.env
+    : "${NGINX_DOCKER_CPU_MIN:=1}" "${NGINX_DOCKER_CPU_MAX:=1}" "${NGINX_DOCKER_RAM:=512Mi}"
     if [ -f "$env_file" ] && [ -f ./env/nifi.env ]; then . ./env/nifi.env; fi
     [ -f "$env_file" ] || env_file=./env/nifi.env
 fi
@@ -23,12 +28,6 @@ case "$service" in
         local_assets_path=${NIFI_K3S_LOCAL_ASSETS_PATH:-}
         local_assets_path=${local_assets_path//\'/\'\'}
         export NIFI_K3S_LOCAL_ASSETS_PATH_YAML="'$local_assets_path'"
-        export NIFI_K3S_FLOWFILE_VOLUME_SIZE="${NIFI_K3S_FLOWFILE_VOLUME_SIZE:-20Gi}"
-        export NIFI_K3S_CONTENT_VOLUME_SIZE="${NIFI_K3S_CONTENT_VOLUME_SIZE:-100Gi}"
-        export NIFI_K3S_PROVENANCE_VOLUME_SIZE="${NIFI_K3S_PROVENANCE_VOLUME_SIZE:-50Gi}"
-        export NIFI_K3S_DATABASE_VOLUME_SIZE="${NIFI_K3S_DATABASE_VOLUME_SIZE:-5Gi}"
-        export NIFI_K3S_STATE_VOLUME_SIZE="${NIFI_K3S_STATE_VOLUME_SIZE:-5Gi}"
-        export NIFI_K3S_CONF_VOLUME_SIZE="${NIFI_K3S_CONF_VOLUME_SIZE:-5Gi}"
         export NIFI_K3S_STORAGE_CLASS_YAML=null
         if [ -n "${NIFI_K3S_STORAGE_CLASS:-}" ]; then
             printf -v NIFI_K3S_STORAGE_CLASS_YAML '"%s"' "$NIFI_K3S_STORAGE_CLASS"
@@ -37,7 +36,6 @@ case "$service" in
     opensearch)
         node_setting=OPENSEARCH_K3S_BLACKLIST
         export OPENSEARCH_K3S_NODE_AFFINITY='{}'
-        export OPENSEARCH_K3S_VOLUME_SIZE="${OPENSEARCH_K3S_VOLUME_SIZE:-8Gi}"
         ;;
     *) node_setting= ;;
 esac

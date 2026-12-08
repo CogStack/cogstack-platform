@@ -47,7 +47,7 @@ NGINX handles public HTTPS and forwards requests to JupyterHub on the internal D
 - `certificates/nginx/tls.crt` contains the PEM-encoded server certificate and any intermediate certificates.
 - `certificates/nginx/tls.key` contains the matching private key. Restrict its permissions to the account that manages the deployment.
 
-For local access at `https://jupyter.localhost:8888`, include `jupyter.localhost` in `NGINX_TLS_NAMES` when generating the certificate and configure your client to trust its issuer. For other deployments, use the hostname users will visit.
+For local access at `https://jupyter.localhost:8888`, include `DNS:jupyter.localhost` in `NGINX_TLS_SANS` when generating the certificate and configure your client to trust its issuer. For other deployments, use the hostname users will visit.
 
 To use a custom certificate bundle, export `SECURITY_DIR` as the absolute path to the parent of `certificates/` before starting the service. Compose mounts both files read-only into NGINX and fails if either is missing.
 

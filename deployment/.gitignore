@@ -9,3 +9,4 @@
 !/env/opensearch-dashboards.env
 !/env/ocr_service.env
 !/env/ocr_service_text_only.env
+!/env/pgsql.env

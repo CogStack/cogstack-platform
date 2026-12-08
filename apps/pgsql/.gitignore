@@ -1,0 +1,5 @@
+!/env/
+/env/*
+!/env/general.env
+!/env/pgsql.env
+/docker/.env

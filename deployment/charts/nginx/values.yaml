@@ -19,6 +19,9 @@ opensearch:
 dashboards:
   host: ""
   port: 5601
+ocr:
+  host: ""
+  port: 8090
 
 tls:
   existingSecret: nginx-tls
@@ -30,7 +33,7 @@ service:
 resources:
   requests:
     cpu: 1
-    memory: 128M
+    memory: 128Mi
   limits:
     cpu: 1
-    memory: 512M
+    memory: 512Mi

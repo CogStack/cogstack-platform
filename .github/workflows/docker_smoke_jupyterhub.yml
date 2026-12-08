@@ -28,7 +28,7 @@ defaults:
 
 jobs:
   smoke:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 35
 
     steps:

@@ -1,0 +1,83 @@
+name: helm_smoke_pgsql_samples
+
+on:
+  push:
+    branches: ['**']
+    paths: &paths
+      - 'apps/pgsql/**'
+      - 'deployment/charts/pgsql/**'
+      - 'deployment/env/pgsql.env'
+      - 'deployment/env/general.env'
+      - 'deployment/Makefile'
+      - 'deployment/make/**'
+      - 'deployment/scripts/utils/helm_install.sh'
+      - 'deployment/scripts/utils/render_helm_values.sh'
+      - '.github/workflows/helm_smoke_pgsql_samples.yml'
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        ingest: ['0', '1']
+    env:
+      POSTGRES_SAMPLES_INGEST: ${{ matrix.ingest }}
+      POSTGRES_SAMPLES_DIR: /pgsamples
+    steps:
+      - uses: actions/checkout@v7
+      - uses: azure/setup-helm@v5.1.0
+        with:
+          version: v3.17.0
+      - uses: helm/kind-action@v1.15.2
+        with:
+          cluster_name: pgsql-smoke
+
+      - name: Install PostgreSQL and verify the sample flag
+        shell: bash
+        run: |
+          if ! command -v envsubst >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y gettext-base
+          fi
+          if [[ "$POSTGRES_SAMPLES_INGEST" == 1 ]]; then
+            docker cp apps/pgsql/pgsamples pgsql-smoke-control-plane:/pgsamples
+          fi
+
+          source deployment/env/general.env
+          make -C deployment setup-k3s-namespace
+          kubectl -n "$KUBE_NAMESPACE" create secret generic pgsql-auth \
+            --from-literal=POSTGRES_INGEST_USER=pgsql_smoke \
+            --from-literal=POSTGRES_INGEST_PASSWORD="$(openssl rand -hex 16)"
+          make -C deployment helm-values pgsql
+          make -C deployment install pgsql HELM_TIMEOUT=5m
+
+          sample_mode_ok=$(kubectl -n "$KUBE_NAMESPACE" exec -i cogstack-databank-pgsql-0 -- sh -ec '
+            database=$POSTGRES_DB
+            if [ "$1" = 1 ]; then database=$POSTGRES_SAMPLES_DB_NAME; fi
+            PGPASSWORD="$POSTGRES_PASSWORD" exec psql -XwAt -h 127.0.0.1 \
+              -U "$POSTGRES_INGEST_USER" -d "$database" -v ON_ERROR_STOP=1 \
+              -v load_samples="$1" -v sample_db="$POSTGRES_SAMPLES_DB_NAME"
+          ' sh "$POSTGRES_SAMPLES_INGEST" <<'SQL'
+          \if :load_samples
+          SELECT EXISTS (SELECT 1 FROM public.medical_reports_text)
+             AND EXISTS (SELECT 1 FROM public.encounters_pdf_img_small);
+          \else
+          SELECT NOT EXISTS (SELECT FROM pg_database WHERE datname = :'sample_db');
+          \endif
+          SQL
+          )
+          [[ "$sample_mode_ok" == t ]]
+
+      - name: Show PostgreSQL logs on failure
+        if: failure()
+        run: |
+          source deployment/env/general.env
+          kubectl -n "$KUBE_NAMESPACE" get pods,pvc
+          kubectl -n "$KUBE_NAMESPACE" logs cogstack-databank-pgsql-0 --tail=80

@@ -28,8 +28,8 @@ over HTTP.
 
 ### Install the standalone charts
 
-For a new deployment, set `NGINX_TLS_NAMES` to the hostname or IP clients will
-use. Supply your deployment credentials. The OpenSearch loader uses `htpasswd`
+For a custom NGINX endpoint, set `NGINX_TLS_SANS` with `DNS:` or `IP:` prefixes.
+Supply your deployment credentials. The OpenSearch loader uses `htpasswd`
 (`apache2-utils` on Debian/Ubuntu or `httpd-tools` on RHEL). Follow the host
 prerequisites, then run these commands from the repository root.
 [On-premises deployment guide](../README.md)
@@ -61,11 +61,12 @@ helm template cogstack-nginx deployment/charts/nginx --namespace cogstack
 ```
 
 See each chart's README for the ConfigMaps, Secrets and storage needed before
-installation. Run `make -C deployment helm-values <chart>` for NiFi, NGINX,
-OpenSearch, or OpenSearch Dashboards to render `values.env.yaml` into
-`values.yaml` using `deployment/env/<chart>.env`. NGINX reads `nifi.env` for
-its listener port and applies `nginx.env` when present. Docker memory sizes such
-as `2g` render as `2Gi`.
+installation. Run `make -C deployment helm-values <chart>` for a chart with
+`values.env.yaml` to render it into `values.yaml`. The renderer reads
+`deployment/env/<chart>.env` by default.
+JupyterHub reads `deployment/env/jupyter.env` for both image tags. NGINX reads
+`nifi.env` for its listener port and applies `nginx.env` when present. Docker
+memory sizes such as `2g` render as `2Gi`.
 
 ## Validation and releases
 

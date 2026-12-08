@@ -47,6 +47,7 @@ fi
 
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 security_dir=${SECURITY_DIR:-"$script_dir/../../security"}
+profile="$script_dir/../../security/templates/ssl-extensions-x509.cnf"
 ca_cert="$security_dir/certificates/root/root-ca.pem"
 ca_key="$security_dir/certificates/root/root-ca.key"
 output_dir="$security_dir/certificates/opensearch"
@@ -60,6 +61,7 @@ done
 
 roles=()
 files=()
+extra_sans=
 if [[ "$mode" != --admin-only ]]; then
     # shellcheck source=password_prompt.sh
     source "$script_dir/password_prompt.sh"
@@ -68,7 +70,6 @@ if [[ "$mode" != --admin-only ]]; then
     roles=(client)
     files=(es_kibana_client.pem es_kibana_client.key es_kibana_client.csr es_kibana_client.p12)
 
-    sans=DNS:opensearch-dashboards,DNS:kibana
     if [[ -n "${OPENSEARCH_DASHBOARDS_DNS_NAMES:-}" ]]; then
         dns_label='[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?'
         dns_name="$dns_label(\.$dns_label)*"
@@ -76,7 +77,7 @@ if [[ "$mode" != --admin-only ]]; then
             printf 'OPENSEARCH_DASHBOARDS_DNS_NAMES must contain comma-separated DNS names.\n' >&2
             exit 2
         fi
-        sans+=",DNS:${OPENSEARCH_DASHBOARDS_DNS_NAMES//,/,DNS:}"
+        extra_sans=",DNS:${OPENSEARCH_DASHBOARDS_DNS_NAMES//,/,DNS:}"
     fi
 fi
 if [[ "$mode" != --dashboards-only ]]; then
@@ -110,21 +111,21 @@ for role in "${roles[@]}"; do
         key=es_kibana_client.key
         csr=es_kibana_client.csr
         cert=es_kibana_client.pem
-        extensions=('keyUsage=critical,digitalSignature,keyEncipherment' 'extendedKeyUsage=serverAuth,clientAuth' "subjectAltName=$sans")
+        extensions=v3_opensearch_dashboards
     else
         key=admin.key.pem
         csr=admin.csr
         cert=admin.crt
-        extensions=('keyUsage=critical,digitalSignature' 'extendedKeyUsage=clientAuth')
+        extensions=v3_opensearch_admin
     fi
 
     openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -out "$scratch_dir/$key"
     openssl req -new -sha256 -key "$scratch_dir/$key" -subj "$subject/CN=$role" -out "$scratch_dir/$csr"
     serial=$(openssl rand -hex 16)
-    openssl x509 -req -sha256 -days "$days" -set_serial "0x$serial" \
-        -in "$scratch_dir/$csr" -CA "$ca_cert" -CAkey "$ca_key" -out "$scratch_dir/$cert" \
-        -extfile <(printf '%s\n' 'basicConstraints=critical,CA:FALSE' \
-            'subjectKeyIdentifier=hash' 'authorityKeyIdentifier=keyid,issuer' "${extensions[@]}")
+    COGSTACK_OPENSEARCH_DASHBOARDS_EXTRA_SANS="$extra_sans" \
+        openssl x509 -req -sha256 -days "$days" -set_serial "0x$serial" \
+            -in "$scratch_dir/$csr" -CA "$ca_cert" -CAkey "$ca_key" -out "$scratch_dir/$cert" \
+            -extfile "$profile" -extensions "$extensions"
     openssl verify -CAfile "$ca_cert" "$scratch_dir/$cert" >/dev/null
 done
 
