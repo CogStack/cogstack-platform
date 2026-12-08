@@ -61,9 +61,9 @@ helm template cogstack-nginx deployment/charts/nginx --namespace cogstack
 ```
 
 See each chart's README for the ConfigMaps, Secrets and storage needed before
-installation. Run `make -C deployment helm-values <chart>` for NiFi, NGINX,
-OpenSearch, OpenSearch Dashboards, or JupyterHub to render `values.env.yaml`
-into `values.yaml`. The renderer reads `deployment/env/<chart>.env` by default.
+installation. Run `make -C deployment helm-values <chart>` for a chart with
+`values.env.yaml` to render it into `values.yaml`. The renderer reads
+`deployment/env/<chart>.env` by default.
 JupyterHub reads `deployment/env/jupyter.env` for both image tags. NGINX reads
 `nifi.env` for its listener port and applies `nginx.env` when present. Docker
 memory sizes such as `2g` render as `2Gi`.
