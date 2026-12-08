@@ -28,12 +28,6 @@ case "$service" in
         local_assets_path=${NIFI_K3S_LOCAL_ASSETS_PATH:-}
         local_assets_path=${local_assets_path//\'/\'\'}
         export NIFI_K3S_LOCAL_ASSETS_PATH_YAML="'$local_assets_path'"
-        export NIFI_K3S_FLOWFILE_VOLUME_SIZE="${NIFI_K3S_FLOWFILE_VOLUME_SIZE:-20Gi}"
-        export NIFI_K3S_CONTENT_VOLUME_SIZE="${NIFI_K3S_CONTENT_VOLUME_SIZE:-100Gi}"
-        export NIFI_K3S_PROVENANCE_VOLUME_SIZE="${NIFI_K3S_PROVENANCE_VOLUME_SIZE:-50Gi}"
-        export NIFI_K3S_DATABASE_VOLUME_SIZE="${NIFI_K3S_DATABASE_VOLUME_SIZE:-5Gi}"
-        export NIFI_K3S_STATE_VOLUME_SIZE="${NIFI_K3S_STATE_VOLUME_SIZE:-5Gi}"
-        export NIFI_K3S_CONF_VOLUME_SIZE="${NIFI_K3S_CONF_VOLUME_SIZE:-5Gi}"
         export NIFI_K3S_STORAGE_CLASS_YAML=null
         if [ -n "${NIFI_K3S_STORAGE_CLASS:-}" ]; then
             printf -v NIFI_K3S_STORAGE_CLASS_YAML '"%s"' "$NIFI_K3S_STORAGE_CLASS"
@@ -42,7 +36,6 @@ case "$service" in
     opensearch)
         node_setting=OPENSEARCH_K3S_BLACKLIST
         export OPENSEARCH_K3S_NODE_AFFINITY='{}'
-        export OPENSEARCH_K3S_VOLUME_SIZE="${OPENSEARCH_K3S_VOLUME_SIZE:-8Gi}"
         ;;
     *) node_setting= ;;
 esac
