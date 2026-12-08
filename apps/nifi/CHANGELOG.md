@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.4.0](https://github.com/CogStack/cogstack-platform/compare/nifi-v2.3.0...nifi-v2.4.0) (2026-12-08)
+
+
+### Features
+
+* Ocr service nginx integration. ([#285](https://github.com/CogStack/cogstack-platform/issues/285)) ([198af8d](https://github.com/CogStack/cogstack-platform/commit/198af8d6614c1614d49763d368de72264f999bd6))
+
 ## [2.3.0](https://github.com/CogStack/cogstack-platform/compare/nifi-v2.2.0...nifi-v2.3.0) (2026-12-07)
 
 
