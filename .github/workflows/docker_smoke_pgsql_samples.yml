@@ -28,6 +28,7 @@ jobs:
       POSTGRES_DOCKER_NETWORK: pgsql-smoke-${{ github.run_id }}-${{ github.run_attempt }}
       POSTGRES_PASSWORD_SAMPLES: smoke-bootstrap
       POSTGRES_INGEST_PASSWORD: smoke-reader
+      POSTGRES_TLS_DIR: ''
       POSTGRES_SAMPLES_INGEST: '1'
       POSTGRES_SAMPLES_DIR: ../pgsamples
     steps:
@@ -36,7 +37,7 @@ jobs:
       - name: Start PostgreSQL and verify sample data
         run: |
           docker compose up -d --wait --wait-timeout 180
-          rows_loaded=$(docker compose exec -T samples-db sh -ec '
+          rows_loaded=$(docker compose exec -T cogstack-databank-pgsql sh -ec '
             PGPASSWORD="$POSTGRES_INGEST_PASSWORD" psql -X -w -h 127.0.0.1 \
               -U "$POSTGRES_INGEST_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -At
           ' <<'SQL'
@@ -51,7 +52,7 @@ jobs:
 
       - name: Show PostgreSQL logs
         if: failure()
-        run: docker compose logs --no-color --tail 80 samples-db
+        run: docker compose logs --no-color --tail 80 cogstack-databank-pgsql
 
       - name: Remove test database
         if: always()

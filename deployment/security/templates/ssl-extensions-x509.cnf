@@ -26,6 +26,17 @@ DNS.3 = cogstack-nifi
 DNS.4 = cogstack-nifi-headless
 IP.1 = 127.0.0.1
 
+[v3_pgsql]
+basicConstraints = critical, CA:FALSE
+keyUsage = critical, digitalSignature, keyEncipherment
+extendedKeyUsage = serverAuth
+subjectAltName = @pgsql_alt_names
+subjectKeyIdentifier = hash
+authorityKeyIdentifier = keyid,issuer
+
+[pgsql_alt_names]
+DNS.1 = cogstack-databank-pgsql
+
 [req]
 default_bits       = 4096
 string_mask        = utf8only
