@@ -3,6 +3,10 @@ set -eo pipefail
 
 service=${1:?Set a chart name}
 env_file="./env/$service.env"
+if [[ "$service" == jupyter-hub ]]; then
+    env_file=./env/jupyter.env
+fi
+
 set -a
 if [[ "$service" == nginx || "$service" == opensearch-dashboards ]]; then
     . ./env/opensearch.env

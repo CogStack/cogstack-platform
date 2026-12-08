@@ -16,11 +16,11 @@ k3s-load-env_default := all
 k3s-load-certs_default := all
 
 chart_commands := install uninstall helm-values
-helm_values_charts := nifi nginx opensearch opensearch-dashboards
+helm_values_charts := nifi nginx opensearch opensearch-dashboards jupyter-hub
 helm_install_charts := $(patsubst charts/%/Chart.yaml,%,$(wildcard charts/*/Chart.yaml))
 helm_stacks := nifi-stack opensearch-stack
 install_choices := all $(helm_stacks) $(helm_install_charts)
-uninstall_choices := $(helm_stacks) $(helm_values_charts) jupyter-hub
+uninstall_choices := $(helm_stacks) $(helm_values_charts)
 helm-values_choices := all $(helm_values_charts)
 install_default := all
 helm-values_default := all

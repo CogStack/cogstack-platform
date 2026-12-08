@@ -95,7 +95,7 @@ from a read-only checkout.
 
 | Makefile command | Values for the selector |
 | --- | --- |
-| `make helm-values nginx` | `all` (default), `nifi`, `nginx`, `opensearch`, `opensearch-dashboards` |
+| `make helm-values nginx` | `all` (default), `nifi`, `nginx`, `opensearch`, `opensearch-dashboards`, `jupyter-hub` |
 | `make k3s-load-certs nginx` | `all` (default), `nginx`, `opensearch` |
 | `make k3s-load-env nginx` | `all` (default), `nginx`, `opensearch` |
 | `make k3s-load-auth nifi` | `all` (default), `nifi`, `opensearch`, `opensearch-dashboards` |
