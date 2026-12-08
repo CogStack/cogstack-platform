@@ -14,7 +14,7 @@ fi
 if [ "$service" = nginx ]; then
     . ./env/opensearch-dashboards.env
     . ./env/ocr_service.env
-    : "${NGINX_DOCKER_CPU_MIN:=1}" "${NGINX_DOCKER_CPU_MAX:=1}" "${NGINX_DOCKER_RAM:=512M}"
+    : "${NGINX_DOCKER_CPU_MIN:=1}" "${NGINX_DOCKER_CPU_MAX:=1}" "${NGINX_DOCKER_RAM:=512Mi}"
     if [ -f "$env_file" ] && [ -f ./env/nifi.env ]; then . ./env/nifi.env; fi
     [ -f "$env_file" ] || env_file=./env/nifi.env
 fi
