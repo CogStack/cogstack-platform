@@ -23,30 +23,38 @@ jobs:
   smoke:
     runs-on: ubuntu-26.04
     timeout-minutes: 10
+    strategy:
+      matrix:
+        ingest: ['0', '1']
     env:
       COMPOSE_PROJECT_NAME: pgsql-smoke-${{ github.run_id }}-${{ github.run_attempt }}
       POSTGRES_DOCKER_NETWORK: pgsql-smoke-${{ github.run_id }}-${{ github.run_attempt }}
-      POSTGRES_PASSWORD_SAMPLES: smoke-bootstrap
-      POSTGRES_INGEST_PASSWORD: smoke-reader
+      POSTGRES_INGEST_PASSWORD: smoke-password
       POSTGRES_TLS: ''
-      POSTGRES_SAMPLES_INGEST: '1'
-      POSTGRES_SAMPLES_DIR: ../pgsamples
+      POSTGRES_SAMPLES_INGEST: ${{ matrix.ingest }}
     steps:
       - uses: actions/checkout@v7
 
-      - name: Start PostgreSQL and verify sample data
+      - name: Verify the sample ingest flag
         run: |
           docker compose up -d --wait --wait-timeout 180
-          rows_loaded=$(docker compose exec -T cogstack-databank-pgsql sh -ec '
-            PGPASSWORD="$POSTGRES_INGEST_PASSWORD" psql -X -w -h 127.0.0.1 \
-              -U "$POSTGRES_INGEST_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -At
+          sample_mode_ok=$(docker compose exec -T cogstack-databank-pgsql sh -ec '
+            database=$POSTGRES_DB
+            if [ "$POSTGRES_SAMPLES_INGEST" = 1 ]; then database=$POSTGRES_SAMPLES_DB_NAME; fi
+            PGPASSWORD="$POSTGRES_PASSWORD" psql -X -w -h 127.0.0.1 \
+              -U "$POSTGRES_INGEST_USER" -d "$database" -v ON_ERROR_STOP=1 -At \
+              -v load_samples="$POSTGRES_SAMPLES_INGEST" -v sample_db="$POSTGRES_SAMPLES_DB_NAME"
           ' <<'SQL'
+          \if :load_samples
           SELECT EXISTS (SELECT 1 FROM public.medical_reports_text)
              AND EXISTS (SELECT 1 FROM public.encounters_pdf_img_small);
+          \else
+          SELECT NOT EXISTS (SELECT FROM pg_database WHERE datname = :'sample_db');
+          \endif
           SQL
           )
-          if [[ "$rows_loaded" != t ]]; then
-            echo 'Expected rows in both the text and OCR sample datasets.' >&2
+          if [[ "$sample_mode_ok" != t ]]; then
+            echo "Expected sample data to match POSTGRES_SAMPLES_INGEST=$POSTGRES_SAMPLES_INGEST." >&2
             exit 1
           fi
 

@@ -1,6 +1,10 @@
 {{- if not (has (toString .Values.replicaCount) (list "0" "1")) -}}
 {{- fail "pgsql supports one PostgreSQL instance. Set replicaCount to 0 to stop it." -}}
 {{- end }}
+{{- $loadSamples := eq (toString .Values.samples.ingest) "1" }}
+{{- if and $loadSamples (not (hasPrefix "/" .Values.samples.path)) }}
+{{- fail "Set samples.path to the absolute path to apps/pgsql/pgsamples on the K3s node." }}
+{{- end }}
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -27,24 +31,55 @@ spec:
           env:
             - name: POSTGRES_DB
               value: {{ .Values.database | quote }}
-            - name: POSTGRES_USER
+            - name: POSTGRES_INGEST_USER
               valueFrom:
                 secretKeyRef:
                   name: {{ .Values.authSecret | quote }}
-                  key: POSTGRES_USER
+                  key: POSTGRES_INGEST_USER
             - name: POSTGRES_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: {{ .Values.authSecret | quote }}
-                  key: POSTGRES_PASSWORD
+                  key: POSTGRES_INGEST_PASSWORD
+            - name: POSTGRES_INITDB_ARGS
+              value: --auth-host=scram-sha-256
+            - name: POSTGRES_SAMPLES_INGEST
+              value: {{ .Values.samples.ingest | quote }}
+            - name: POSTGRES_SAMPLES_DB_NAME
+              value: {{ .Values.samples.database | quote }}
           readinessProbe:
             exec:
-              command: [sh, -ec, 'exec pg_isready -q -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"']
+              command:
+                - sh
+                - -ec
+                - >-
+                  { [ "$POSTGRES_SAMPLES_INGEST" = 0 ] || [ -f "$PGDATA/.samples-loaded" ]; } &&
+                  PGPASSWORD="$POSTGRES_PASSWORD" exec psql -X -w -h 127.0.0.1
+                  -U "$POSTGRES_INGEST_USER" -d "$POSTGRES_DB" -c 'SELECT 1' >/dev/null
+            timeoutSeconds: 5
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
           volumeMounts:
             - name: data
               mountPath: /var/lib/postgresql
+            - name: init
+              mountPath: /docker-entrypoint-initdb.d
+              readOnly: true
+            {{- if $loadSamples }}
+            - name: samples
+              mountPath: /pgsamples
+              readOnly: true
+            {{- end }}
+      volumes:
+        - name: init
+          configMap:
+            name: {{ printf "%s-init" .Values.name | quote }}
+        {{- if $loadSamples }}
+        - name: samples
+          hostPath:
+            path: {{ .Values.samples.path | quote }}
+            type: Directory
+        {{- end }}
   volumeClaimTemplates:
     - metadata:
         name: data
