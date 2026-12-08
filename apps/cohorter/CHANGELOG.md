@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.0](https://github.com/CogStack/cogstack-platform/compare/cohorter-v0.0.3...cohorter-v0.1.0) (2026-12-08)
+
+
+### Features
+
+* general chart improvements + pgsql addition(s) ([#288](https://github.com/CogStack/cogstack-platform/issues/288)) ([50ad458](https://github.com/CogStack/cogstack-platform/commit/50ad458e73508d2929fa5e4bfad97ba3e607a792))
+
 ## [0.0.3](https://github.com/CogStack/cogstack-platform/compare/cohorter-v0.0.2...cohorter-v0.0.3) (2026-12-07)
 
 
