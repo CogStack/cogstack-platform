@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.5.0](https://github.com/CogStack/cogstack-platform/compare/cogstack-jupyter-hub-v2.4.1...cogstack-jupyter-hub-v2.5.0) (2026-12-08)
+
+
+### Features
+
+* Ocr service nginx integration. ([#285](https://github.com/CogStack/cogstack-platform/issues/285)) ([198af8d](https://github.com/CogStack/cogstack-platform/commit/198af8d6614c1614d49763d368de72264f999bd6))
+
 ## [2.4.1](https://github.com/CogStack/cogstack-platform/compare/cogstack-jupyter-hub-v2.4.0...cogstack-jupyter-hub-v2.4.1) (2026-12-04)
 
 
