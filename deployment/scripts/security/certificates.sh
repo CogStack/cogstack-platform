@@ -32,6 +32,7 @@ case "$action" in
     root) bash scripts/security/create_root_ca_cert.sh ;;
     nifi) bash scripts/security/create_nifi_certs.sh ;;
     nginx) bash scripts/security/create_nginx_certs.sh ;;
+    pgsql) bash scripts/security/create_pgsql_cert.sh ;;
     opensearch) bash scripts/security/create_opensearch_client_admin_certs.sh --admin-only ;;
     opensearch-shared) create_shared_opensearch ;;
     opensearch-nodes)

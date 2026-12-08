@@ -8,7 +8,7 @@ services:
       - /bin/bash
       - -ec
       - |
-        if [ "$$1" = postgres ] && [ -n "$$POSTGRES_TLS_DIR" ]; then
+        if [ "$$1" = postgres ] && [ -n "$$POSTGRES_TLS" ]; then
           install -o postgres -g postgres -m 0600 /run/pg-tls-input/server.key /run/pg-tls/server.key
           install -m 0644 /run/pg-tls-input/server.crt /run/pg-tls/server.crt
           set -- "$$@" -c ssl=on -c ssl_key_file=/run/pg-tls/server.key \
@@ -27,7 +27,7 @@ services:
       POSTGRES_INGEST_USER: ${POSTGRES_INGEST_USER:?Set POSTGRES_INGEST_USER in the authentication file}
       POSTGRES_INGEST_PASSWORD: ${POSTGRES_INGEST_PASSWORD:?Set POSTGRES_INGEST_PASSWORD in the authentication file}
       POSTGRES_SAMPLES_INGEST: ${POSTGRES_SAMPLES_INGEST:-0}
-      POSTGRES_TLS_DIR: ${POSTGRES_TLS_DIR:-}
+      POSTGRES_TLS: ${POSTGRES_TLS:-}
     ports:
       - "${POSTGRES_SAMPLES_OUTPUT_HOST}:${POSTGRES_SAMPLES_OUTPUT_PORT}:5432"
     tmpfs: [/run/pg-tls]
@@ -35,7 +35,7 @@ services:
       - data:/var/lib/postgresql
       - ../pgsamples/access/pg_hba_tls.conf:/run/pg_hba_tls.conf:ro
       - type: bind
-        source: ${POSTGRES_TLS_DIR:-./init}
+        source: ${POSTGRES_TLS_CERTIFICATES:-./init}
         target: /run/pg-tls-input
         read_only: true
         bind:

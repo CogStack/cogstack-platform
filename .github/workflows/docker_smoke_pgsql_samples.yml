@@ -28,7 +28,7 @@ jobs:
       POSTGRES_DOCKER_NETWORK: pgsql-smoke-${{ github.run_id }}-${{ github.run_attempt }}
       POSTGRES_PASSWORD_SAMPLES: smoke-bootstrap
       POSTGRES_INGEST_PASSWORD: smoke-reader
-      POSTGRES_TLS_DIR: ''
+      POSTGRES_TLS: ''
       POSTGRES_SAMPLES_INGEST: '1'
       POSTGRES_SAMPLES_DIR: ../pgsamples
     steps:

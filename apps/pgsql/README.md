@@ -29,21 +29,19 @@ existing database, change passwords in PostgreSQL before updating the env file.
 
 ## Require TLS
 
-Run `make -C apps/pgsql/docker cert` from the repository root to issue a
+Run `make -C deployment cert pgsql` from the repository root to issue a
 certificate for `cogstack-databank-pgsql` with the existing CogStack CA.
 
-The default certificate directory is `deployment/security/certificates/postgresql`.
-Set `SECURITY_DIR` for a custom CogStack certificate bundle or `POSTGRES_TLS_DIR`
-for a custom PostgreSQL certificate directory. The default JDBC URL uses
-`sslmode=verify-full` with NiFi's mounted CogStack CA. Set `POSTGRES_TLS_DIR`
+The issuer writes `server.crt` and `server.key` to the same directory Docker
+mounts for PostgreSQL. It is `certificates/postgresql` under the shared
+`SECURITY_DIR`, which defaults to `deployment/security`. Set `POSTGRES_TLS`
 to an empty value for plaintext sample runs.
 
 ## Load sample data
 
-New volumes start empty with `POSTGRES_SAMPLES_INGEST=0`. Set it to `1` and set
-`POSTGRES_SAMPLES_DIR` to the absolute path of a CogStack-NiFi checkout's
-[`services/pgsamples`](https://github.com/CogStack/CogStack-NiFi/tree/main/services/pgsamples)
-directory to run its loader during the first start with a fresh volume.
+New volumes start empty by default. Set `POSTGRES_SAMPLES_INGEST=1` and
+`POSTGRES_SAMPLES_DIR=../pgsamples` to load the bundled data when PostgreSQL
+initializes a fresh volume. [Sample bundle](pgsamples/)
 
 ## Connect NiFi
 
@@ -60,5 +58,10 @@ make -C apps/nifi/docker start
 
 The database-to-OpenSearch and database-via-OCR templates use
 `POSTGRES_SAMPLES_JDBC_URL` and the credential aliases exported by `pgsql.env`.
-The default JDBC URL is
-`jdbc:postgresql://cogstack-databank-pgsql:5432/db_samples`.
+The JDBC `sslrootcert` setting points to the CogStack root CA mounted in NiFi.
+NiFi uses it to verify the certificate presented by PostgreSQL and checks the
+database hostname with `sslmode=verify-full`.
+
+```text
+jdbc:postgresql://cogstack-databank-pgsql:5432/db_samples?sslmode=verify-full&sslrootcert=/security/certificates/root/root-ca.pem
+```

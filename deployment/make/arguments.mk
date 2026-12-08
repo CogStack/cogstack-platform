@@ -1,6 +1,6 @@
 # Allowed positional names and defaults.
 cert_commands := cert delete-cert
-cert_choices := k3s all root nifi nginx opensearch opensearch-nodes
+cert_choices := k3s all root nifi nginx pgsql opensearch opensearch-nodes
 cert_default := k3s
 delete-cert_choices := all nifi opensearch nginx
 

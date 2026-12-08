@@ -6,7 +6,7 @@ script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 security_dir=$(cd -- "${SECURITY_DIR:-$script_dir/../../security}" && pwd)
 profile="$script_dir/../../security/templates/ssl-extensions-x509.cnf"
 ca_dir="$security_dir/certificates/root"
-tls_dir=${POSTGRES_TLS_DIR:-"$security_dir/certificates/postgresql"}
+tls_dir="$security_dir/certificates/postgresql"
 hostname=cogstack-databank-pgsql
 
 if [[ ! -r "$ca_dir/root-ca.pem" || ! -r "$ca_dir/root-ca.key" ]]; then
@@ -15,7 +15,6 @@ if [[ ! -r "$ca_dir/root-ca.pem" || ! -r "$ca_dir/root-ca.key" ]]; then
 fi
 
 # Reserve a new directory so issuance cannot overwrite an existing key pair.
-mkdir -p -- "$(dirname -- "$tls_dir")"
 mkdir -- "$tls_dir"
 trap 'rm -f -- "$tls_dir/server.key" "$tls_dir/server.crt"; rmdir -- "$tls_dir"' EXIT
 
