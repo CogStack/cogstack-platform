@@ -1,14 +1,16 @@
 # PostgreSQL
 
 The Compose service and container are both named `cogstack-databank-pgsql`.
-PostgreSQL 18 serves the `db_samples` database with a read-only NiFi login.
+PostgreSQL 18 initializes a generic database named `cogstack` by default.
 Set `POSTGRES_CONTAINER_NAME` for a second instance on the same Docker host.
 
 ## Start the database
 
-Set `POSTGRES_PASSWORD_SAMPLES` and `POSTGRES_INGEST_PASSWORD` in
+Set `POSTGRES_INGEST_USER` and `POSTGRES_INGEST_PASSWORD` in
 [`deployment/env/authentication.env`](../../deployment/env/authentication.env)
-or export them in your shell. Use distinct bootstrap and ingestion usernames.
+or export them in your shell. The login owns `POSTGRES_DB` and can read the
+sample database when it is loaded. Use a login name other than `postgres`,
+which administers the instance over the local Unix socket.
 Set `POSTGRES_AUTH_FILE` to an absolute path to use a private copy of the auth
 file. Database settings and network names are in [`env/`](env/).
 
@@ -24,8 +26,10 @@ The default app joins `cogstack-net` and publishes the database at
 volume. `start-prod` joins an existing `cogstack-net` and shares the default
 volume. The matching `stop`, `stop-dev` and `stop-prod` targets retain the data.
 
-PostgreSQL creates the logins when it first initializes the volume. For an
-existing database, change passwords in PostgreSQL before updating the env file.
+PostgreSQL sets up databases and the login on first initialization. For an
+existing volume, set `POSTGRES_DB` to its database name and use its existing
+ingestion credentials. Apply any password changes in PostgreSQL before
+updating the env file.
 
 ## Require TLS
 
@@ -39,9 +43,9 @@ to an empty value for plaintext sample runs.
 
 ## Load sample data
 
-New volumes start empty by default. Set `POSTGRES_SAMPLES_INGEST=1` and
-`POSTGRES_SAMPLES_DIR=../pgsamples` to load the bundled data when PostgreSQL
-initializes a fresh volume. [Sample bundle](pgsamples/)
+Set `POSTGRES_SAMPLES_INGEST=1` to create and populate `db_samples` alongside
+the generic database on a fresh volume. `POSTGRES_SAMPLES_DIR` defaults to the
+bundled `../pgsamples` directory. [Sample bundle](pgsamples/)
 
 ## Connect NiFi
 

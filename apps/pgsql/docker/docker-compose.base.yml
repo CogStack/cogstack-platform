@@ -21,12 +21,12 @@ services:
     mem_limit: ${POSTGRES_DOCKER_RAM}
     shm_size: ${POSTGRES_DOCKER_SHM_SIZE}
     environment:
-      POSTGRES_DB: ${POSTGRES_SAMPLES_DB_NAME}
-      POSTGRES_USER: ${POSTGRES_USER_SAMPLES:?Set POSTGRES_USER_SAMPLES in the authentication file}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD_SAMPLES:?Set POSTGRES_PASSWORD_SAMPLES in the authentication file}
+      POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_INGEST_USER: ${POSTGRES_INGEST_USER:?Set POSTGRES_INGEST_USER in the authentication file}
-      POSTGRES_INGEST_PASSWORD: ${POSTGRES_INGEST_PASSWORD:?Set POSTGRES_INGEST_PASSWORD in the authentication file}
+      POSTGRES_PASSWORD: ${POSTGRES_INGEST_PASSWORD:?Set POSTGRES_INGEST_PASSWORD in the authentication file}
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
       POSTGRES_SAMPLES_INGEST: ${POSTGRES_SAMPLES_INGEST:-0}
+      POSTGRES_SAMPLES_DB_NAME: ${POSTGRES_SAMPLES_DB_NAME}
       POSTGRES_TLS: ${POSTGRES_TLS:-}
     ports:
       - "${POSTGRES_SAMPLES_OUTPUT_HOST}:${POSTGRES_SAMPLES_OUTPUT_PORT}:5432"
@@ -47,7 +47,7 @@ services:
         bind:
           create_host_path: false
       - type: bind
-        source: ${POSTGRES_SAMPLES_DIR:-./init}
+        source: ${POSTGRES_SAMPLES_DIR}
         target: /pgsamples
         read_only: true
         bind:
@@ -58,7 +58,7 @@ services:
         - CMD-SHELL
         - >-
           { [ "$$POSTGRES_SAMPLES_INGEST" = 0 ] || [ -f "$$PGDATA/.samples-loaded" ]; } &&
-          PGPASSWORD="$$POSTGRES_INGEST_PASSWORD"
+          PGPASSWORD="$$POSTGRES_PASSWORD"
           psql -X -w -h 127.0.0.1 -U "$$POSTGRES_INGEST_USER"
           -d "$$POSTGRES_DB" -c 'SELECT 1' >/dev/null
       interval: 10s

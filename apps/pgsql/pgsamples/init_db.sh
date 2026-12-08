@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# PostgreSQL's entrypoint creates POSTGRES_DB before running this loader.
+# Populate the optional sample database during PostgreSQL initialization.
 set -euo pipefail
 
 bootstrap_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-db_user="${POSTGRES_USER:-test}"
-db_name="${POSTGRES_DB:-db_samples}"
+db_user="${POSTGRES_USER:-postgres}"
+db_name="${POSTGRES_SAMPLES_DB_NAME:-db_samples}"
+ingest_user="${POSTGRES_INGEST_USER:?Set the ingestion user}"
 schema_file="$bootstrap_dir/schemas/samples_db_schema.sql"
 dump_file="$bootstrap_dir/db_dump/samples_db_data.sql.gz"
 extra_sql_files=(
@@ -24,7 +25,11 @@ for input_file in "$schema_file" "$dump_file" "${extra_sql_files[@]}" "${extra_g
     fi
 done
 
-psql_command=(psql -v ON_ERROR_STOP=1 -U "$db_user" -d "$db_name")
+psql_command=(psql -X -v ON_ERROR_STOP=1 -U "$db_user")
+"${psql_command[@]}" -d postgres -v sample_db="$db_name" <<'SQL'
+CREATE DATABASE :"sample_db";
+SQL
+psql_command+=(-d "$db_name")
 echo "Defining sample database schemas in $db_name"
 "${psql_command[@]}" -f "$schema_file"
 
@@ -41,5 +46,10 @@ for gzip_file in "${extra_gzip_files[@]}"; do
     gunzip -c "$gzip_file" | "${psql_command[@]}"
 done
 
-"$bootstrap_dir/access/configure.sh"
+"${psql_command[@]}" -v ingest_user="$ingest_user" <<'SQL'
+GRANT CONNECT ON DATABASE :"DBNAME" TO :"ingest_user";
+GRANT USAGE ON SCHEMA public TO :"ingest_user";
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO :"ingest_user";
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO :"ingest_user";
+SQL
 echo "Sample database initialization completed."
