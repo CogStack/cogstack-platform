@@ -44,6 +44,7 @@ jupyterhub:
       pullPolicy: IfNotPresent
     extraEnv:
       JUPYTER_ALLOW_ROOT: "true"
+      HOME: /home/jovyan
     lifecycleHooks:
       # -- Lifecycle hook to copy notebooks from image to PVC on first run
       postStart:
