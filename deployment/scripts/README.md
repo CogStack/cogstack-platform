@@ -127,8 +127,9 @@ make -C deployment setup-k3s-cluster-init
 make -C deployment setup-verify
 ```
 
-Setup enables/restarts K3s and defaults to Secrets encryption at rest on servers.
-Verification checks Docker and K3s without sudo. Expect the node to become `Ready`.
+Setup enables or restarts K3s with Secrets encryption at rest and bundled
+Traefik disabled on servers. Verification checks Docker and K3s without sudo.
+Expect the node to become `Ready`.
 
 ## Set up a cluster over SSH
 
