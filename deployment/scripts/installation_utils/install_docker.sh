@@ -71,5 +71,7 @@ sudo systemctl enable --now docker.service
 
 sudo sysctl -w vm.max_map_count=262144
 
-sudo sh -c "echo 'vm.max_map_count=262144' >> /etc/sysctl.conf"
+# check if not already present
+sudo grep -Eqs '^[[:blank:]]*vm\.max_map_count[[:blank:]]*=[[:blank:]]*262144[[:blank:]]*$' /etc/sysctl.conf ||
+    sudo sh -c "echo 'vm.max_map_count=262144' >> /etc/sysctl.conf"
 sudo sysctl -p
