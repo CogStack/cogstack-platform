@@ -1,51 +1,20 @@
 # Tutorial
-This page is a tutorial for using helm to deploy CogStack.
 
-We will use the CLI to interact with the cluster, then use Terraform to declaratively install our helm chart.
+This tutorial installs MedCAT Service with Helm. You need access to a Kubernetes cluster and the Helm CLI.
 
-## Prerequisites
-- A kubernetes cluster
-- Helm CLI
-- Terraform CLI
+## Install MedCAT Service
 
-## Helm Terraform Provider
-Terraform is a recommended way to declaritively run CogStack using helm.
-
-```hcl
-resource "helm_release" "medcat-service" {
-  name         = "medcat-service-helm"
-  chart        = "oci://registry-1.docker.io/cogstacksystems/medcat-service-helm"
-}
-```
-
-### Values
-We can pass values into the helm chart to customize it.
-
-```hcl
-resource "helm_release" "medcat-service" {
-  name         = "medcat-service-helm"
-  chart        = "oci://registry-1.docker.io/cogstacksystems/medcat-service-helm"
-  values = [<<EOT
-replicaCount: 3
-EOT
-    ]
-}
-```
-
-
-## Helm CLI Install
-We can also use the Helm CLI to deploy CogStack.
-
-Whilst this is quick and useful for development, we advise instead to use IaC with terraform for production deployments so you can easily see what was deployed, how and when. 
-
-```
+```bash
 helm install my-medcat oci://registry-1.docker.io/cogstacksystems/medcat-service-helm --wait --timeout 10m0s
 ```
 
+To customize the chart, save your values in a YAML file and pass it to `helm install` with `--values values.yaml`. For example, `replicaCount: 3` runs three replicas.
+
 ## Test
-Use Helm Test to verify the deployments.
+
+Run the tests bundled with the chart.
 
 ```bash
-helm test my-chart
+helm test my-medcat --logs
 ```
 

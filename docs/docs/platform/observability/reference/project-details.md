@@ -1,6 +1,5 @@
 # Further Project Details
 
 - [Image definitions and bundled configuration](https://github.com/CogStack/cogstack-platform/tree/main/apps/observability)
-- [Deployment examples and quickstart smoke tests](https://github.com/CogStack/cogstack-platform/tree/main/deployment/examples/observability)
-- [Quickstart Manual](quickstart-manual.md)
+- [Docker Compose configuration and smoke test](https://github.com/CogStack/cogstack-platform/tree/main/apps/observability/docker)
 

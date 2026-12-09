@@ -182,31 +182,6 @@
                 { "type": "revert", "section": "Reverts" }
             ]
         },
-        "deployment/terraform/openstack-kubernetes-k3s": {
-            "release-type": "simple",
-            "component": "terraform-modules/openstack-kubernetes-k3s",
-            "initial-version": "0.1.0",
-            "changelog-path": "CHANGELOG.md",
-            "bump-minor-pre-major": false,
-            "bump-patch-for-minor-pre-major": false,
-            "draft": false,
-            "prerelease": false,
-            "changelog-sections": [
-                { "type": "feat", "section": "Features" },
-                { "type": "feature", "section": "Features" },
-                { "type": "fix", "section": "Bug Fixes" },
-                { "type": "perf", "section": "Performance Improvements" },
-                { "type": "revert", "section": "Reverts" },
-                { "type": "docs", "section": "Documentation" },
-                { "type": "style", "section": "Styles" },
-                { "type": "chore", "section": "Miscellaneous Chores" },
-                { "type": "refactor", "section": "Code Refactoring" },
-                { "type": "test", "section": "Tests" },
-                { "type": "build", "section": "Dependencies" },
-                { "type": "ci", "section": "Continuous Integration" },
-                { "type": "ops", "section": "Operations" }
-            ]
-        },
         "apps/cohorter": {
             "release-type": "simple",
             "component": "cohorter",

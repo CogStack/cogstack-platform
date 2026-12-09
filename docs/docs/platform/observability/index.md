@@ -36,6 +36,5 @@ See the [Quickstart](./get-started/quickstart.md) to see how to easily run this 
 
 - [Project Details](./reference/project-details.md)
 - [Concept Materials](./reference/concept-materials.md)
-- [Quickstart Manual](./reference/quickstart-manual.md)
 - [Understanding Metrics](./reference/understanding-metrics.md)
 
