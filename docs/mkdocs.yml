@@ -101,7 +101,6 @@ nav:
       - Reference:
           - Project Details: platform/observability/reference/project-details.md
           - Concept Materials: platform/observability/reference/concept-materials.md
-          - Quickstart Manual: platform/observability/reference/quickstart-manual.md
           - Understanding Metrics: platform/observability/reference/understanding-metrics.md
 
   - CogStack Community Edition:

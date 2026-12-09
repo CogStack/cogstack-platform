@@ -1,0 +1,73 @@
+name: cogstack-observability
+
+x-service-defaults: &service-defaults
+  restart: unless-stopped
+  networks: [observability]
+
+services:
+  alloy:
+    <<: *service-defaults
+    image: &alloy-image cogstacksystems/observability-alloy:${OBSERVABILITY_IMAGE_TAG:-latest}
+    volumes:
+      - ./alloy/probers:/etc/alloy/probers:ro
+
+  prometheus:
+    <<: *service-defaults
+    image: cogstacksystems/observability-prometheus:${OBSERVABILITY_IMAGE_TAG:-latest}
+    volumes:
+      - ./prometheus:/etc/prometheus/cogstack/site:ro
+      - prometheus-data:/prometheus
+
+  grafana:
+    <<: *service-defaults
+    image: cogstacksystems/observability-grafana:${OBSERVABILITY_IMAGE_TAG:-latest}
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "${GF_AUTH_ANONYMOUS_ENABLED:-true}"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    volumes:
+      - grafana-data:/var/lib/grafana
+
+  nginx:
+    <<: *service-defaults
+    image: ${OBSERVABILITY_NGINX_IMAGE:-cogstacksystems/nginx:latest}
+    environment:
+      NGINX_ENVSUBST_TEMPLATE_DIR: /etc/nginx/templates/observability
+    ports:
+      - "${OBSERVABILITY_PORT:-80}:8001"
+
+  alloy-exporter: &alloy-exporter
+    <<: *service-defaults
+    profiles: [exporters]
+    image: *alloy-image
+    environment: &exporter-environment
+      PROMETHEUS_URL: ${PROMETHEUS_URL:-http://prometheus:9090/prometheus}
+      ALLOY_HOSTNAME: ${ALLOY_HOSTNAME:-localhost}
+      ALLOY_IP_ADDRESS: ${ALLOY_IP_ADDRESS:-localhost}
+    volumes:
+      - &host-root /:/rootfs:ro
+      - &host-run /var/run:/var/run:rw
+      - &host-sys /sys:/sys:ro
+      - &host-docker /var/lib/docker:/var/lib/docker:ro
+
+  alloy-elasticsearch:
+    <<: *alloy-exporter
+    profiles: [elasticsearch]
+    environment:
+      <<: *exporter-environment
+      ELASTICSEARCH_URL: ${ELASTICSEARCH_URL:-https://elasticsearch-1:9200}
+      ELASTICSEARCH_USERNAME: ${ELASTICSEARCH_USERNAME:-user}
+      ELASTICSEARCH_PASSWORD: ${ELASTICSEARCH_PASSWORD:-pass}
+    volumes:
+      - *host-root
+      - *host-run
+      - *host-sys
+      - *host-docker
+      - ./alloy/elasticsearch.alloy:/etc/alloy/elasticsearch.alloy:ro
+
+networks:
+  observability:
+    driver: bridge
+
+volumes:
+  prometheus-data:
+  grafana-data:

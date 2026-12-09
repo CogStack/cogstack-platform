@@ -1,0 +1,12 @@
+- targets:
+    - http://nginx:8001/grafana/api/health
+  labels:
+    name: grafana
+    job: probe-observability-stack
+    host: localhost
+- targets:
+    - http://nginx:8001/prometheus/-/healthy
+  labels:
+    name: prometheus
+    job: probe-observability-stack
+    host: localhost

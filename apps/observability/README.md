@@ -9,31 +9,23 @@ It provides the following features:
 - Blackbox Probing of services to find service level indicators of uptime and latency
 - A working inventory of what is running where
 
-Image definitions and bundled configuration are in this directory. Deployment examples and quickstart smoke tests are in [deployment/observability](../../deployment/observability).
+The [Docker Compose stack](docker/) runs Grafana, Prometheus, and Alloy behind the shared NGINX proxy.
 
 See the [full documentation](../../docs/docs/platform/observability/index.md).
 
-## Local Development
+## Docker Compose
 
-Build the three observability images with `sh apps/observability/build-docker.sh`
-from the repository root. Alloy provides availability probing.
+From the repository root, start the published images.
 
-From the repository root, run the stack locally with
-```
-cd ./deployment/observability/simple
+```bash
+cd apps/observability/docker
 docker compose up -d --remove-orphans
 ```
 
-This will start the observability stack, set to probe and monitor itself.
+Open `http://localhost/grafana` for dashboards. The proxy also serves `/prometheus/` and `/alloy/`. Set `OBSERVABILITY_PORT` to use a different host port.
 
-Access Grafana on `http://localhost/grafana`
+To build from source, run this from `apps/observability/docker`.
 
-The stack uses the [shared NGINX image](../nginx) with its observability profile.
-For local rebuilds, build the proxy separately from the repository root with
-`docker build -t cogstacksystems/nginx:latest apps/nginx`.
-Host port 80 maps to NGINX port 8001; the existing Grafana, Prometheus and Alloy
-URLs are retained. Availability probes run through NGINX. The former Traefik
-metrics scrape and dashboard are removed; proxy timings are in NGINX access logs.
-When upgrading an existing stack, remove its orphaned `traefik` container with
-`docker compose up -d --remove-orphans`. Retained Grafana volumes may still hold
-the old Traefik dashboard because the default dashboard provider disables deletion.
+```bash
+docker compose -f docker-compose.base.yml -f docker-compose.dev.yml up -d --build
+```

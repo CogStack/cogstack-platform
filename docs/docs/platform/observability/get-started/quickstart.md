@@ -1,34 +1,27 @@
-# QuickStart
+# Quickstart
 
-This tutorial guides you through running the simplest setup of the observability stack using example configuration files and Docker Compose.
-
-After completing these steps, you will have a full observability stack running locally, showing the availability of web pages you want to target
+Run Grafana, Prometheus, and Alloy from the repository's Docker Compose configuration.
 
 ## Requirements
 
 - Docker installed ([install Docker](https://docs.docker.com/get-docker/))
 - Docker Compose installed ([install Docker Compose](https://docs.docker.com/compose/install/))
-- A terminal with network access
+- A checkout of the CogStack Platform repository
 
-## Steps
+## Start the stack
 
-### Step 1: Run the Quickstart script
+From the repository root, run the published images.
 
-Run this quickstart script to setup the project
 ```bash
-curl https://raw.githubusercontent.com/CogStack/cogstack-platform/main/deployment/observability/simple/quickstart.sh | bash
+cd apps/observability/docker
+docker compose up -d
 ```
-Now go to "http://localhost/grafana" to see the dashboards
 
-Thats everything. The stack is running and you can see the availability.
+Open `http://localhost/grafana` to see dashboards for the bundled probes.
 
-If you can't use the script, see the [Manual Quickstart](../reference/quickstart-manual.md) to setup your own files. 
+## Probe your own web page
 
-
-### Optional Step: Probe your own web page
-Now you can look at getting monitoring of your own page
-
-1. In your current folder, in the file `alloy/probers/probe-observability.yml` add the following yml to the bottom of the file:
+Append a target to `alloy/probers/probe-observability.yml` from the Docker directory.
 
 ```yaml
 - targets:
@@ -38,14 +31,13 @@ Now you can look at getting monitoring of your own page
     job: probe-my-own-site
 ```
 
-Note to be careful of the indentation in yml, this target must be at the same depth as the existing contents. 
+Restart Alloy to load the probes.
 
-2. Restart the containers with:
-```
-docker compose restart
+```bash
+docker compose restart alloy
 ```
 
-Now refresh the grafana dashboard, and you can see the availability of google.com, it's probably 100%!
+Refresh the Grafana dashboard to see the new target.
 
 ## Next steps
 This is the end of this quickstart tutorial, that enables probing availability of endpoints.

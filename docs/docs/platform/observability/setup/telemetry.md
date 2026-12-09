@@ -4,54 +4,27 @@ We can get telemetry from our services and VMs displayed in our dashboards. This
 
 Using telemetry lets us get feedback from the stack, diagnose problems, and predict issues before they occur.
 
-Grafana Alloy is used to get telemetry. These features are configured by default in this project inside the created image
+Grafana Alloy collects telemetry through these exporters.
 
 - Node Exporter: This gives host metrics eg disk usage, memory
 - Elastic Search Exporter: Get ES metrics like index size
 - CAdvisor: This gives docker metrics, eg what containers are running
 
-## How to get Telemetry
+## Collect host and container metrics
 
-We have to run Grafana Alloy on every single VM to get telemetry.
+Copy `apps/observability/docker` to each host you want to monitor. In that directory, set `PROMETHEUS_URL` to the central Prometheus endpoint and use `ALLOY_HOSTNAME` and `ALLOY_IP_ADDRESS` to label the metrics.
 
-Alloy is setup to push metrics to a central prometheus instance.
-
-- Copy this docker compose file: [exporters.docker-compose.yml](https://raw.githubusercontent.com/CogStack/cogstack-platform/main/deployment/observability/full/exporters.docker-compose.yml)
-- Edit the environment variables to point to your prometheus URL:
-
-```yaml
-    environment:
-      - PROMETHEUS_URL=http://some-host:9090/prometheus # The URL that is running prometheus.
-      - ALLOY_HOSTNAME=${ALLOY_HOSTNAME-localhost}      # Used to add a label to metrics
-      - ALLOY_IP_ADDRESS=${ALLOY_IP_ADDRESS-localhost}  # Used to add a label to metrics
+```bash
+export PROMETHEUS_URL=http://monitoring-host/prometheus
+export ALLOY_HOSTNAME=$(hostname)
+export ALLOY_IP_ADDRESS=192.0.2.10
+docker compose -p cogstack-observability-exporters up -d alloy-exporter
 ```
 
-Now you have the setup, you will have to run this on every VM you want metrics from. This is a good opportunity to look into orchestrating deployments from a central place.
+## Include Elasticsearch metrics
 
-- On each specific VM, run `docker compose -f exporters.docker-compose.yml up -d ` 
+Choose one exporter service per host. `alloy-elasticsearch` includes host and container metrics and loads `alloy/elasticsearch.alloy`. Set `ELASTICSEARCH_URL`, `ELASTICSEARCH_USERNAME`, and `ELASTICSEARCH_PASSWORD` in the exporter environment before starting it.
 
-
-### Elastic Search Metrics
-To get elasticsearch metrics we have to mount an alloy config file into the image.
-
-- Copy this docker compose file: [exporters.elastic.docker-compose.yml](https://raw.githubusercontent.com/CogStack/cogstack-platform/main/deployment/observability/full/exporters.elastic.docker-compose.yml)
-- Copy this configuration file [elasticsearch.alloy](https://raw.githubusercontent.com/CogStack/cogstack-platform/main/deployment/observability/full/alloy/elasticsearch.alloy) into `alloy/elasticsearch.alloy`
-
-In the docker compose file, we can see there are two changes to the usual exporter:
-
-```yaml
-    volumes:
-      - ${BASE_DIR-.}/alloy/elasticsearch.alloy:/etc/alloy/elasticsearch.alloy # Enable Elastic Exporter
-      ...
-    environment:    
-      - ELASTICSEARCH_URL=${ELASTICSEARCH_URL-https://elasticsearch-1:9200}
-      - ELASTICSEARCH_USERNAME=${ELASTICSEARCH_USERNAME-user} # Used to get metrics from Elasticsearch
-      - ELASTICSEARCH_PASSWORD=${ELASTICSEARCH_PASSWORD-pass} # Used to get metrics from Elasticsearch
+```bash
+docker compose -p cogstack-observability-exporters up -d alloy-elasticsearch
 ```
-
-By adding the alloy config file, and the elasticsearch environment details, Alloy will run and get metrics from elasticsearch.
-
-This pattern can be used to customize grafana alloy fully: mount any config files you want to in `/etc/alloy` and it will read them.
-
-## Next Steps
-- You can fully customise Grafana Alloy by mounting your own alloy config files
