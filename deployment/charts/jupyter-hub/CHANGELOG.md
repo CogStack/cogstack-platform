@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.2](https://github.com/CogStack/cogstack-platform/compare/helm-charts/jupyterhub-helm-v0.8.1...helm-charts/jupyterhub-helm-v0.8.2) (2026-12-09)
+
+
+### Bug Fixes
+
+* updated j-hub chart to fix mount point for users. ([97903e1](https://github.com/CogStack/cogstack-platform/commit/97903e15faeb812404042ee18814db518d87d055))
+
 ## [0.8.1](https://github.com/CogStack/cogstack-platform/compare/helm-charts/jupyterhub-helm-v0.8.0...helm-charts/jupyterhub-helm-v0.8.1) (2026-12-09)
 
 
