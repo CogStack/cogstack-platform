@@ -1,0 +1,11 @@
+services:
+  alloy:
+    build: ../grafana-alloy
+  prometheus:
+    build:
+      context: ../prometheus
+      dockerfile: Dockerfile.prometheus
+  grafana:
+    build: ../grafana
+  nginx:
+    build: ../../nginx

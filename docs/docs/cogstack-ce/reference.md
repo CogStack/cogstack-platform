@@ -101,5 +101,4 @@ This CE-only provisioner is the `CogStack CE Provisioner` box in the architectur
 ## Next Steps
 
 - View the [CogStack CE Helm chart configuration](../platform/deployment/helm/charts/ce.md) for install options and customisation.
-- View the cloud deployment examples for running it in [AWS](../platform/deployment/examples/aws-kubernetes-eks.md) or [Azure](../platform/deployment/examples/azure-kubernetes-aks.md)
 

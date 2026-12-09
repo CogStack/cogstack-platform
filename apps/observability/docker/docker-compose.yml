@@ -1,0 +1,4 @@
+name: cogstack-observability
+
+include:
+  - docker-compose.base.yml
