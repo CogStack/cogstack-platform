@@ -2,7 +2,7 @@ apiVersion: v2
 name: hapi-fhir
 description: HAPI FHIR JPA server (R4) with PostgreSQL and OpenSearch full-text search
 type: application
-version: 0.1.0
+version: 0.2.0
 appVersion: "v8.12.0-2"
 
 home: https://docs.cogstack.org/
