@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.6.1](https://github.com/CogStack/cogstack-platform/compare/cogstack-jupyter-hub-v2.6.0...cogstack-jupyter-hub-v2.6.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* j-hub uv update. ([8aeaf10](https://github.com/CogStack/cogstack-platform/commit/8aeaf106012888026e61866d1ca04c21cbdb5f4d))
+
 ## [2.6.0](https://github.com/CogStack/cogstack-platform/compare/cogstack-jupyter-hub-v2.5.0...cogstack-jupyter-hub-v2.6.0) (2026-12-09)
 
 

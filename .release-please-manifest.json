@@ -12,5 +12,5 @@
     "apps/cohorter": "0.1.0",
     "apps/nifi": "2.4.0",
     "apps/ocr-service": "1.2.0",
-    "apps/jupyter-hub": "2.6.0"
+    "apps/jupyter-hub": "2.6.1"
 }
