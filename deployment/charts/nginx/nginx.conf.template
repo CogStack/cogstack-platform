@@ -19,6 +19,15 @@ upstream ocr {
     zone ocr 64k;
     server {{ $ocr.host | default (printf "ocr-service.%s" $domain) }}:{{ $ocr.port | default 8090 }} resolve;
 }
+upstream jupyterhub {
+    zone jupyterhub 64k;
+    server proxy-public.{{ $domain }}:80 resolve;
+}
+
+map $http_upgrade $jupyterhub_connection {
+    default upgrade;
+    '' close;
+}
 
 map $request_port $nifi_public_port {
     "" 443;
@@ -53,6 +62,18 @@ server {
         client_max_body_size 100m;
         proxy_read_timeout 300s;
         proxy_pass http://ocr/api/;
+    }
+
+    location ~ ^/(hub|user|services)(/|$) {
+        proxy_pass http://jupyterhub;
+        proxy_http_version 1.1;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $jupyterhub_connection;
+        proxy_buffering off;
+        proxy_read_timeout 3600s;
     }
 
     location / {
