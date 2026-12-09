@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.1](https://github.com/CogStack/cogstack-platform/compare/helm-charts/jupyterhub-helm-v0.8.0...helm-charts/jupyterhub-helm-v0.8.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* moved j-hub auth var to .env file. ([ae48f51](https://github.com/CogStack/cogstack-platform/commit/ae48f51400bf4bb43bd120e83eb74ae2c0415c3b))
+
 ## [0.8.0](https://github.com/CogStack/cogstack-platform/compare/helm-charts/jupyterhub-helm-v0.7.0...helm-charts/jupyterhub-helm-v0.8.0) (2026-12-09)
 
 
