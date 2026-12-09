@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.6.0](https://github.com/CogStack/cogstack-platform/compare/cogstack-jupyter-hub-v2.5.0...cogstack-jupyter-hub-v2.6.0) (2026-12-09)
+
+
+### Features
+
+* added jupyterlab-db-explorer to j-hub image. ([359db48](https://github.com/CogStack/cogstack-platform/commit/359db48e089905a51030f5977dfadc48f27fd25a))
+
+
+### Bug Fixes
+
+* moved j-hub auth var to .env file. ([ae48f51](https://github.com/CogStack/cogstack-platform/commit/ae48f51400bf4bb43bd120e83eb74ae2c0415c3b))
+
 ## [2.5.0](https://github.com/CogStack/cogstack-platform/compare/cogstack-jupyter-hub-v2.4.1...cogstack-jupyter-hub-v2.5.0) (2026-12-08)
 
 
