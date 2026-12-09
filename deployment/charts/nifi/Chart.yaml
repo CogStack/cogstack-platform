@@ -2,7 +2,7 @@ apiVersion: v2
 name: nifi
 description: Helm chart for deploying CogStack Apache NiFi
 type: application
-version: 0.3.0
+version: 0.4.0
 appVersion: "latest"
 
 home: https://docs.cogstack.org/
