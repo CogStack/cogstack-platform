@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.3.0](https://github.com/CogStack/cogstack-platform/compare/helm-charts/ocr-service-helm-v0.2.0...helm-charts/ocr-service-helm-v0.3.0) (2026-12-08)
+## [0.3.0](https://github.com/CogStack/cogstack-platform/compare/helm-charts/ocr-service-helm-v0.2.0...helm-charts/ocr-service-helm-v0.3.0) (2026-12-09)
 
 
 ### Features
