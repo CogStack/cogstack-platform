@@ -11,8 +11,6 @@ jupyterhub:
       Authenticator:
         admin_users:
           - admin
-      DummyAuthenticator:
-        password: "SuperSecret"
 
       KubeSpawner:
         start_timeout: 300

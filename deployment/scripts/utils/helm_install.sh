@@ -22,6 +22,11 @@ case "$chart_name" in
         cp -R "$chart" "$build_dir/"
         chart="$build_dir/$chart_name"
         chmod -R u+w "$chart"
+        . ./env/authentication.env
+        JUPYTERHUB_DUMMY_AUTH_PASSWORD="$JUPYTERHUB_DUMMY_AUTH_PASSWORD" \
+            jq -n '.jupyterhub.hub.config.DummyAuthenticator.password = env.JUPYTERHUB_DUMMY_AUTH_PASSWORD' \
+            > "$build_dir/authentication.json"
+        args+=(-f "$build_dir/authentication.json")
         helm repo add jupyterhub https://hub.jupyter.org/helm-chart/
         helm dependency build "$chart"
         ;;

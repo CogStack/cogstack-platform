@@ -48,7 +48,7 @@ the existing CA, then `make k3s-load-certs nginx` to apply it.
 | --- | --- |
 | `env/general.env` | `KUBE_NAMESPACE` (default `cogstack`) and `CLUSTER_DOMAIN`. |
 | `env/certificates.env` | `SECURITY_DIR`, `NGINX_TLS_SANS`, and certificate store passwords. |
-| `env/authentication.env` | NiFi login and OpenSearch account passwords. |
+| `env/authentication.env` | NiFi login, OpenSearch account passwords, and `JUPYTERHUB_DUMMY_AUTH_PASSWORD` for the JupyterHub demo login. |
 | `env/nifi.env` | `NIFI_UID`, `NIFI_GID`, `NIFI_DOCKER_*` resources, `NIFI_INTERNAL_PORT_NGINX`, `NIFI_K3S_WHITELIST`, `NIFI_K3S_STORAGE_CLASS`, and `NIFI_K3S_*_VOLUME_SIZE`. [NiFi storage settings](charts/nifi/README.md#persistent-configuration-and-data) |
 | `env/nginx.env` (optional) | `NGINX_DOCKER_*` resource overrides and `NGINX_NIFI_SERVER_NAME`. |
 | `env/opensearch.env` | `OPENSEARCH_K3S_REPLICA_COUNT`, `OPENSEARCH_K3S_BLACKLIST`, `OPENSEARCH_K3S_VOLUME_SIZE`, `OPENSEARCH_K3S_STORAGE_CLASS`, `OPENSEARCH_DOCKER_*` resources, and `OPENSEARCH_LOG_LEVEL`. |
@@ -87,6 +87,7 @@ For other local charts, pass the directory name under `charts/` to `make install
 
 Run `make install jupyter-hub` with the namespace from `env/general.env`
 in place. Use `make setup-k3s-namespace` to create the namespace if needed.
+The installer reads `JUPYTERHUB_DUMMY_AUTH_PASSWORD` from `env/authentication.env`.
 The target stages the chart in a writable temporary directory, so it works
 from a read-only checkout.
 [JupyterHub chart values](charts/jupyter-hub/values.yaml)

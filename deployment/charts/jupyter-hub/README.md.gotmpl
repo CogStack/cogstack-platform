@@ -11,11 +11,16 @@ This chart deploys the upstream [`jupyterhub`](https://hub.jupyter.org/helm-char
 
 ## Installation
 
-Install from a local checkout:
+From the repository root, set `JUPYTERHUB_DUMMY_AUTH_PASSWORD` in
+`deployment/env/authentication.env` and install with Make.
 
 ```bash
-helm install jupyterhub oci://registry-1.docker.io/cogstacksystems/jupyterhub-helm
+make -C deployment install jupyter-hub
 ```
+
+For a direct Helm install from `oci://registry-1.docker.io/cogstacksystems/jupyterhub-helm`
+with `DummyAuthenticator`, pass a values file with
+`jupyterhub.hub.config.DummyAuthenticator.password` set.
 
 ## Configuration
 
