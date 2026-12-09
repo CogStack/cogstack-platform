@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.0](https://github.com/CogStack/cogstack-platform/compare/helm-charts/nginx-v0.1.0...helm-charts/nginx-v0.2.0) (2026-12-09)
+
+
+### Features
+
+* general chart improvements + pgsql addition(s) ([#288](https://github.com/CogStack/cogstack-platform/issues/288)) ([50ad458](https://github.com/CogStack/cogstack-platform/commit/50ad458e73508d2929fa5e4bfad97ba3e607a792))
+* Ocr service nginx integration. ([#285](https://github.com/CogStack/cogstack-platform/issues/285)) ([198af8d](https://github.com/CogStack/cogstack-platform/commit/198af8d6614c1614d49763d368de72264f999bd6))
+
 ## [0.2.0](https://github.com/CogStack/cogstack-platform/compare/helm-charts/nginx-v0.1.0...helm-charts/nginx-v0.2.0) (2026-12-08)
 
 
