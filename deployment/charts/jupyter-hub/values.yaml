@@ -13,6 +13,7 @@ jupyterhub:
           - admin
 
       KubeSpawner:
+        # Give 5 minutes to start the container, which includes pulling the image.
         start_timeout: 300
         http_timeout: 120
         notebook_dir: /home/jovyan/work
@@ -55,8 +56,9 @@ jupyterhub:
             - >
               if [ ! -f /home/jovyan/work/.notebooks_initialized ]; then
                 echo "First run - copying notebooks and medcat-scripts...";
-                cp -r /srv/jupyterhub/notebooks/* /home/jovyan/work/;
-                cp -r /srv/jupyterhub/medcat-scripts /home/jovyan/work/;
+                mkdir -p /home/jovyan/work;
+                cp -r /srv/jupyterhub/notebooks/. /home/jovyan/work/;
+                if [ -d /srv/jupyterhub/medcat-scripts ]; then cp -r /srv/jupyterhub/medcat-scripts /home/jovyan/work/; fi;
                 grep -q "cd /home/jovyan/work" /home/jovyan/.bashrc 2>/dev/null || echo "cd /home/jovyan/work" >> /home/jovyan/.bashrc;
                 mkdir -p /home/jovyan/scratch && chmod 0777 /home/jovyan/scratch;
                 touch /home/jovyan/work/.notebooks_initialized;
@@ -66,7 +68,6 @@ jupyterhub:
               fi
     networkPolicy:
       enabled: false
-    startTimeout: 600  # Give 10 minutes to start the container, which includes pulling the image.
     # User pod configuration
     uid: 0
     fsGid: 0
