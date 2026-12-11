@@ -16,9 +16,7 @@ shift 2
 
 case "$backend" in
     k3s)
-        if [ "$role" = "server" ]; then
-            set -- --secrets-encryption --disable=traefik "$@"
-        fi
+        set -- --secrets-encryption --disable=traefik "$@"
         k3s --version
         installer="$(mktemp)"
         trap 'rm -f "$installer"' EXIT
