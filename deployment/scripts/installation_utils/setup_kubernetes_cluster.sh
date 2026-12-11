@@ -8,25 +8,12 @@ script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 install_server_config() {
     local source_config="$script_dir/../../infrastructure/k3s/config.yaml"
     local storage_config="${server_config%/*}/51-cogstack-storage.yaml"
-    local storage_setting='disable+: []'
+    local storage_setting='disable+: [local-storage]'
 
-    # SSH setup supplies the result for all servers. A local install checks this host.
-    if [[ -z "${K3S_CUSTOM_STORAGE:-}" ]]; then
-        K3S_CUSTOM_STORAGE=true
-        if ! sudo bash "$script_dir/setup_k3s_storage.sh" --check-mounts; then
-            K3S_CUSTOM_STORAGE=false
-        fi
-        bash "$script_dir/install_k3s.sh"
-        bash "$script_dir/install_helm.sh"
-        if [[ "$K3S_CUSTOM_STORAGE" = false ]] && sudo -n test -s /etc/rancher/k3s/k3s.yaml; then
-            sudo -n systemctl start k3s
-            sudo -n bash "$script_dir/setup_k3s_storage.sh" --restore-bundled
-        fi
-    fi
+    bash "$script_dir/setup_k3s_storage.sh" --select-paths > /dev/null
+    bash "$script_dir/install_k3s.sh"
+    bash "$script_dir/install_helm.sh"
 
-    if [[ "$K3S_CUSTOM_STORAGE" = true ]]; then
-        storage_setting='disable+: [local-storage]'
-    fi
     if ! sudo -n cmp -s "$source_config" "$server_config" || ! sudo -n cmp -s - "$storage_config" <<< "$storage_setting"; then
         # Clear the marker only after K3s starts with the new config.
         sudo -n install -D -m 0600 /dev/null "$server_config.pending"
