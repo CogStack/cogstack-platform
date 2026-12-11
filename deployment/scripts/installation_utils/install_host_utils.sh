@@ -11,7 +11,7 @@ if [ "$os_distribution" == "debian" ] || [ "$os_distribution" == "ubuntu" ];
 then
     install_missing_packages "$os_distribution" \
         samba cifs-utils nfs-common nfs-kernel-server archivemount \
-        htop iotop sysstat default-jdk apache2-utils \
+        htop iotop sysstat default-jdk apache2-utils util-linux \
         jq gettext-base wget curl gnupg gnupg-agent git ca-certificates apt-transport-https python3 python3-pip python3-full openssl libssl-dev zip unzip tar nano gcc make python3-dev build-essential software-properties-common
 
     if command -v az >/dev/null 2>&1 || package_is_installed "$os_distribution" azure-cli; then
@@ -27,7 +27,7 @@ elif  [ "$os_distribution" == "redhat" ];
 then
     install_missing_packages "$os_distribution" \
         samba samba-client cifs-utils nfs-utils rpcbind archivemount \
-        htop iotop sysstat java-21-openjdk-devel httpd-tools \
+        htop iotop sysstat java-21-openjdk-devel httpd-tools util-linux \
         jq gettext yum-utils wget curl git device-mapper-persistent-data lvm2 python3 python3-pip libffi-devel openssl openssl-devel zip unzip tar nano gcc gcc-c++ make python3-devel libevent-devel
 
     if command -v az >/dev/null 2>&1 || package_is_installed "$os_distribution" azure-cli; then
@@ -43,7 +43,7 @@ else
 fi
 
 missing_python_packages=()
-for package in html2text jsoncsv detect; do
+for package in html2text jsoncsv detect yq; do
     if ! sudo -H pip3 show "$package" >/dev/null 2>&1; then
         missing_python_packages+=("$package")
     fi

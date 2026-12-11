@@ -1,2 +1,2 @@
-disable:
-  - local-storage
+disable+:
+  - traefik

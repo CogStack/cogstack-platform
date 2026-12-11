@@ -2,10 +2,54 @@
 
 set -euo pipefail
 
+server_config=/etc/rancher/k3s/config.yaml.d/50-cogstack.yaml
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+install_server_config() {
+    local source_config="$script_dir/../../infrastructure/k3s/config.yaml"
+    local storage_config="${server_config%/*}/51-cogstack-storage.yaml"
+    local storage_setting='disable+: []'
+
+    # SSH setup supplies the result for all servers. A local install checks this host.
+    if [[ -z "${K3S_CUSTOM_STORAGE:-}" ]]; then
+        K3S_CUSTOM_STORAGE=true
+        if ! sudo bash "$script_dir/setup_k3s_storage.sh" --check-mounts; then
+            K3S_CUSTOM_STORAGE=false
+        fi
+        bash "$script_dir/install_k3s.sh"
+        bash "$script_dir/install_helm.sh"
+        if [[ "$K3S_CUSTOM_STORAGE" = false ]] && sudo test -s /etc/rancher/k3s/k3s.yaml; then
+            sudo systemctl start k3s
+            sudo bash "$script_dir/setup_k3s_storage.sh" --restore-bundled
+        fi
+    fi
+
+    if [[ "$K3S_CUSTOM_STORAGE" = true ]]; then
+        storage_setting='disable+: [local-storage]'
+    fi
+    if ! sudo cmp -s "$source_config" "$server_config" || ! sudo cmp -s - "$storage_config" <<< "$storage_setting"; then
+        # Clear the marker only after K3s starts with the new config.
+        sudo install -D -m 0600 /dev/null "$server_config.pending"
+        sudo install -m 0600 "$source_config" "$server_config"
+        sudo tee "$storage_config" > /dev/null <<< "$storage_setting"
+    fi
+}
+
+if [[ $# -eq 1 && $1 = update-server-config ]]; then
+    install_server_config
+    if sudo test -e "$server_config.pending"; then
+        sudo systemctl restart k3s
+        sudo rm -f -- "$server_config.pending"
+    else
+        sudo systemctl start k3s
+    fi
+    exit 0
+fi
+
 case "${1:-}:${2:-}" in
     k3s:server|k3s:agent|kubeconfig:?*) ;;
     *)
-        echo "Usage: $0 k3s server|agent [options] | kubeconfig FILE" >&2
+        echo "Usage: $0 k3s server|agent [options] | kubeconfig FILE | update-server-config" >&2
         exit 1
         ;;
 esac
@@ -16,7 +60,10 @@ shift 2
 
 case "$backend" in
     k3s)
-        set -- --secrets-encryption --disable=traefik "$@"
+        if [ "$role" = server ]; then
+            install_server_config
+            set -- --secrets-encryption "$@"
+        fi
         k3s --version
         installer="$(mktemp)"
         trap 'rm -f "$installer"' EXIT
@@ -27,6 +74,7 @@ case "$backend" in
         if [ "$role" = "agent" ]; then
             exit 0
         fi
+        sudo rm -f -- "$server_config.pending"
         kubeconfig="/etc/rancher/k3s/k3s.yaml"
         ;;
     kubeconfig)

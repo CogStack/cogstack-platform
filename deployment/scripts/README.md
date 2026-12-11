@@ -106,6 +106,9 @@ Load them with `make -C deployment k3s-load-certs`.
 
 ## Install, initialize and verify
 
+Before installing, review the [K3s settings](../infrastructure/k3s/config.yaml)
+and [storage mount points](../infrastructure/k3s/storage.yaml).
+
 Install on every machine before creating or joining a cluster:
 
 ```bash
@@ -137,15 +140,16 @@ From your workstation, run once with the first server followed by the other serv
 
 ```bash
 make -C deployment setup-k3s-cluster-remote \
-  NODES="admin@10.0.0.11 admin@10.0.0.12 admin@10.0.0.13"
+  admin@10.0.0.11 admin@10.0.0.12 admin@10.0.0.13
 ```
 
 Requires SSH access (key or password), passwordless sudo, Bash and tar on each
 machine. Password authentication requires a terminal and may prompt on each
 connection. Use unique
 hostnames and addresses reachable between nodes. The script installs prerequisites,
-initializes the first server, joins the others and verifies Docker and K3s as the
-SSH user. Existing members are retained; nodes from another cluster are rejected.
+initializes the first server, joins the others, applies the storage settings once
+from the first server and verifies Docker and K3s as the SSH user.
+Setup retains existing members and rejects nodes from another cluster.
 Use one server initially, or three or more servers (an odd total) for HA.
 
 ## Join servers manually

@@ -7,9 +7,12 @@ if [ "$#" -eq 0 ]; then
     exit 1
 fi
 
-script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+deployment_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+utils=scripts/installation_utils
 nodes=("$@")
 remote_dirs=()
+server_tokens=()
+custom_storage=true
 
 remote() {
     ssh -o BatchMode=no -S none -- "$@"
@@ -39,16 +42,32 @@ for node in "${nodes[@]}"; do
     remote_dir="$(remote "$node" 'sudo -n true && mktemp -d')"
     printf -v remote_dir '%q' "$remote_dir"
     remote_dirs+=("$remote_dir")
-    tar -C "$script_dir" -cf - . | remote "$node" "tar -xf - -C $remote_dir"
-    remote "$node" "sudo -n bash $remote_dir/install_os_tools_and_software.sh"
+    tar -C "$deployment_dir" -cf - "$utils" infrastructure/k3s/config.yaml infrastructure/k3s/storage.yaml | \
+        remote "$node" "tar -xf - -C $remote_dir"
+    remote "$node" "sudo -n env INSTALL_K3S=false bash $remote_dir/$utils/install_os_tools_and_software.sh"
+    if ! remote "$node" "sudo -n bash $remote_dir/$utils/setup_k3s_storage.sh --check-mounts"; then
+        echo "Warning: storage check failed on $node. Keeping bundled K3s local-storage for the cluster." >&2
+        custom_storage=false
+    fi
+    existing_token="$(server_token "$node")"
+    server_tokens+=("$existing_token")
+    if [[ -n "$existing_token" && "$existing_token" != "${server_tokens[0]}" ]]; then
+        echo "$node belongs to another cluster; stopping." >&2
+        exit 1
+    fi
 done
 
-token="$(server_token "${nodes[0]}")"
+# Finish every mount check before installing K3s on the first server.
+for index in "${!nodes[@]}"; do
+    remote "${nodes[index]}" "sudo -n bash ${remote_dirs[index]}/$utils/install_k3s.sh &&
+        sudo -n bash ${remote_dirs[index]}/$utils/install_helm.sh"
+done
+
+config_env="K3S_CUSTOM_STORAGE=$custom_storage"
+token="${server_tokens[0]}"
 if [ -z "$token" ]; then
-    remote "${nodes[0]}" "bash ${remote_dirs[0]}/setup_kubernetes_cluster.sh k3s server --cluster-init"
+    remote "${nodes[0]}" "$config_env bash ${remote_dirs[0]}/$utils/setup_kubernetes_cluster.sh k3s server --cluster-init"
     token="$(server_token "${nodes[0]}")"
-else
-    remote "${nodes[0]}" 'sudo -n systemctl start k3s'
 fi
 if [ -z "$token" ]; then
     echo "K3s server token is unavailable." >&2
@@ -61,6 +80,14 @@ if [ "${#nodes[@]}" -gt 1 ]; then
     }
 fi
 
+if [[ -n "${server_tokens[0]}" ]]; then
+    if [[ "$custom_storage" = false ]]; then
+        remote "${nodes[0]}" "sudo -n systemctl start k3s &&
+            sudo -n bash ${remote_dirs[0]}/$utils/setup_k3s_storage.sh --restore-bundled"
+    fi
+    remote "${nodes[0]}" "$config_env bash ${remote_dirs[0]}/$utils/setup_kubernetes_cluster.sh update-server-config"
+fi
+
 server_host="${nodes[0]#*@}"
 if [[ "$server_host" == *:* && "$server_host" != \[*\] ]]; then
     server_host="[$server_host]"
@@ -68,49 +95,22 @@ fi
 printf -v server_url '%q' "https://${server_host}:6443"
 for ((index = 1; index < ${#nodes[@]}; index++)); do
     node="${nodes[index]}"
-    existing_token="$(server_token "$node")"
-    if [ -n "$existing_token" ]; then
-        if [ "$existing_token" != "$token" ]; then
-            echo "$node belongs to another cluster; stopping." >&2
-            exit 1
-        fi
-        remote "$node" 'sudo -n systemctl start k3s'
+    if [ -n "${server_tokens[index]}" ]; then
+        remote "$node" "$config_env bash ${remote_dirs[index]}/$utils/setup_kubernetes_cluster.sh update-server-config"
     else
         printf '%s\n' "$token" | remote "$node" \
-            "IFS= read -r K3S_TOKEN && export K3S_TOKEN && bash ${remote_dirs[index]}/setup_kubernetes_cluster.sh k3s server --server $server_url"
+            "IFS= read -r K3S_TOKEN && export K3S_TOKEN && $config_env bash ${remote_dirs[index]}/$utils/setup_kubernetes_cluster.sh k3s server --server $server_url"
     fi
 done
 
-# Fresh servers already have the flag. Reconcile older members only after
-# the join loop has checked that every listed server belongs to this cluster.
-for node in "${nodes[@]}"; do
-    remote "$node" 'sudo -n bash -s' <<'REMOTE'
-set -euo pipefail
-exec_start="$(systemctl show k3s --property=ExecStart --value)"
-if [[ " $exec_start " == *" --disable=traefik "* ]]; then
-    exit 0
+if [[ "$custom_storage" = true ]]; then
+    remote "${nodes[0]}" "sudo -n bash ${remote_dirs[0]}/$utils/setup_k3s_storage.sh"
 fi
-
-dir=/etc/rancher/k3s/config.yaml.d
-config="$dir/zz-cogstack-traefik.yaml"
-setting='disable+: [traefik]'
-if ! printf '%s\n' "$setting" | cmp -s - "$config"; then
-    mkdir -p "$dir"
-    printf '%s\n' "$setting" > "$config.pending"
-    install -m 0644 "$config.pending" "$config"
-fi
-# Keep the pending file if the restart fails so the next run retries it.
-if [ -e "$config.pending" ]; then
-    systemctl restart k3s
-    rm -f -- "$config.pending"
-fi
-REMOTE
-done
 
 for index in "${!nodes[@]}"; do
     echo "Verifying ${nodes[index]}..."
     remote "${nodes[index]}" \
         "sudo -n install -m 0600 -o \"\$(id -u)\" -g \"\$(id -g)\" /etc/rancher/k3s/k3s.yaml ${remote_dirs[index]}/kubeconfig &&
-        bash ${remote_dirs[index]}/verify_docker.sh &&
-        KUBECONFIG=${remote_dirs[index]}/kubeconfig bash ${remote_dirs[index]}/verify_k3s.sh"
+        bash ${remote_dirs[index]}/$utils/verify_docker.sh &&
+        KUBECONFIG=${remote_dirs[index]}/kubeconfig bash ${remote_dirs[index]}/$utils/verify_k3s.sh"
 done
