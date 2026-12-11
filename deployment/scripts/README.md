@@ -107,7 +107,7 @@ Load them with `make -C deployment k3s-load-certs`.
 ## Install, initialize and verify
 
 Before installing, review the [K3s settings](../infrastructure/k3s/config.yaml)
-and [storage mount points](../infrastructure/k3s/storage.yaml).
+and [candidate storage paths](../infrastructure/k3s/storage.yaml).
 
 Install on every machine before creating or joining a cluster:
 
@@ -136,7 +136,7 @@ Expect the node to become `Ready`.
 
 ## Set up a cluster over SSH
 
-From your workstation, run once with the first server followed by the other servers:
+From your workstation, list the initial server first, followed by the other servers.
 
 ```bash
 make -C deployment setup-k3s-cluster-remote \
@@ -151,6 +151,28 @@ initializes the first server, joins the others, applies the storage settings onc
 from the first server and verifies Docker and K3s as the SSH user.
 Setup retains existing members and rejects nodes from another cluster.
 Use one server initially, or three or more servers (an odd total) for HA.
+
+### Local storage
+
+Set `candidatePaths` in [storage.yaml](../infrastructure/k3s/storage.yaml).
+Setup checks each node with `mountpoint -q` and generates its `nodePathMap` entry
+from mounted candidates. Each node falls back to `/var/lib/rancher/k3s/storage`
+if none qualify. With several mounted paths, each new volume gets a randomly
+selected path.
+
+One Helm-managed Local Path Provisioner serves the cluster. Generated values are
+saved at `/etc/rancher/k3s/storage.yaml` on the server applying Helm.
+For the first storage installation on a multi-node cluster, use SSH setup above
+with all servers. For a single-node cluster or a later retry, run from the
+repository root on the affected server with K3s running and Helm installed.
+
+```bash
+make -C deployment setup-k3s-storage
+sudo kubectl -n local-path-storage get configmap local-path-config -o yaml
+```
+
+A retry refreshes this node's entry and preserves the others. Rerun after changing
+mounts. Existing volumes keep their original paths.
 
 ## Join servers manually
 
