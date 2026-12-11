@@ -18,30 +18,30 @@ install_server_config() {
         fi
         bash "$script_dir/install_k3s.sh"
         bash "$script_dir/install_helm.sh"
-        if [[ "$K3S_CUSTOM_STORAGE" = false ]] && sudo test -s /etc/rancher/k3s/k3s.yaml; then
-            sudo systemctl start k3s
-            sudo bash "$script_dir/setup_k3s_storage.sh" --restore-bundled
+        if [[ "$K3S_CUSTOM_STORAGE" = false ]] && sudo -n test -s /etc/rancher/k3s/k3s.yaml; then
+            sudo -n systemctl start k3s
+            sudo -n bash "$script_dir/setup_k3s_storage.sh" --restore-bundled
         fi
     fi
 
     if [[ "$K3S_CUSTOM_STORAGE" = true ]]; then
         storage_setting='disable+: [local-storage]'
     fi
-    if ! sudo cmp -s "$source_config" "$server_config" || ! sudo cmp -s - "$storage_config" <<< "$storage_setting"; then
+    if ! sudo -n cmp -s "$source_config" "$server_config" || ! sudo -n cmp -s - "$storage_config" <<< "$storage_setting"; then
         # Clear the marker only after K3s starts with the new config.
-        sudo install -D -m 0600 /dev/null "$server_config.pending"
-        sudo install -m 0600 "$source_config" "$server_config"
-        sudo tee "$storage_config" > /dev/null <<< "$storage_setting"
+        sudo -n install -D -m 0600 /dev/null "$server_config.pending"
+        sudo -n install -m 0600 "$source_config" "$server_config"
+        sudo -n tee "$storage_config" > /dev/null <<< "$storage_setting"
     fi
 }
 
 if [[ $# -eq 1 && $1 = update-server-config ]]; then
     install_server_config
-    if sudo test -e "$server_config.pending"; then
-        sudo systemctl restart k3s
-        sudo rm -f -- "$server_config.pending"
+    if sudo -n test -e "$server_config.pending"; then
+        sudo -n systemctl restart k3s
+        sudo -n rm -f -- "$server_config.pending"
     else
-        sudo systemctl start k3s
+        sudo -n systemctl start k3s
     fi
     exit 0
 fi
@@ -68,13 +68,13 @@ case "$backend" in
         installer="$(mktemp)"
         trap 'rm -f "$installer"' EXIT
         curl -fsSL https://get.k3s.io -o "$installer"
-        sudo --preserve-env=K3S_TOKEN env INSTALL_K3S_SKIP_DOWNLOAD=true \
+        sudo -n --preserve-env=K3S_TOKEN env INSTALL_K3S_SKIP_DOWNLOAD=true \
             INSTALL_K3S_SKIP_ENABLE=false INSTALL_K3S_SKIP_START=false INSTALL_K3S_FORCE_RESTART=true \
             sh "$installer" "$role" "$@"
         if [ "$role" = "agent" ]; then
             exit 0
         fi
-        sudo rm -f -- "$server_config.pending"
+        sudo -n rm -f -- "$server_config.pending"
         kubeconfig="/etc/rancher/k3s/k3s.yaml"
         ;;
     kubeconfig)
@@ -86,7 +86,7 @@ case "$backend" in
         ;;
 esac
 
-if ! sudo test -r "$kubeconfig"; then
+if ! sudo -n test -r "$kubeconfig"; then
     echo "Kubeconfig unavailable: $kubeconfig. Initialize or start the control plane first." >&2
     exit 1
 fi
@@ -98,7 +98,7 @@ if [ -e "$config_file" ] || [ -L "$config_file" ]; then
     echo "Use: sudo kubectl --kubeconfig \"$kubeconfig\" get nodes"
 else
     mkdir -p "$config_dir"
-    sudo install -m 0600 -o "$(id -u)" -g "$(id -g)" "$kubeconfig" "$config_file"
+    sudo -n install -m 0600 -o "$(id -u)" -g "$(id -g)" "$kubeconfig" "$config_file"
     echo "Kubeconfig installed: $config_file"
     echo "Use: kubectl --kubeconfig \"$config_file\" get nodes"
 fi
