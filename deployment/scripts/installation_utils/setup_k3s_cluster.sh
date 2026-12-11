@@ -12,7 +12,6 @@ utils=scripts/installation_utils
 nodes=("$@")
 remote_dirs=()
 server_tokens=()
-custom_storage=true
 
 remote() {
     ssh -o BatchMode=no -S none -- "$@"
@@ -39,16 +38,17 @@ REMOTE
 
 for node in "${nodes[@]}"; do
     echo "Installing prerequisites on $node..."
-    remote_dir="$(remote "$node" 'sudo -n true && mktemp -d')"
+    if ! remote "$node" 'sudo -n true'; then
+        echo "$node requires passwordless sudo for remote setup." >&2
+        exit 1
+    fi
+    remote_dir="$(remote "$node" 'mktemp -d')"
     printf -v remote_dir '%q' "$remote_dir"
     remote_dirs+=("$remote_dir")
     tar -C "$deployment_dir" -cf - "$utils" infrastructure/k3s/config.yaml infrastructure/k3s/storage.yaml | \
         remote "$node" "tar -xf - -C $remote_dir"
     remote "$node" "sudo -n env INSTALL_K3S=false bash $remote_dir/$utils/install_os_tools_and_software.sh"
-    if ! remote "$node" "sudo -n bash $remote_dir/$utils/setup_k3s_storage.sh --check-mounts"; then
-        echo "Warning: storage check failed on $node. Keeping bundled K3s local-storage for the cluster." >&2
-        custom_storage=false
-    fi
+    remote "$node" "sudo -n bash $remote_dir/$utils/setup_k3s_storage.sh --select-paths > $remote_dir/storage-paths.yaml"
     existing_token="$(server_token "$node")"
     server_tokens+=("$existing_token")
     if [[ -n "$existing_token" && "$existing_token" != "${server_tokens[0]}" ]]; then
@@ -57,16 +57,9 @@ for node in "${nodes[@]}"; do
     fi
 done
 
-# Finish every mount check before installing K3s on the first server.
-for index in "${!nodes[@]}"; do
-    remote "${nodes[index]}" "sudo -n bash ${remote_dirs[index]}/$utils/install_k3s.sh &&
-        sudo -n bash ${remote_dirs[index]}/$utils/install_helm.sh"
-done
-
-config_env="K3S_CUSTOM_STORAGE=$custom_storage"
 token="${server_tokens[0]}"
 if [ -z "$token" ]; then
-    remote "${nodes[0]}" "$config_env bash ${remote_dirs[0]}/$utils/setup_kubernetes_cluster.sh k3s server --cluster-init"
+    remote "${nodes[0]}" "bash ${remote_dirs[0]}/$utils/setup_kubernetes_cluster.sh k3s server --cluster-init"
     token="$(server_token "${nodes[0]}")"
 fi
 if [ -z "$token" ]; then
@@ -81,11 +74,7 @@ if [ "${#nodes[@]}" -gt 1 ]; then
 fi
 
 if [[ -n "${server_tokens[0]}" ]]; then
-    if [[ "$custom_storage" = false ]]; then
-        remote "${nodes[0]}" "sudo -n systemctl start k3s &&
-            sudo -n bash ${remote_dirs[0]}/$utils/setup_k3s_storage.sh --restore-bundled"
-    fi
-    remote "${nodes[0]}" "$config_env bash ${remote_dirs[0]}/$utils/setup_kubernetes_cluster.sh update-server-config"
+    remote "${nodes[0]}" "bash ${remote_dirs[0]}/$utils/setup_kubernetes_cluster.sh update-server-config"
 fi
 
 server_host="${nodes[0]#*@}"
@@ -96,16 +85,20 @@ printf -v server_url '%q' "https://${server_host}:6443"
 for ((index = 1; index < ${#nodes[@]}; index++)); do
     node="${nodes[index]}"
     if [ -n "${server_tokens[index]}" ]; then
-        remote "$node" "$config_env bash ${remote_dirs[index]}/$utils/setup_kubernetes_cluster.sh update-server-config"
+        remote "$node" "bash ${remote_dirs[index]}/$utils/setup_kubernetes_cluster.sh update-server-config"
     else
         printf '%s\n' "$token" | remote "$node" \
-            "IFS= read -r K3S_TOKEN && export K3S_TOKEN && $config_env bash ${remote_dirs[index]}/$utils/setup_kubernetes_cluster.sh k3s server --server $server_url"
+            "IFS= read -r K3S_TOKEN && export K3S_TOKEN && bash ${remote_dirs[index]}/$utils/setup_kubernetes_cluster.sh k3s server --server $server_url"
     fi
 done
 
-if [[ "$custom_storage" = true ]]; then
-    remote "${nodes[0]}" "sudo -n bash ${remote_dirs[0]}/$utils/setup_k3s_storage.sh"
-fi
+node_maps=()
+for index in "${!nodes[@]}"; do
+    entry="$(remote "${nodes[index]}" "sudo -n bash ${remote_dirs[index]}/$utils/setup_k3s_storage.sh --node-map < ${remote_dirs[index]}/storage-paths.yaml")"
+    node_maps+=("$entry")
+done
+printf '%s\n---\n' "${node_maps[@]}" | \
+    remote "${nodes[0]}" "sudo -n bash ${remote_dirs[0]}/$utils/setup_k3s_storage.sh --nodes-from-stdin"
 
 for index in "${!nodes[@]}"; do
     echo "Verifying ${nodes[index]}..."

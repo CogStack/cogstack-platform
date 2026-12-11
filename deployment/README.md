@@ -24,8 +24,9 @@ Use a Debian, Ubuntu, or RHEL server with a full repository checkout, systemd,
 network access, Bash, GNU Make, and `sudo`.
 
 Before installing, edit the K3s server settings in
-[`config.yaml`](infrastructure/k3s/config.yaml) and the storage mount points in
+[`config.yaml`](infrastructure/k3s/config.yaml) and `candidatePaths` in
 [`storage.yaml`](infrastructure/k3s/storage.yaml) for your environment.
+[Storage behaviour and retries](scripts/README.md#local-storage)
 
 `setup-all` runs `setup-install-pre-requisites`, `setup-k3s-cluster-init`,
 `setup-k3s-namespace`, and `setup-verify` in order. It installs the host tools,
