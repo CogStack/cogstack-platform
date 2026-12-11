@@ -31,11 +31,13 @@ case "${1:-}" in
     *) echo "Usage: $0 [--check-mounts | --restore-bundled]" >&2; exit 1 ;;
 esac
 
-# A standalone run can recover if remote setup stopped before writing the decision.
-if [[ ! -f "$storage_config" ]]; then
-    if ! "$script_dir/setup_k3s_storage.sh" --check-mounts; then
-        install -D -m 0600 /dev/null "$storage_config"
-        printf 'disable+: []\n' > "$storage_config"
+# A standalone run can retry after mounts are fixed or remote setup stopped early.
+if [[ ! -f "$storage_config" ]] || grep -Fqx 'disable+: []' "$storage_config"; then
+    if ! bash "$script_dir/setup_k3s_storage.sh" --check-mounts; then
+        if [[ ! -f "$storage_config" ]]; then
+            install -D -m 0600 /dev/null "$storage_config"
+            printf 'disable+: []\n' > "$storage_config"
+        fi
         echo "Keeping bundled K3s local-storage."
         exit 0
     fi
