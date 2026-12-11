@@ -39,7 +39,11 @@ REMOTE
 
 for node in "${nodes[@]}"; do
     echo "Installing prerequisites on $node..."
-    remote_dir="$(remote "$node" 'sudo -n true && mktemp -d')"
+    if ! remote "$node" 'sudo -n true'; then
+        echo "$node requires passwordless sudo for remote setup." >&2
+        exit 1
+    fi
+    remote_dir="$(remote "$node" 'mktemp -d')"
     printf -v remote_dir '%q' "$remote_dir"
     remote_dirs+=("$remote_dir")
     tar -C "$deployment_dir" -cf - "$utils" infrastructure/k3s/config.yaml infrastructure/k3s/storage.yaml | \
