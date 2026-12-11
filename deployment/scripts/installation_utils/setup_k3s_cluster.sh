@@ -40,7 +40,7 @@ for node in "${nodes[@]}"; do
     printf -v remote_dir '%q' "$remote_dir"
     remote_dirs+=("$remote_dir")
     tar -C "$script_dir" -cf - . | remote "$node" "tar -xf - -C $remote_dir"
-    remote "$node" "bash $remote_dir/install_os_tools_and_software.sh"
+    remote "$node" "sudo -n bash $remote_dir/install_os_tools_and_software.sh"
 done
 
 token="$(server_token "${nodes[0]}")"
@@ -79,6 +79,32 @@ for ((index = 1; index < ${#nodes[@]}; index++)); do
         printf '%s\n' "$token" | remote "$node" \
             "IFS= read -r K3S_TOKEN && export K3S_TOKEN && bash ${remote_dirs[index]}/setup_kubernetes_cluster.sh k3s server --server $server_url"
     fi
+done
+
+# Fresh servers already have the flag. Reconcile older members only after
+# the join loop has checked that every listed server belongs to this cluster.
+for node in "${nodes[@]}"; do
+    remote "$node" 'sudo -n bash -s' <<'REMOTE'
+set -euo pipefail
+exec_start="$(systemctl show k3s --property=ExecStart --value)"
+if [[ " $exec_start " == *" --disable=traefik "* ]]; then
+    exit 0
+fi
+
+dir=/etc/rancher/k3s/config.yaml.d
+config="$dir/zz-cogstack-traefik.yaml"
+setting='disable+: [traefik]'
+if ! printf '%s\n' "$setting" | cmp -s - "$config"; then
+    mkdir -p "$dir"
+    printf '%s\n' "$setting" > "$config.pending"
+    install -m 0644 "$config.pending" "$config"
+fi
+# Keep the pending file if the restart fails so the next run retries it.
+if [ -e "$config.pending" ]; then
+    systemctl restart k3s
+    rm -f -- "$config.pending"
+fi
+REMOTE
 done
 
 for index in "${!nodes[@]}"; do
