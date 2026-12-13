@@ -27,8 +27,15 @@ tls:
   existingSecret: nginx-tls
 
 service:
-  type: LoadBalancer
+  type: ClusterIP
   port: 443
+
+ingress:
+  enabled: true
+  className: traefik
+  host: nifi.cogstack
+  jupyterHost: jupyter.cogstack
+  dashboardsHost: dashboards.cogstack
 
 resources:
   requests:

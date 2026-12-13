@@ -34,6 +34,12 @@ map $request_port $nifi_public_port {
     default $request_port;
 }
 
+map $host $home_path {
+    {{ .Values.ingress.jupyterHost | quote }} /hub/;
+    {{ .Values.ingress.dashboardsHost | quote }} /dashboards/;
+    default /nifi/;
+}
+
 server {
     listen {{ .Values.nginx.internalPort }} ssl;
     server_name ${NGINX_NIFI_SERVER_NAME};
@@ -46,7 +52,7 @@ server {
     proxy_set_header X-Forwarded-Proto $scheme;
     proxy_set_header X-Forwarded-For $remote_addr;
 
-    location = / { return 302 /nifi/; }
+    location = / { return 302 $home_path; }
     location = /nifi { return 308 /nifi/; }
 
     location /opensearch/ {

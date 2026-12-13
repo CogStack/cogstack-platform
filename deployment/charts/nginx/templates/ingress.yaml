@@ -1,0 +1,18 @@
+{{- if .Values.ingress.enabled }}
+apiVersion: traefik.io/v1alpha1
+kind: IngressRouteTCP
+metadata:
+  name: cogstack-nginx
+  annotations:
+    kubernetes.io/ingress.class: {{ .Values.ingress.className | quote }}
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: {{ printf "HostSNI(`%s`) || HostSNI(`%s`) || HostSNI(`%s`)" .Values.ingress.host .Values.ingress.jupyterHost .Values.ingress.dashboardsHost | quote }}
+      services:
+        - name: cogstack-nginx
+          port: {{ .Values.service.port }}
+  tls:
+    passthrough: true
+{{- end }}

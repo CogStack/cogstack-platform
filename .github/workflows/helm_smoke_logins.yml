@@ -92,6 +92,8 @@ jobs:
       - name: Install NGINX
         run: |
           make -C deployment helm-install-nginx HELM_VALUES=- HELM_TIMEOUT=5m <<'YAML'
+          ingress:
+            enabled: false
           service:
             type: ClusterIP
           YAML
