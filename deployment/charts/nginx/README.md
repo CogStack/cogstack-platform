@@ -31,6 +31,10 @@ values and include them in `NGINX_TLS_SANS`.
 The route also accepts `localhost` when local port `443` reaches Traefik;
 `https://localhost/hub/` opens JupyterHub.
 
+Direct-IP HTTPS uses the fallback for TLS connections without a hostname.
+Add `IP:<server-ip>` to `NGINX_TLS_SANS` before issuing the certificate.
+For NiFi access, also add `<server-ip>` and `<server-ip>:443` to `NIFI_WEB_PROXY_HOST`.
+
 ```bash
 make -C deployment install nginx
 ```

@@ -9,7 +9,7 @@ spec:
   entryPoints:
     - websecure
   routes:
-    - match: {{ printf "HostSNI(`localhost`) || HostSNI(`%s`) || HostSNI(`%s`) || HostSNI(`%s`)" .Values.ingress.host .Values.ingress.jupyterHost .Values.ingress.dashboardsHost | quote }}
+    - match: {{ printf "HostSNIRegexp(`^$`) || HostSNI(`localhost`) || HostSNI(`%s`) || HostSNI(`%s`) || HostSNI(`%s`)" .Values.ingress.host .Values.ingress.jupyterHost .Values.ingress.dashboardsHost | quote }}
       services:
         - name: cogstack-nginx
           port: {{ .Values.service.port }}
