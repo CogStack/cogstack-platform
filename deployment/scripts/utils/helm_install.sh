@@ -16,6 +16,32 @@ case "$chart_name" in
         helm repo add opensearch https://opensearch-project.github.io/helm-charts/
         helm dependency build "$chart"
         ;;
+    medcat-trainer)
+        . ./env/authentication.env
+        helm dependency build "$chart"
+        secret=medcat-trainer-auth
+        keys=(MCTRAINER_BOOTSTRAP_ADMIN_{USERNAME,EMAIL,PASSWORD})
+        if [ -n "${MCTRAINER_BOOTSTRAP_ADMIN_PASSWORD:-}" ]; then
+            export "${keys[@]}"
+            jq -n --arg name "$secret" '{
+                apiVersion: "v1", kind: "Secret", type: "Opaque", metadata: {name: $name},
+                data: (env | {
+                    MCTRAINER_BOOTSTRAP_ADMIN_USERNAME,
+                    MCTRAINER_BOOTSTRAP_ADMIN_EMAIL,
+                    MCTRAINER_BOOTSTRAP_ADMIN_PASSWORD
+                } | map_values(@base64))
+            }' | kubectl -n "$namespace" apply --server-side --field-manager=cogstack-auth -f -
+            bootstrap_secret=$secret
+        else
+            bootstrap_secret=$(kubectl -n "$namespace" get secret "$secret" --ignore-not-found -o name)
+        fi
+        if [ -n "$bootstrap_secret" ]; then
+            for key in "${keys[@]}"; do
+                args+=(--set-string "envValueFrom.$key.secretKeyRef.name=$secret")
+                args+=(--set-string "envValueFrom.$key.secretKeyRef.key=$key")
+            done
+        fi
+        ;;
     jupyter-hub)
         build_dir=$(mktemp -d "${TMPDIR:-/tmp}/cogstack-jupyter-hub.XXXXXX")
         trap 'rm -rf -- "$build_dir"' EXIT

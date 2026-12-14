@@ -15,6 +15,13 @@ By default the chart will:
 helm install my-medcat-trainer oci://registry-1.docker.io/cogstacksystems/medcat-trainer-helm
 ```
 
+For a platform install, set `MCTRAINER_BOOTSTRAP_ADMIN_PASSWORD` and optionally
+`MCTRAINER_BOOTSTRAP_ADMIN_USERNAME` and `MCTRAINER_BOOTSTRAP_ADMIN_EMAIL` in
+`deployment/env/authentication.env`. Run `make -C deployment install medcat-trainer`.
+The installer passes the credentials through the `medcat-trainer-auth` Secret.
+Trainer uses them when it creates the bootstrap account. Manage existing accounts
+in Django Admin (`/admin/`).
+
 ## Configuration
 
 See these values for common configurations to change:
