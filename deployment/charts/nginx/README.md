@@ -28,6 +28,8 @@ single TLS passthrough route forwards `nifi.cogstack`, `jupyter.cogstack`, and
 `/dashboards/` respectively. Point all three names at Traefik's reachable external address
 through DNS or hosts entries. Set custom hostnames under `ingress` in the chart
 values and include them in `NGINX_TLS_SANS`.
+The route also accepts `localhost` when local port `443` reaches Traefik;
+`https://localhost/hub/` opens JupyterHub.
 
 ```bash
 make -C deployment install nginx
