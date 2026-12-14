@@ -120,11 +120,3 @@ Values in the map are templated (e.g. "{{ .Release.Name }}") so they are evaluat
 {{- end -}}
 {{- join "," $parts | quote -}}
 {{- end -}}
-
-{{- define "postgres.service-name" -}}
-{{ include "postgresql.v1.primary.fullname" (dict "Values" .Values.postgresql "Chart" (dict "Name" "postgresql") "Release" .Release) }}
-{{- end -}}
-
-{{- define "postgres.port" -}}
-{{ include "postgresql.v1.service.port" (dict "Values" .Values.postgresql) }}
-{{- end -}}

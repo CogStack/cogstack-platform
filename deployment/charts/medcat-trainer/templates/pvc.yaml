@@ -1,71 +1,30 @@
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: {{ include "medcat-trainer-helm.fullname" . }}-api-media # This stores the uploaded CDB and Vocab models
-  labels:
-    {{- include "medcat-trainer-helm.labels" . | nindent 4 }}
-    app.kubernetes.io/component: medcat-trainer
-spec:
-  {{- with .Values.persistence.media.storageClassName }}
-  storageClassName: {{.}}
-  {{- end }}
-  accessModes:
-    - ReadWriteOnce
-  resources:
-    requests:
-      storage: {{.Values.persistence.media.size}}
+{{- $persistence := .Values.persistence -}}
+{{- $claims := list
+  (dict "name" "api-media" "size" $persistence.media.size)
+  (dict "name" "api-static" "size" $persistence.static.size)
+-}}
+{{- if eq .Values.DB_ENGINE "sqlite3" -}}
+  {{- $claims = concat $claims (list
+    (dict "name" "api-db" "size" $persistence.sqlite.size)
+    (dict "name" "api-db-backup" "size" $persistence.sqlite.backupDbSize)
+  ) -}}
+{{- end -}}
+{{- range $claim := $claims }}
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: {{ include "medcat-trainer-helm.fullname" . }}-api-static # This stores the HTML for the website. Disk use was 72MB.
+  name: {{ include "medcat-trainer-helm.fullname" $ }}-{{ $claim.name }}
   labels:
-    {{- include "medcat-trainer-helm.labels" . | nindent 4 }}
+    {{- include "medcat-trainer-helm.labels" $ | nindent 4 }}
     app.kubernetes.io/component: medcat-trainer
 spec:
-  {{- with .Values.persistence.media.storageClassName }}
-  storageClassName: {{.}}
+  {{- with $persistence.media.storageClassName }}
+  storageClassName: {{ . }}
   {{- end }}
   accessModes:
     - ReadWriteOnce
   resources:
     requests:
-      storage: {{.Values.persistence.static.size}}
----
-{{- if eq .Values.DB_ENGINE "sqlite3" }}
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: {{ include "medcat-trainer-helm.fullname" . }}-api-db # SQLiteDB
-  labels:
-    {{- include "medcat-trainer-helm.labels" . | nindent 4 }}
-    app.kubernetes.io/component: medcat-trainer
-spec:
-  {{- with .Values.persistence.media.storageClassName }}
-  storageClassName: {{.}}
-  {{- end }}
-  accessModes:
-    - ReadWriteOnce
-  resources:
-    requests:
-      storage: {{.Values.persistence.sqlite.size}}
-{{- end }}
----
-{{- if eq .Values.DB_ENGINE "sqlite3" }}
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: {{ include "medcat-trainer-helm.fullname" . }}-api-db-backup # SQLiteDB
-  labels:
-    {{- include "medcat-trainer-helm.labels" . | nindent 4 }}
-    app.kubernetes.io/component: medcat-trainer
-spec:
-  {{- with .Values.persistence.media.storageClassName }}
-  storageClassName: {{.}}
-  {{- end }}
-  accessModes:
-    - ReadWriteOnce
-  resources:
-    requests:
-      storage: {{.Values.persistence.sqlite.backupDbSize}}
+      storage: {{ $claim.size }}
 {{- end }}

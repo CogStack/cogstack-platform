@@ -10,6 +10,10 @@ spec:
   containers:
     - name: wget
       image: busybox
-      command: ['wget']
-      args: ['{{ include "medcat-trainer-helm.fullname" . }}:{{ .Values.service.port }}/nginx/health/live', '-U helm-test {{ .Chart.Name }}-v{{ .Chart.Version }}']
+      command: ["sh", "-ec"]
+      args:
+        - |
+          base_url="http://{{ include "medcat-trainer-helm.fullname" . }}:{{ .Values.service.port }}"
+          wget -T 10 -O /dev/null "$base_url/nginx/health/live"
+          wget -T 10 -O /dev/null "$base_url/api/health/ready/?format=json"
   restartPolicy: Never
