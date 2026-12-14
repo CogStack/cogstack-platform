@@ -23,6 +23,7 @@ set +a
 
 case "$service" in
     nifi)
+        . scripts/utils/discover_public_ips.sh
         node_setting=NIFI_K3S_WHITELIST
         export NIFI_K3S_ALLOWED_NODES='[]'
         local_assets_path=${NIFI_K3S_LOCAL_ASSETS_PATH:-}

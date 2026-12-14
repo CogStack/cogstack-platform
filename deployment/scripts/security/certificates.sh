@@ -20,6 +20,10 @@ if [[ "$action" != nifi && -f env/certificates.env ]]; then
 fi
 certs_dir="${SECURITY_DIR:-security}/certificates"
 
+case "$action" in
+    nginx|k3s) source scripts/utils/discover_public_ips.sh ;;
+esac
+
 create_shared_opensearch() {
     local service=opensearch-cluster-master
     local service_dns="$service.${KUBE_NAMESPACE:-search}.svc"

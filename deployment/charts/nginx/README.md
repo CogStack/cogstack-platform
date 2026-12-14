@@ -32,8 +32,9 @@ The route also accepts `localhost` when local port `443` reaches Traefik;
 `https://localhost/hub/` opens JupyterHub.
 
 Direct-IP HTTPS uses the fallback for TLS connections without a hostname.
-Add `IP:<server-ip>` to `NGINX_TLS_SANS` before issuing the certificate.
-For NiFi access, also add `<server-ip>` and `<server-ip>:443` to `NIFI_WEB_PROXY_HOST`.
+The certificate Make targets and NiFi values renderer automatically include
+Traefik's advertised IPs, falling back to node IPs. Set `COGSTACK_PUBLIC_IP` in
+`deployment/env/general.env` to override discovery for NAT or an external load balancer.
 
 ```bash
 make -C deployment install nginx

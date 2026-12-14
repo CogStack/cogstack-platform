@@ -57,7 +57,7 @@ the `cogstack-nginx` Deployment after loading the Secret to use the new certific
 
 | File | Settings used by the deployment |
 | --- | --- |
-| `env/general.env` | `KUBE_NAMESPACE` (default `cogstack`) and `CLUSTER_DOMAIN`. |
+| `env/general.env` | `KUBE_NAMESPACE` (default `cogstack`), `CLUSTER_DOMAIN`, and optional `COGSTACK_PUBLIC_IP` for NAT or an external load balancer. |
 | `env/certificates.env` | `SECURITY_DIR`, `NGINX_TLS_SANS`, and certificate store passwords. |
 | `env/authentication.env` | NiFi login, OpenSearch account passwords, and `JUPYTERHUB_DUMMY_AUTH_PASSWORD` for the JupyterHub demo login. |
 | `env/nifi.env` | `NIFI_UID`, `NIFI_GID`, `NIFI_DOCKER_*` resources, `NIFI_INTERNAL_PORT_NGINX`, `NIFI_K3S_WHITELIST`, `NIFI_K3S_STORAGE_CLASS`, and `NIFI_K3S_*_VOLUME_SIZE`. [NiFi storage settings](charts/nifi/README.md#persistent-configuration-and-data) |

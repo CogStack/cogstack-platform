@@ -14,6 +14,7 @@ on:
       - 'deployment/env/certificates.env'
       - 'deployment/env/general.env'
       - 'deployment/scripts/security/**'
+      - 'deployment/scripts/utils/**'
       - 'deployment/security/templates/**'
       - 'apps/opensearch/**'
       - '.github/scripts/smoke_nifi_login.sh'
