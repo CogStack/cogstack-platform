@@ -103,8 +103,9 @@ populate `allowedNodes`. An empty list allows any otherwise eligible node.
 ## Resource names
 
 The `cogstack-nifi` StatefulSet uses `cogstack-nifi-headless` for pod DNS. NGINX
-connects to the `cogstack-nifi` ClusterIP Service on its fixed port `8080`. The
-Service forwards to the pod's named `http` port, set by `nifi.internalPort`.
+connects over HTTPS to the `cogstack-nifi` ClusterIP Service on
+`nifi.internalPort` (default `8443`). The Service forwards to the pod's named
+`http` port.
 Use separate namespaces for independent deployments.
 
 Upgrades from the previous Service names require recreating the StatefulSet and

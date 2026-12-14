@@ -115,7 +115,7 @@ make -C apps/jupyter-hub/docker start-dev-build
 
 ## Deploy with Helm (Kubernetes)
 
-The [CogStack JupyterHub chart](../../deployment/charts/jupyter-hub) wraps the upstream JupyterHub chart and uses KubeSpawner to start notebooks as Kubernetes pods. The default configuration requires a Kubernetes cluster with a default StorageClass for the Hub and notebook PVCs. It uses a shared demo password with `DummyAuthenticator`. Configure your authentication provider and HTTPS ingress before exposing the Hub to users.
+The [CogStack JupyterHub chart](../../deployment/charts/jupyter-hub) wraps the upstream JupyterHub chart and uses KubeSpawner to start notebooks as Kubernetes pods. The default configuration requires a Kubernetes cluster with a default StorageClass for the Hub and notebook PVCs. It uses a shared demo password with `DummyAuthenticator`. Configure your authentication provider before exposing the Hub to users. In the shared CogStack deployment, Traefik forwards TLS to NGINX, which provides HTTPS at `https://jupyter.cogstack/`.
 
 Run from the repository root with your Helm values file. For `DummyAuthenticator`,
 set `jupyterhub.hub.config.DummyAuthenticator.password` in that file.
@@ -125,7 +125,7 @@ helm upgrade --install cogstack-jupyterhub ./deployment/charts/jupyter-hub \
   --namespace cogstack --create-namespace --wait --timeout 10m -f jupyterhub-values.yaml
 ```
 
-The chart generates the Hub cookie secret in a Kubernetes Secret. Configure Helm deployments with an override file passed via `-f`, using `jupyterhub.hub.config` for authentication, `jupyterhub.ingress` for ingress and TLS, and `jupyterhub.singleuser.storage` for notebook PVCs. See the [chart values](../../deployment/charts/jupyter-hub/values.yaml) and [chart README](../../deployment/charts/jupyter-hub/README.md).
+The chart generates the Hub cookie secret in a Kubernetes Secret. Configure Helm deployments with an override file passed via `-f`, using `jupyterhub.hub.config` for authentication and `jupyterhub.singleuser.storage` for notebook PVCs. The shared NGINX chart handles public routing and TLS. See the [chart values](../../deployment/charts/jupyter-hub/values.yaml) and [chart README](../../deployment/charts/jupyter-hub/README.md).
 
 The default proxy Service is internal to the cluster. To access it locally, run:
 

@@ -32,8 +32,9 @@ Before installing, edit the K3s server settings in
 Docker, K3s, and Helm, then creates the namespace from `env/general.env`.
 
 - For an existing cluster, point `KUBECONFIG` at it and run
-  `make setup-k3s-namespace`. The cluster needs NetworkPolicy enforcement and a
-  StorageClass for NiFi and OpenSearch. [Kubeconfig setup](scripts/README.md#kubectl-access)
+  `make setup-k3s-namespace`. The cluster needs Traefik with its CRDs,
+  NetworkPolicy enforcement, and a StorageClass for NiFi and OpenSearch.
+  [Kubeconfig setup](scripts/README.md#kubectl-access)
 - If Docker verification reports a group permission error, sign in again, set
   `KUBECONFIG`, and run `make setup-verify`. For multiple servers, use the
   [SSH cluster setup guide](scripts/README.md#set-up-a-cluster-over-ssh).
@@ -45,6 +46,11 @@ directory. It defaults to `deployment/security`, with the bundle under
 `certificates/`. Use `make cert nginx` to issue an NGINX certificate from
 the existing CA, then `make k3s-load-certs nginx` to apply it.
 [Certificate targets](scripts/README.md#certificates)
+
+The generator refuses to overwrite existing files. To reissue a certificate,
+move the existing `certificates/nginx/` directory to a backup location, preserve
+the existing CA, and rerun the generation and loading commands above. Restart
+the `cogstack-nginx` Deployment after loading the Secret to use the new certificate.
 
 ## Environment settings
 
@@ -89,7 +95,8 @@ For other local charts, pass the directory name under `charts/` to `make install
 
 ### Standalone JupyterHub
 
-Run `make install jupyter-hub` with the namespace from `env/general.env`
+`make install` does not install JupyterHub. Run `make install jupyter-hub`
+separately with the namespace from `env/general.env`
 in place. Use `make setup-k3s-namespace` to create the namespace if needed.
 The installer reads `JUPYTERHUB_DUMMY_AUTH_PASSWORD` from `env/authentication.env`.
 The target stages the chart in a writable temporary directory, so it works
@@ -130,6 +137,14 @@ kubectl -n cogstack get pods,pvc,svc
 ```
 
 Check that your selected releases are deployed, their pods are ready, and their
-PVCs are bound. Point your DNS name at the external address of `cogstack-nginx`
-and trust `deployment/security/certificates/root/root-ca.pem` on client machines.
-Use HTTPS at `/nifi/`, `/opensearch/`, or `/dashboards/`.
+PVCs are bound. Point `nifi.cogstack`, `jupyter.cogstack`, and `dashboards.cogstack`
+at Traefik's reachable external address through DNS or hosts entries. Trust
+`deployment/security/certificates/root/root-ca.pem` on client machines, or the
+CA from your `SECURITY_DIR` if overridden. Open:
+
+- NiFi: `https://nifi.cogstack/`
+- JupyterHub: `https://jupyter.cogstack/`
+- Dashboards: `https://dashboards.cogstack/`
+
+NGINX redirects each hostname to its application path. OpenSearch remains
+available at `https://nifi.cogstack/opensearch/`.

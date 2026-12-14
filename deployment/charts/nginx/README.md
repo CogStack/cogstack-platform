@@ -1,7 +1,8 @@
 # CogStack NGINX Helm chart
 
-This chart exposes NGINX over HTTPS on port `443` through a `LoadBalancer`
-Service. It proxies to NiFi over HTTPS and to OpenSearch, Dashboards, and OCR
+This chart exposes NGINX over HTTPS on port `443` through an internal `ClusterIP`
+Service. Traefik forwards TLS connections to NGINX, which terminates HTTPS. It
+proxies to NiFi over HTTPS and to OpenSearch, Dashboards, JupyterHub, and OCR
 Service over HTTP within the release namespace.
 
 | HTTPS path | Backend | Client authentication |
@@ -9,6 +10,7 @@ Service over HTTP within the release namespace.
 | `/nifi/`, `/nifi-api/` | NiFi on `8443` | NiFi login and API bearer tokens |
 | `/opensearch/` | OpenSearch on `9200` | OpenSearch Security |
 | `/dashboards/` | OpenSearch Dashboards on `5601` | Dashboards login |
+| `/hub/`, `/user/`, `/services/` | JupyterHub on `80` | JupyterHub login |
 | `/ocr/api/` | OCR Service on `8090` | None |
 
 Load `nginx-tls` with `make -C deployment k3s-load-certs nginx`, or provide a
@@ -20,14 +22,19 @@ Run `make -C deployment k3s-load-auth nifi` to supply NiFi's login credentials.
 NiFi reads the `nifi-auth` Secret at startup. NGINX forwards API bearer tokens
 to NiFi. [NiFi credentials](../nifi/README.md#prerequisites)
 
-On K3s using ServiceLB, disable the bundled Traefik controller on all servers
-with `--disable=traefik` to free port `443` for NGINX.
+Keep Traefik enabled and install its CRDs before installing this chart. The
+single TLS passthrough route forwards `nifi.cogstack`, `jupyter.cogstack`, and
+`dashboards.cogstack` to NGINX. NGINX redirects `/` to `/nifi/`, `/hub/`, and
+`/dashboards/` respectively. Point all three names at Traefik's reachable external address
+through DNS or hosts entries. Set custom hostnames under `ingress` in the chart
+values and include them in `NGINX_TLS_SANS`.
 
 ```bash
 make -C deployment install nginx
 ```
 
-For local access, set `service.type: ClusterIP` and forward the NGINX Service.
+For local access, forward the NGINX Service. On a cluster without Traefik, set
+`ingress.enabled: false` when installing this chart.
 
 ```bash
 kubectl -n cogstack port-forward svc/cogstack-nginx 8443:443

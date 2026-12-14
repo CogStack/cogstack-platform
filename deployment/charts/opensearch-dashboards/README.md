@@ -2,7 +2,8 @@
 
 Deploy Dashboards in the same namespace as OpenSearch and NGINX. Dashboards
 serves HTTP on its ClusterIP Service and connects to OpenSearch over HTTP.
-Clients use `/dashboards/` over HTTPS through NGINX. The session cookie is Secure.
+Clients open `https://dashboards.cogstack/` through Traefik and NGINX, which
+redirects to `/dashboards/`. The session cookie is Secure.
 
 From the repository root, load the `dashboards-auth` Secret in the namespace set
 in `deployment/env/general.env`. The target uses `OPENSEARCH_KIBANA_PASSWORD` from the

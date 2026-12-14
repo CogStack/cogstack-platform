@@ -74,6 +74,8 @@ Each invocation writes `nifi.key`, `nifi.csr`, `nifi.pem`, `nifi.crt` (DER),
 Use the existing root CA to issue the browser-facing certificate. The shared
 profile covers `localhost` and `127.0.0.1` by default. Set `NGINX_TLS_SANS` to
 replace that list with comma-separated `DNS:` and `IP:` entries.
+The Make targets load `deployment/env/certificates.env`, whose defaults also
+cover `nifi.cogstack`, `jupyter.cogstack`, and `dashboards.cogstack`.
 
 ```bash
 NGINX_TLS_SANS='DNS:*.cogstack.internal,IP:192.0.2.10' ./deployment/scripts/security/create_nginx_certs.sh
@@ -131,8 +133,9 @@ make -C deployment setup-verify
 ```
 
 Setup enables or restarts K3s with Secrets encryption at rest and bundled
-Traefik disabled on servers. Verification checks Docker and K3s without sudo.
-Expect the node to become `Ready`.
+Traefik enabled. On existing servers, remove any saved `--disable=traefik`
+argument or Traefik disable entry in K3s configuration before restarting K3s.
+Verification checks Docker and K3s without sudo. Expect the node to become `Ready`.
 
 ## Set up a cluster over SSH
 

@@ -6,17 +6,17 @@ Folder names use component names, such as `medcat-service` and `jupyter-hub`.
 
 ## Kubernetes HTTPS entry point
 
-Deploy the four standalone charts in the same namespace. NGINX serves HTTPS
-for the stack. It connects to NiFi over HTTPS and to OpenSearch and Dashboards
-over HTTP.
+Deploy the four standalone charts in the same namespace. Traefik forwards TLS
+connections to NGINX, which terminates HTTPS for the stack. NGINX connects to
+NiFi over HTTPS and to OpenSearch and Dashboards over HTTP.
 
 - **NiFi (`nifi/`)** runs Apache NiFi as a StatefulSet with persistent storage
   for flow configuration and repositories. A NetworkPolicy restricts its
   internal HTTPS port `8443` to NGINX pods. Users reach the UI at `/nifi/` and the
   API at `/nifi-api/`. [NiFi chart](nifi/README.md)
-- **NGINX (`nginx/`)** exposes a `LoadBalancer` Service on port `443` and
-  terminates TLS with the `nginx-tls` Secret. NiFi handles its own login using
-  credentials from `nifi-auth`. [NGINX chart](nginx/README.md)
+- **NGINX (`nginx/`)** exposes an internal `ClusterIP` Service on port `443`
+  behind Traefik and terminates TLS with the `nginx-tls` Secret. NiFi handles its
+  own login using credentials from `nifi-auth`. [NGINX chart](nginx/README.md)
 - **OpenSearch (`opensearch/`)** runs a StatefulSet with persistent storage.
   OpenSearch Security controls access to the HTTP REST API on port `9200`, which
   NGINX exposes at `/opensearch/`. The `opensearch-node-tls` Secret secures node
@@ -39,6 +39,8 @@ make -C deployment setup-k3s-namespace
 make -C deployment cert
 make -C deployment install
 ```
+
+Install JupyterHub separately with `make -C deployment install jupyter-hub`.
 
 Run `make -C deployment k3s-load-auth nifi` before upgrading NiFi and NGINX
 together to populate the native login credentials in `nifi-auth`.
