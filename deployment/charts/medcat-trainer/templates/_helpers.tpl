@@ -73,7 +73,7 @@ TODO: Make Solr use the chart fullname instead of release name
 */ -}}
 {{- define "medcat-trainer-helm.solrHost" -}}
 {{- if .Values.solrHost }}
-{{ .Values.solrHost }}
+{{- .Values.solrHost }}
 {{- else }}
 {{- .Release.Name }}-solr
 {{- end }}
@@ -84,17 +84,10 @@ Return Solr port: either user-supplied or default from values
 */ -}}
 {{- define "medcat-trainer-helm.solrPort" -}}
 {{- if .Values.solrPort }}
-{{ .Values.solrPort }}
+{{- .Values.solrPort }}
 {{- else }}
 {{- .Values.solr.service.ports.http }}
 {{- end }}
-{{- end }}
-
-{{- /*
-Return full Solr URL: combines host and port
-*/ -}}
-{{- define "medcat-trainer-helm.solrURL" -}}
-http://{{ include "medcat-trainer-helm.solrHost" . }}:{{ include "medcat-trainer-helm.solrPort" . }}
 {{- end }}
 
 {{/*

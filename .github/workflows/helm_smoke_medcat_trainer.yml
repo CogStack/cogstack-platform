@@ -36,7 +36,7 @@ jobs:
           helm install "$RELEASE" "$CHART" --namespace "$NAMESPACE" \
             --create-namespace --wait --timeout 15m
 
-      - name: Check Trainer API through NGINX
+      - name: Check Trainer and Solr through NGINX
         run: helm test "$RELEASE" --namespace "$NAMESPACE" --logs --timeout 2m
 
       - name: Show workload status and logs on failure

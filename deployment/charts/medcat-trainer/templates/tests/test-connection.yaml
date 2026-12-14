@@ -16,4 +16,7 @@ spec:
           base_url="http://{{ include "medcat-trainer-helm.fullname" . }}:{{ .Values.service.port }}"
           wget -T 10 -O /dev/null "$base_url/nginx/health/live"
           wget -T 10 -O /dev/null "$base_url/api/health/ready/?format=json"
+          {{- if not (or .Values.solrHost .Values.solr.auth.enabled) }}
+          wget -T 10 -O /dev/null "$base_url/api/concepts/admin/info/system?wt=json"
+          {{- end }}
   restartPolicy: Never

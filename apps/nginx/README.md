@@ -63,4 +63,3 @@ Health endpoints listen on loopback port 8080 (`NGINX_HEALTH_PORT`).
 `/healthz/live` checks NGINX alone; `/healthz/ready` checks the application
 backend. Docker's health check uses readiness; Kubernetes exec probes can
 call curl directly. The health port must differ from the application port.
-Existing chart image defaults are unchanged.

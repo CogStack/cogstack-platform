@@ -25,6 +25,10 @@ See these values for common configurations to change:
 | `medcatConfig`             | MedCAT config file as described [here](https://github.com/CogStack/cogstack-nlp/blob/main/medcat-v2/medcat/config/config.py)                  |
 | `env.CSRF_TRUSTED_ORIGINS` | The Host and Port to access the application on                                                                                                |
 
+The NGINX sidecar uses the `medcat-trainer` profile from `cogstacksystems/nginx`.
+If you override `nginx.image`, use an image that includes this profile. Set
+`clusterDomain` if your cluster uses a DNS domain other than `cluster.local`.
+
 ### Use Sqlite instead of Postgres
 
 Sqlite can be used for smaller single instance deployments
@@ -64,6 +68,7 @@ These features are not yet existing but to be added in future:
 | autoscaling.maxReplicas | int | `100` |  |
 | autoscaling.minReplicas | int | `1` |  |
 | autoscaling.targetCPUUtilizationPercentage | int | `80` |  |
+| clusterDomain | string | `"cluster.local"` | Kubernetes cluster DNS domain for the NGINX Solr upstream. |
 | env | object | `{"CSRF_TRUSTED_ORIGINS":"http://localhost:8080","DB_ENGINE":"postgresql","DB_PORT":"5432","DEBUG":"1","EMAIL_HOST":"mail.cogstack.org","EMAIL_PASS":"to-be-changed","EMAIL_PORT":"465","EMAIL_USER":"example@cogstack.org","ENV":"non-prod","LOAD_NUM_DOC_PAGES":"10","MAX_DATASET_SIZE":"10000","MAX_MEDCAT_MODELS":"2","OPENBLAS_NUM_THREADS":"1","RESUBMIT_ALL_ON_STARTUP":"0","UNIQUE_DOC_NAMES_IN_DATASETS":"True","UWSGI_MAX_FD":"65536","VITE_USE_OIDC":"0"}` | Add any environment variables here that should be set in the medcat-trainer container |
 | env.CSRF_TRUSTED_ORIGINS | string | `"http://localhost:8080"` | This sets the CSRF trusted origins for the medcat-trainer container. Change to allow access from other domains |
 | env.UWSGI_MAX_FD | string | `"65536"` | Limit uWSGI file descriptors to avoid excessive HTTP router memory allocation. |
@@ -86,11 +91,11 @@ These features are not yet existing but to be added in future:
 | livenessProbe.httpGet.port | string | `"api"` |  |
 | medcatConfig | string | Default config for MedCAT Trainer | MedCAT config as described here: [MedCAT config](https://github.com/CogStack/cogstack-nlp/blob/main/medcat-v2/medcat/config/config.py) |
 | nameOverride | string | `""` | This is to override the chart name. |
-| nginx | object | `{"image":{"pullPolicy":"IfNotPresent","repository":"nginx","tag":"1.29.1"},"livenessProbe":{"httpGet":{"path":"/nginx/health/live","port":"http"}},"readinessProbe":{"httpGet":{"path":"/nginx/health/live","port":"http"}},"resources":{}}` | Configuration for the UI pod running nginx. |
-| nginx.image | object | `{"pullPolicy":"IfNotPresent","repository":"nginx","tag":"1.29.1"}` | This sets the container image for the nginx server more information can be found here: https://kubernetes.io/docs/concepts/containers/images/ |
+| nginx | object | `{"image":{"pullPolicy":"IfNotPresent","repository":"cogstacksystems/nginx","tag":"sha-5dffbc2"},"livenessProbe":{"httpGet":{"path":"/nginx/health/live","port":"http"}},"readinessProbe":{"httpGet":{"path":"/nginx/health/live","port":"http"}},"resources":{}}` | Configuration for the UI pod running nginx. |
+| nginx.image | object | `{"pullPolicy":"IfNotPresent","repository":"cogstacksystems/nginx","tag":"sha-5dffbc2"}` | This sets the container image for the nginx server more information can be found here: https://kubernetes.io/docs/concepts/containers/images/ |
 | nginx.image.pullPolicy | string | `"IfNotPresent"` | This sets the pull policy for images. |
-| nginx.image.repository | string | `"nginx"` | Image repository for the nginx server |
-| nginx.image.tag | string | `"1.29.1"` | This sets the image tag for the nginx server |
+| nginx.image.repository | string | `"cogstacksystems/nginx"` | Image repository for the nginx server |
+| nginx.image.tag | string | `"sha-5dffbc2"` | This sets the image tag for the nginx server |
 | nginx.resources | object | `{}` | Resources for the nginx container. More information can be found here: https://kubernetes.io/docs/concepts/containers/ |
 | nodeSelector | object | `{}` |  |
 | persistence.media.size | string | `"8Gi"` |  |

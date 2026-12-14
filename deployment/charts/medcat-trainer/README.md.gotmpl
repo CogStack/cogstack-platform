@@ -25,6 +25,10 @@ See these values for common configurations to change:
 | `medcatConfig`             | MedCAT config file as described [here](https://github.com/CogStack/cogstack-nlp/blob/main/medcat-v2/medcat/config/config.py)                  |
 | `env.CSRF_TRUSTED_ORIGINS` | The Host and Port to access the application on                                                                                                |
 
+The NGINX sidecar uses the `medcat-trainer` profile from `cogstacksystems/nginx`.
+If you override `nginx.image`, use an image that includes this profile. Set
+`clusterDomain` if your cluster uses a DNS domain other than `cluster.local`.
+
 ### Use Sqlite instead of Postgres
 
 Sqlite can be used for smaller single instance deployments

@@ -157,6 +157,9 @@ medcatConfig: |
   # use this spacy model
   cat.general.spacy_model = 'en_core_web_md'
 
+# -- Kubernetes cluster DNS domain for the NGINX Solr upstream.
+clusterDomain: cluster.local
+
 solr:
   replicaCount: 1
   # -- Disable default collection creation by setting to empty string. MedCAT trainer does not require the collection to exist.
@@ -307,11 +310,11 @@ nginx:
   # -- This sets the container image for the nginx server more information can be found here: https://kubernetes.io/docs/concepts/containers/images/
   image:
     # -- Image repository for the nginx server
-    repository: nginx
+    repository: cogstacksystems/nginx
     # -- This sets the pull policy for images.
     pullPolicy: IfNotPresent
     # -- This sets the image tag for the nginx server
-    tag: "1.29.1"
+    tag: "sha-5dffbc2"
 
 # This section is for setting up autoscaling more information can be found here: https://kubernetes.io/docs/concepts/workloads/autoscaling/
 autoscaling:
