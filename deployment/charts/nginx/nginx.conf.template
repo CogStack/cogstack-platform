@@ -40,17 +40,18 @@ map $host $home_path {
     default /nifi/;
 }
 
+ssl_certificate /certificates/tls.crt;
+ssl_certificate_key /certificates/tls.key;
+ssl_protocols TLSv1.2 TLSv1.3;
+
+proxy_set_header Host $http_host;
+proxy_set_header X-Forwarded-Proto $scheme;
+proxy_set_header X-Forwarded-For $remote_addr;
+
 server {
     listen {{ .Values.nginx.internalPort }} ssl;
     server_name ${NGINX_NIFI_SERVER_NAME};
-    ssl_certificate /certificates/tls.crt;
-    ssl_certificate_key /certificates/tls.key;
-    ssl_protocols TLSv1.2 TLSv1.3;
     absolute_redirect off;
-
-    proxy_set_header Host $http_host;
-    proxy_set_header X-Forwarded-Proto $scheme;
-    proxy_set_header X-Forwarded-For $remote_addr;
 
     location = / { return 302 $home_path; }
     location = /nifi { return 308 /nifi/; }
@@ -97,3 +98,23 @@ server {
         proxy_pass https://nifi;
     }
 }
+
+{{- with .Values.ingress.trainerHost }}
+upstream trainer {
+    zone trainer 64k;
+    server medcat-trainer-medcat-trainer-helm.{{ $domain }}:8001 resolve;
+}
+
+server {
+    listen {{ $.Values.nginx.internalPort }} ssl;
+    server_name {{ . | quote }};
+    client_max_body_size 4000m;
+    proxy_send_timeout 3000s;
+    proxy_read_timeout 3000s;
+    send_timeout 3000s;
+
+    location / {
+        proxy_pass http://trainer;
+    }
+}
+{{- end }}

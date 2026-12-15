@@ -18,9 +18,16 @@ case "$chart_name" in
         ;;
     medcat-trainer)
         . ./env/authentication.env
-        helm dependency build "$chart"
         secret=medcat-trainer-auth
         keys=(MCTRAINER_BOOTSTRAP_ADMIN_{USERNAME,EMAIL,PASSWORD})
+        if [ -z "${MCTRAINER_BOOTSTRAP_ADMIN_PASSWORD:-}" ]; then
+            bootstrap_secret=$(kubectl -n "$namespace" get secret "$secret" --ignore-not-found -o name)
+            : "${bootstrap_secret:?Set MCTRAINER_BOOTSTRAP_ADMIN_PASSWORD in deployment/env/authentication.env}"
+        elif [ "$MCTRAINER_BOOTSTRAP_ADMIN_PASSWORD" = admin ]; then
+            printf '%s\n' 'Choose a Trainer bootstrap password other than the factory default.' >&2
+            exit 1
+        fi
+        helm dependency build "$chart"
         if [ -n "${MCTRAINER_BOOTSTRAP_ADMIN_PASSWORD:-}" ]; then
             export "${keys[@]}"
             jq -n --arg name "$secret" '{
@@ -31,16 +38,11 @@ case "$chart_name" in
                     MCTRAINER_BOOTSTRAP_ADMIN_PASSWORD
                 } | map_values(@base64))
             }' | kubectl -n "$namespace" apply --server-side --field-manager=cogstack-auth -f -
-            bootstrap_secret=$secret
-        else
-            bootstrap_secret=$(kubectl -n "$namespace" get secret "$secret" --ignore-not-found -o name)
         fi
-        if [ -n "$bootstrap_secret" ]; then
-            for key in "${keys[@]}"; do
-                args+=(--set-string "envValueFrom.$key.secretKeyRef.name=$secret")
-                args+=(--set-string "envValueFrom.$key.secretKeyRef.key=$key")
-            done
-        fi
+        for key in "${keys[@]}"; do
+            args+=(--set-string "envValueFrom.$key.secretKeyRef.name=$secret")
+            args+=(--set-string "envValueFrom.$key.secretKeyRef.key=$key")
+        done
         ;;
     jupyter-hub)
         build_dir=$(mktemp -d "${TMPDIR:-/tmp}/cogstack-jupyter-hub.XXXXXX")

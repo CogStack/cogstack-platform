@@ -17,10 +17,11 @@ image:
 # -- Add any environment variables here that should be set in the medcat-trainer container
 env:
   # -- This sets the CSRF trusted origins for the medcat-trainer container. Change to allow access from other domains
-  CSRF_TRUSTED_ORIGINS: "http://localhost:8080"
+  CSRF_TRUSTED_ORIGINS: "http://localhost:8080,https://trainer.cogstack"
   DEBUG: "1"
   EMAIL_HOST: "mail.cogstack.org"
-  EMAIL_PASS: "to-be-changed"
+  EMAIL_PASS: |2-
+    to be changed
   EMAIL_PORT: "465"
   EMAIL_USER: "example@cogstack.org"
   ENV: "non-prod"

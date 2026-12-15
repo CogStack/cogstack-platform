@@ -2,8 +2,8 @@
 
 This chart exposes NGINX over HTTPS on port `443` through an internal `ClusterIP`
 Service. Traefik forwards TLS connections to NGINX, which terminates HTTPS. It
-proxies to NiFi over HTTPS and to OpenSearch, Dashboards, JupyterHub, and OCR
-Service over HTTP within the release namespace.
+proxies to NiFi over HTTPS and to OpenSearch, Dashboards, JupyterHub, OCR
+Service, and Trainer over HTTP within the release namespace.
 
 | HTTPS path | Backend | Client authentication |
 | --- | --- | --- |
@@ -12,6 +12,7 @@ Service over HTTP within the release namespace.
 | `/dashboards/` | OpenSearch Dashboards on `5601` | Dashboards login |
 | `/hub/`, `/user/`, `/services/` | JupyterHub on `80` | JupyterHub login |
 | `/ocr/api/` | OCR Service on `8090` | None |
+| `https://trainer.cogstack/` | MedCAT Trainer on `8001` | Trainer login |
 
 Load `nginx-tls` with `make -C deployment k3s-load-certs nginx`, or provide a
 TLS Secret and set `tls.existingSecret`. The certificate must cover the hostname
@@ -23,9 +24,9 @@ NiFi reads the `nifi-auth` Secret at startup. NGINX forwards API bearer tokens
 to NiFi. [NiFi credentials](../nifi/README.md#prerequisites)
 
 Keep Traefik enabled and install its CRDs before installing this chart. The
-single TLS passthrough route forwards `nifi.cogstack`, `jupyter.cogstack`, and
-`dashboards.cogstack` to NGINX. NGINX redirects `/` to `/nifi/`, `/hub/`, and
-`/dashboards/` respectively. Point all three names at Traefik's reachable external address
+single TLS passthrough route forwards `nifi.cogstack`, `jupyter.cogstack`,
+`dashboards.cogstack`, and `trainer.cogstack` to NGINX. NGINX redirects `/` to
+`/nifi/`, `/hub/`, and `/dashboards/` for the first three hosts. Point these names at Traefik's reachable external address
 through DNS or hosts entries. Set custom hostnames under `ingress` in the chart
 values and include them in `NGINX_TLS_SANS`.
 The route also accepts `localhost` when local port `443` reaches Traefik;
@@ -39,6 +40,12 @@ Traefik's advertised IPs, falling back to node IPs. Set `COGSTACK_PUBLIC_IP` in
 ```bash
 make -C deployment install nginx
 ```
+
+`https://trainer.cogstack/` reaches Trainer after it is installed in the gateway
+namespace. Use an `nginx-tls` certificate covering that name and configure
+[Trainer's admin credentials](../medcat-trainer/README.md#installation). For an
+existing Trainer install, rotate any default admin password before upgrading the
+gateway. Set `ingress.trainerHost` to `""` to disable the route.
 
 For local access, forward the NGINX Service. On a cluster without Traefik, set
 `ingress.enabled: false` when installing this chart.

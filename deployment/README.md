@@ -138,14 +138,15 @@ kubectl -n cogstack get pods,pvc,svc
 ```
 
 Check that your selected releases are deployed, their pods are ready, and their
-PVCs are bound. Point `nifi.cogstack`, `jupyter.cogstack`, and `dashboards.cogstack`
-at Traefik's reachable external address through DNS or hosts entries. Trust
+PVCs are bound. Point `nifi.cogstack`, `jupyter.cogstack`, `dashboards.cogstack`,
+and `trainer.cogstack` at Traefik's reachable external address through DNS or hosts entries. Trust
 `deployment/security/certificates/root/root-ca.pem` on client machines, or the
 CA from your `SECURITY_DIR` if overridden. Open:
 
 - NiFi: `https://nifi.cogstack/`
 - JupyterHub: `https://jupyter.cogstack/`
 - Dashboards: `https://dashboards.cogstack/`
+- MedCAT Trainer (when installed) at `https://trainer.cogstack/`
 
-NGINX redirects each hostname to its application path. OpenSearch remains
+NGINX redirects NiFi, JupyterHub, and Dashboards to their application paths. OpenSearch is
 available at `https://nifi.cogstack/opensearch/`.
