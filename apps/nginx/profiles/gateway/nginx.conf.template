@@ -1,31 +1,29 @@
-{{- $domain := printf "%s.svc.%s" .Release.Namespace .Values.clusterDomain -}}
-{{- $ocr := .Values.ocr | default dict -}}
 resolver ${NGINX_LOCAL_RESOLVERS} valid=10s;
 resolver_timeout 3s;
 
 upstream nifi {
     zone nifi 64k;
-    server {{ .Values.nifi.host | default (printf "cogstack-nifi.%s" $domain) }}:{{ .Values.nifi.port }} resolve;
+    server ${NIFI_UPSTREAM_HOST}:${NIFI_UPSTREAM_PORT} resolve;
 }
 upstream opensearch {
     zone opensearch 64k;
-    server {{ .Values.opensearch.host | default (printf "opensearch-cluster-master.%s" $domain) }}:{{ .Values.opensearch.port }} resolve;
+    server ${NGINX_OPENSEARCH_UPSTREAM} resolve;
 }
 upstream dashboards {
     zone dashboards 64k;
-    server {{ .Values.dashboards.host | default (printf "opensearch-dashboards.%s" $domain) }}:{{ .Values.dashboards.port }} resolve;
+    server ${NGINX_DASHBOARDS_UPSTREAM} resolve;
 }
 upstream ocr {
     zone ocr 64k;
-    server {{ $ocr.host | default (printf "ocr-service.%s" $domain) }}:{{ $ocr.port | default 8090 }} resolve;
+    server ${NGINX_OCR_UPSTREAM} resolve;
 }
 upstream jupyterhub {
     zone jupyterhub 64k;
-    server proxy-public.{{ $domain }}:80 resolve;
+    server ${NGINX_JUPYTER_UPSTREAM} resolve;
 }
 upstream trainer {
     zone trainer 64k;
-    server medcat-trainer-medcat-trainer-helm.{{ $domain }}:8001 resolve;
+    server ${NGINX_TRAINER_UPSTREAM} resolve;
 }
 
 map $http_upgrade $jupyterhub_connection {
@@ -39,8 +37,8 @@ map $request_port $nifi_public_port {
 }
 
 map $host $home_path {
-    {{ .Values.ingress.jupyterHost | quote }} /hub/;
-    {{ .Values.ingress.dashboardsHost | quote }} /dashboards/;
+    "${NGINX_JUPYTER_HOST}" /hub/;
+    "${NGINX_DASHBOARDS_HOST}" /dashboards/;
     default /nifi/;
 }
 
@@ -51,9 +49,18 @@ ssl_protocols TLSv1.2 TLSv1.3;
 proxy_set_header Host $http_host;
 proxy_set_header X-Forwarded-Proto $scheme;
 proxy_set_header X-Forwarded-For $remote_addr;
+proxy_ssl_server_name on;
+proxy_ssl_verify ${NGINX_UPSTREAM_VERIFY};
+proxy_ssl_trusted_certificate "${NGINX_UPSTREAM_CA}";
 
 server {
-    listen {{ .Values.nginx.internalPort }} ssl;
+    listen 127.0.0.1:${NGINX_HEALTH_PORT};
+    access_log off;
+    location = /healthz/ready { return 200 "ok\n"; }
+}
+
+server {
+    listen ${NGINX_GATEWAY_PORT} ssl default_server;
     server_name ${NGINX_NIFI_SERVER_NAME};
     absolute_redirect off;
 
@@ -62,11 +69,13 @@ server {
 
     location /opensearch/ {
         client_max_body_size 100m;
-        proxy_pass http://opensearch/;
+        proxy_ssl_name ${NGINX_OPENSEARCH_UPSTREAM};
+        proxy_pass ${NGINX_OPENSEARCH_SCHEME}://opensearch/;
     }
 
     location /dashboards/ {
-        proxy_pass http://dashboards;
+        proxy_ssl_name ${NGINX_DASHBOARDS_UPSTREAM};
+        proxy_pass ${NGINX_DASHBOARDS_SCHEME}://dashboards;
     }
 
     location /ocr/api/ {
@@ -113,7 +122,7 @@ server {
     }
 
     location / {
-        proxy_set_header Host "{{ .Values.nifi.tlsName | default "localhost" }}:{{ .Values.nifi.port }}";
+        proxy_set_header Host "${NIFI_UPSTREAM_TLS_NAME}:${NIFI_UPSTREAM_PORT}";
         proxy_set_header X-ProxyHost $host;
         proxy_set_header X-ProxyPort $nifi_public_port;
         proxy_set_header X-ProxyScheme $scheme;
@@ -122,16 +131,14 @@ server {
         proxy_set_header X-Forwarded-Prefix "";
         proxy_set_header X-Forwarded-For $remote_addr;
         proxy_redirect http://$http_host/ /;
-        proxy_ssl_server_name on;
-        proxy_ssl_name "{{ .Values.nifi.tlsName | default "localhost" }}";
+        proxy_ssl_name "${NIFI_UPSTREAM_TLS_NAME}";
         proxy_pass https://nifi;
     }
 }
 
-{{- with .Values.ingress.trainerHost }}
 server {
-    listen {{ $.Values.nginx.internalPort }} ssl;
-    server_name {{ . | quote }};
+    listen ${NGINX_GATEWAY_PORT} ssl;
+    server_name "${NGINX_TRAINER_HOST}";
     client_max_body_size 4000m;
     proxy_send_timeout 3000s;
     proxy_read_timeout 3000s;
@@ -141,4 +148,3 @@ server {
         proxy_pass http://trainer;
     }
 }
-{{- end }}

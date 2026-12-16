@@ -25,7 +25,7 @@ class TestServices(unittest.TestCase):
         cls.elastic_config: ElasticConfig = ElasticConfig(user="admin",
                                                           hosts=["https://localhost:9200"],
                                                           password=SecretStr("admin"),
-                                                          kibana_host="https://localhost:5601",
+                                                          kibana_host="https://localhost:5601/dashboards",
                                                           kibana_version="opensearch-dashboards")
 
     def test_nifi_health(self) -> None:

@@ -6,6 +6,7 @@ on:
     paths: &paths
       - 'apps/opensearch/**'
       - 'apps/opensearch-dashboards/**'
+      - 'apps/nginx/**'
       - 'deployment/Makefile'
       - 'deployment/make/**'
       - 'deployment/scripts/security/**'
@@ -24,6 +25,7 @@ jobs:
     timeout-minutes: 15
     env:
       SMOKE_PROJECT_SUFFIX: smoke-${{ github.run_id }}-${{ github.run_attempt }}
+      NGINX_GATEWAY_PUBLIC_PORT: "8443"
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -43,10 +45,11 @@ jobs:
           printf 'SECURITY_DIR=%s\nKIBANA_PASSWORD=%s\n' "$SECURITY_DIR" "$KIBANA_PASSWORD" >> "$GITHUB_ENV"
           password=$(openssl rand -hex 16)
           export ROOT_CERTIFICATE_KEYSTORE_PASSWORD="$password" OS_CERTIFICATE_PASSWORD="$password"
-          make -C deployment certs-root certs-opensearch
+          make -C deployment certs-root certs-opensearch certs-nginx
           OPENSEARCH_DASHBOARDS_DNS_NAMES=localhost ./deployment/scripts/security/create_opensearch_client_admin_certs.sh --dashboards-only
           certs="$SECURITY_DIR/certificates/opensearch"
           sudo chown 1000:1000 "$certs"/{opensearch-shared.key,es_kibana_client.key}
+          sudo chown 1000:1000 "$SECURITY_DIR/certificates/nginx/tls.key"
           request=(curl -sS --noproxy '*' --cacert "$SECURITY_DIR/certificates/root/root-ca.pem" --max-time 10)
 
           search=(docker compose -p "opensearch-$SMOKE_PROJECT_SUFFIX" -f apps/opensearch/docker/docker-compose.yml)
@@ -63,9 +66,12 @@ jobs:
           [[ "$status" == 403 ]]
 
           docker compose -p "opensearch-dashboards-$SMOKE_PROJECT_SUFFIX" -f apps/opensearch-dashboards/docker/docker-compose.yml up -d
+          docker compose -p "nginx-$SMOKE_PROJECT_SUFFIX" -f apps/nginx/docker/docker-compose.yml up -d --wait
           "${request[@]}" -f --retry 30 --retry-all-errors --retry-delay 3 -H 'osd-xsrf: smoke' \
             --json "{\"username\":\"cogstack_user\",\"password\":\"$OS_ANALYST_PASSWORD\"}" \
-            https://localhost:5601/auth/login | jq -e '.username == "cogstack_user"'
+            https://localhost:8443/dashboards/auth/login | jq -e '.username == "cogstack_user"'
+          "${request[@]}" -f -u "cogstack_user:$OS_ANALYST_PASSWORD" \
+            https://localhost:8443/opensearch/nifi_smoke/_doc/smoke | jq -e '._source.ok == true'
 
       - name: Cleanup
         if: always()
@@ -73,7 +79,7 @@ jobs:
           SMOKE_JOB_STATUS: ${{ job.status }}
         run: |
           [[ -n "${SECURITY_DIR:-}" ]] || exit 0
-          for app in opensearch-dashboards opensearch; do
+          for app in nginx opensearch-dashboards opensearch; do
             compose=(docker compose -p "$app-$SMOKE_PROJECT_SUFFIX" -f "apps/$app/docker/docker-compose.yml")
             if [[ "$SMOKE_JOB_STATUS" == failure ]]; then
               "${compose[@]}" logs --tail 50 || true

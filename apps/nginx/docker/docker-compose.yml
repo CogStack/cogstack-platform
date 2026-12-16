@@ -1,0 +1,7 @@
+name: cogstack-gateway
+
+include:
+  - path: docker-compose.base.yml
+    env_file:
+      - ../env/general.env
+      - ../env/nginx.env

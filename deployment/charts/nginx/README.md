@@ -5,9 +5,9 @@ Service. Traefik forwards TLS connections to NGINX, which terminates HTTPS. It
 proxies to NiFi over HTTPS and to OpenSearch, Dashboards, JupyterHub, OCR
 Service, and Trainer over HTTP within the release namespace.
 
-The gateway mounts its shared `nginx.conf.template` from the
-`cogstack-nginx-config` ConfigMap into `/etc/nginx/templates/gateway`.
-The container renders the template at startup.
+The chart selects the gateway profile from the `cogstacksystems/nginx` image
+and supplies Kubernetes service addresses. Docker Compose uses the same profile.
+[Gateway template](../../../apps/nginx/profiles/gateway/nginx.conf.template)
 
 | HTTPS path | Backend | Client authentication |
 | --- | --- | --- |
@@ -43,6 +43,15 @@ Traefik's advertised IPs, falling back to node IPs. Set `COGSTACK_PUBLIC_IP` in
 
 ```bash
 make -C deployment install nginx
+```
+
+For local changes on Colima with the Docker runtime, build and select the local
+image. Use a fresh tag for subsequent profile changes so Helm rolls the gateway.
+
+```bash
+docker build -t cogstacksystems/nginx:local apps/nginx
+helm upgrade --install cogstack-nginx deployment/charts/nginx -n cogstack \
+  --set image.tag=local --set image.pullPolicy=Never --wait
 ```
 
 `https://localhost/trainer` reaches Trainer after it is installed in the gateway

@@ -1,3 +1,4 @@
+{{- $domain := printf "%s.svc.%s" .Release.Namespace .Values.clusterDomain -}}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -13,8 +14,6 @@ spec:
     metadata:
       labels:
         app: cogstack-nginx
-      annotations:
-        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
 
     spec:
       containers:
@@ -29,15 +28,46 @@ spec:
           env:
             - name: NGINX_ENVSUBST_TEMPLATE_DIR
               value: /etc/nginx/templates/gateway
+            - name: NGINX_GATEWAY_PORT
+              value: {{ .Values.nginx.internalPort | quote }}
+            - name: NGINX_HEALTH_PORT
+              value: {{ ternary "8081" "8080" (eq (int .Values.nginx.internalPort) 8080) | quote }}
+            - name: NGINX_UPSTREAM_VERIFY
+              value: "off"
+            - name: NGINX_UPSTREAM_CA
+              value: /etc/ssl/certs/ca-certificates.crt
+            - name: NIFI_UPSTREAM_HOST
+              value: {{ .Values.nifi.host | default (printf "cogstack-nifi.%s" $domain) | quote }}
+            - name: NIFI_UPSTREAM_PORT
+              value: {{ .Values.nifi.port | quote }}
+            - name: NIFI_UPSTREAM_TLS_NAME
+              value: {{ .Values.nifi.tlsName | default "localhost" | quote }}
+            - name: NGINX_OPENSEARCH_UPSTREAM
+              value: {{ printf "%s:%v" (.Values.opensearch.host | default (printf "opensearch-cluster-master.%s" $domain)) .Values.opensearch.port | quote }}
+            - name: NGINX_OPENSEARCH_SCHEME
+              value: "http"
+            - name: NGINX_DASHBOARDS_UPSTREAM
+              value: {{ printf "%s:%v" (.Values.dashboards.host | default (printf "opensearch-dashboards.%s" $domain)) .Values.dashboards.port | quote }}
+            - name: NGINX_DASHBOARDS_SCHEME
+              value: "http"
+            - name: NGINX_OCR_UPSTREAM
+              value: {{ printf "%s:%v" (.Values.ocr.host | default (printf "ocr-service.%s" $domain)) .Values.ocr.port | quote }}
+            - name: NGINX_JUPYTER_UPSTREAM
+              value: {{ printf "proxy-public.%s:80" $domain | quote }}
+            - name: NGINX_TRAINER_UPSTREAM
+              value: {{ printf "medcat-trainer-medcat-trainer-helm.%s:8001" $domain | quote }}
+            - name: NGINX_JUPYTER_HOST
+              value: {{ .Values.ingress.jupyterHost | default "jupyter.invalid" | quote }}
+            - name: NGINX_DASHBOARDS_HOST
+              value: {{ .Values.ingress.dashboardsHost | default "dashboards.invalid" | quote }}
+            - name: NGINX_TRAINER_HOST
+              value: {{ .Values.ingress.trainerHost | default "trainer.invalid" | quote }}
           envFrom:
             - configMapRef:
                 name: nginx-env
                 optional: true
 
           volumeMounts:
-            - name: config
-              mountPath: /etc/nginx/templates/gateway
-              readOnly: true
             - name: tls
               mountPath: /certificates
               readOnly: true
@@ -50,9 +80,6 @@ spec:
             {{- toYaml .Values.resources | nindent 12 }}
 
       volumes:
-        - name: config
-          configMap:
-            name: cogstack-nginx-config
         - name: tls
           secret:
             secretName: {{ .Values.tls.existingSecret }}
