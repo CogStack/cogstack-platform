@@ -61,6 +61,8 @@ jobs:
           status=$("${request[@]}" --no-location -o "$cert_dir/trainer.html" -w '%{http_code}' "$trainer_url")
           test "$status" = 200
           grep -q '<title>MedCATTrainer</title>' "$cert_dir/trainer.html"
+          proxy_mode=$("${request[@]}" 'https://localhost:8443/api/behind-rp/?format=json')
+          test "$proxy_mode" = true
           asset=$(grep -oE '/static/[^"]+[.]js' "$cert_dir/trainer.html" | head -n 1)
           test -n "$asset"
           "${request[@]}" "https://localhost:8443$asset" -o /dev/null
