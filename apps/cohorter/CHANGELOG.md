@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.1](https://github.com/CogStack/cogstack-platform/compare/cohorter-v0.1.0...cohorter-v0.1.1) (2026-12-16)
+
+
+### Dependencies
+
+* **deps:** bump source-map-js from 1.2.1 to 1.3.0 in /apps/cohorter/WebAPP/client-react ([#324](https://github.com/CogStack/cogstack-platform/issues/324)) ([5fd4cdb](https://github.com/CogStack/cogstack-platform/commit/5fd4cdbf68d8fc3cfb66072b4073a5906606ffce))
+* **deps:** bump source-map-js in /apps/cohorter/WebAPP/client-react ([5fd4cdb](https://github.com/CogStack/cogstack-platform/commit/5fd4cdbf68d8fc3cfb66072b4073a5906606ffce))
+
 ## [0.1.0](https://github.com/CogStack/cogstack-platform/compare/cohorter-v0.0.3...cohorter-v0.1.0) (2026-12-08)
 
 
