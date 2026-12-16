@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.6.2](https://github.com/CogStack/cogstack-platform/compare/cogstack-jupyter-hub-v2.6.1...cogstack-jupyter-hub-v2.6.2) (2026-12-15)
+
+
+### Dependencies
+
+* **jupyter:** bump semver from 3.0.4 to 3.1.3 in /apps/jupyter-hub ([#321](https://github.com/CogStack/cogstack-platform/issues/321)) ([7171525](https://github.com/CogStack/cogstack-platform/commit/7171525ef2188e10ec7b6ce68fbb6ef98ecf6470))
+
 ## [2.6.1](https://github.com/CogStack/cogstack-platform/compare/cogstack-jupyter-hub-v2.6.0...cogstack-jupyter-hub-v2.6.1) (2026-12-09)
 
 
