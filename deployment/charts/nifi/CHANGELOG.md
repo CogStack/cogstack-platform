@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/CogStack/cogstack-platform/compare/helm-charts/nifi-v0.4.0...helm-charts/nifi-v0.5.0) (2026-12-16)
+
+
+### Features
+
+* mcat trainer chart review ([#326](https://github.com/CogStack/cogstack-platform/issues/326)) ([4776e44](https://github.com/CogStack/cogstack-platform/commit/4776e443e1a36ee9085110af88e29f492249dfcc))
+
 ## [0.4.0](https://github.com/CogStack/cogstack-platform/compare/helm-charts/nifi-v0.3.0...helm-charts/nifi-v0.4.0) (2026-12-09)
 
 
