@@ -16,15 +16,14 @@ $(helm_values_targets):
 
 install: $(addprefix helm-install-,$(install_argument)) ## Install or upgrade (make install nifi-stack, defaults to all)
 
-# Full installs apply both runtime ConfigMaps during preparation.
+# Full installs apply the OpenSearch runtime ConfigMap during preparation.
 helm_install_prepared := 0
 
 helm-install-all: prepare
-	$(MAKE) helm-install-nifi-stack helm_install_prepared=1
+	$(MAKE) helm-install-nifi-stack
 	$(MAKE) helm-install-opensearch-stack helm_install_prepared=1 BOOTSTRAP_OPENSEARCH_SECURITY=0
 
 ifneq ($(helm_install_prepared),1)
-helm-install-nginx: k3s-load-env-nginx
 helm-install-opensearch: k3s-load-env-opensearch
 endif
 

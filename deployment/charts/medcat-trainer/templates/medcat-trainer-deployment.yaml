@@ -22,7 +22,6 @@ spec:
         checksum/medcat-trainer-configmap: {{ include (print $.Template.BasePath "/medcat-trainer-configmap.yaml") . | sha256sum }}
         checksum/medcat-trainer-env-configmap: {{ include (print $.Template.BasePath "/medcat-trainer-env-configmap.yaml") . | sha256sum }}
         checksum/medcat-trainer-secret: {{ include (print $.Template.BasePath "/medcat-trainer-secret.yaml") . | sha256sum }}
-        checksum/nginx-configmap: {{ include (print $.Template.BasePath "/nginx-configmap.yaml") . | sha256sum }}
       labels:
         {{- include "medcat-trainer-helm.labels" . | nindent 8 }}
         {{- with .Values.podLabels }}
@@ -123,6 +122,22 @@ spec:
           {{- end }}
           image: "{{ .Values.nginx.image.repository }}:{{ .Values.nginx.image.tag }}"
           imagePullPolicy: {{ .Values.nginx.image.pullPolicy }}
+          env:
+            - name: NGINX_ENVSUBST_TEMPLATE_DIR
+              value: /etc/nginx/templates/medcat-trainer
+            - name: MEDCAT_LISTEN_PORT
+              value: {{ .Values.service.port | quote }}
+            {{- $solrHost := include "medcat-trainer-helm.solrHost" . }}
+            {{- if not (or (contains "." $solrHost) (contains ":" $solrHost)) }}
+            {{- $solrHost = printf "%s.%s.svc.%s" $solrHost .Release.Namespace (.Values.clusterDomain | default "cluster.local") }}
+            {{- end }}
+            - name: MEDCAT_SOLR_HOST
+              value: {{ $solrHost | quote }}
+            - name: MEDCAT_SOLR_PORT
+              value: {{ include "medcat-trainer-helm.solrPort" . | quote }}
+            # Keep the loopback health listener off the service port.
+            - name: NGINX_HEALTH_PORT
+              value: {{ ternary "8081" "8080" (eq (int .Values.service.port) 8080) | quote }}
           ports:
             - name: http
               containerPort: {{ .Values.service.port }}
@@ -140,12 +155,6 @@ spec:
             {{- toYaml . | nindent 12 }}
           {{- end }}
           volumeMounts:
-            - name: nginx-config
-              mountPath: /etc/nginx/nginx.conf
-              subPath: nginx.conf 
-            - name: nginx-config
-              mountPath: /etc/nginx/sites-enabled/medcattrainer
-              subPath: sitesenabled.medcattrainer 
             - mountPath: /home/api/media
               name: api-media
             - mountPath: /home/api/static
@@ -180,9 +189,6 @@ spec:
           persistentVolumeClaim:
             claimName: {{ include "medcat-trainer-helm.fullname" . }}-api-db-backup
         {{- end }}
-        - name: nginx-config
-          configMap:
-            name: {{ include "medcat-trainer-helm.fullname" . }}-nginx-config
         {{- with .Values.volumes }}
         {{- toYaml . | nindent 8 }}
         {{- end }}

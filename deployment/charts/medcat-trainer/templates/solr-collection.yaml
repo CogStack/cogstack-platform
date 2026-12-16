@@ -1,0 +1,41 @@
+{{- with .Values.solr.collection }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "medcat-trainer-helm.solrName" $ | trunc 52 | trimSuffix "-" }}-collection
+  annotations:
+    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  activeDeadlineSeconds: 180
+  backoffLimit: 3
+  template:
+    spec:
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      containers:
+        - name: create-collection
+          image: {{ printf "%s:%s" $.Values.solr.image.repository $.Values.solr.image.tag | quote }}
+          imagePullPolicy: {{ $.Values.solr.image.pullPolicy }}
+          env:
+            - name: SOLR_COLLECTION
+              value: {{ . | quote }}
+            - name: SOLR_COLLECTION_SHARDS
+              value: {{ $.Values.solr.collectionShards | quote }}
+            - name: SOLR_COLLECTION_REPLICAS
+              value: {{ $.Values.solr.collectionReplicas | quote }}
+            - name: SOLR_URL
+              value: http://{{ include "medcat-trainer-helm.solrName" $ }}:{{ $.Values.solr.service.ports.http }}/solr/admin/collections
+          command: [bash, -ec]
+          args:
+            - |
+              if curl --fail --silent --max-time 10 --get "$SOLR_URL" \
+                --data-urlencode action=CLUSTERSTATUS --data-urlencode "collection=$SOLR_COLLECTION" >/dev/null; then
+                exit 0
+              fi
+              curl --fail-with-body --silent --show-error --max-time 120 --get "$SOLR_URL" \
+                --data-urlencode action=CREATE --data-urlencode "name=$SOLR_COLLECTION" \
+                --data-urlencode "numShards=$SOLR_COLLECTION_SHARDS" \
+                --data-urlencode "replicationFactor=$SOLR_COLLECTION_REPLICAS" \
+                --data-urlencode collection.configName=_default
+{{- end }}

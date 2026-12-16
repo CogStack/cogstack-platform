@@ -61,7 +61,7 @@ the `cogstack-nginx` Deployment after loading the Secret to use the new certific
 | `env/certificates.env` | `SECURITY_DIR`, `NGINX_TLS_SANS`, and certificate store passwords. |
 | `env/authentication.env` | NiFi login, OpenSearch account passwords, and `JUPYTERHUB_DUMMY_AUTH_PASSWORD` for the JupyterHub demo login. |
 | `env/nifi.env` | `NIFI_UID`, `NIFI_GID`, `NIFI_DOCKER_*` resources, `NIFI_INTERNAL_PORT_NGINX`, `NIFI_K3S_WHITELIST`, `NIFI_K3S_STORAGE_CLASS`, and `NIFI_K3S_*_VOLUME_SIZE`. [NiFi storage settings](charts/nifi/README.md#persistent-configuration-and-data) |
-| `env/nginx.env` (optional) | `NGINX_DOCKER_*` resource overrides and `NGINX_NIFI_SERVER_NAME`. |
+| `env/nginx.env` (optional) | `NGINX_DOCKER_*` resource overrides. |
 | `env/opensearch.env` | `OPENSEARCH_K3S_REPLICA_COUNT`, `OPENSEARCH_K3S_BLACKLIST`, `OPENSEARCH_K3S_VOLUME_SIZE`, `OPENSEARCH_K3S_STORAGE_CLASS`, `OPENSEARCH_DOCKER_*` resources, and `OPENSEARCH_LOG_LEVEL`. |
 | `env/opensearch-dashboards.env` | `OPENSEARCH_DASHBOARDS_DOCKER_*` resources. |
 
@@ -110,7 +110,7 @@ from a read-only checkout.
 | --- | --- |
 | `make helm-values nginx` | `all` (default), `nifi`, `nginx`, `opensearch`, `opensearch-dashboards`, `jupyter-hub`, `pgsql` |
 | `make k3s-load-certs nginx` | `all` (default), `nginx`, `opensearch` |
-| `make k3s-load-env nginx` | `all` (default), `nginx`, `opensearch` |
+| `make k3s-load-env opensearch` | `all` (default), `opensearch` |
 | `make k3s-load-auth nifi` | `all` (default), `nifi`, `opensearch`, `opensearch-dashboards` |
 
 ### Uninstall and clean up
@@ -138,14 +138,15 @@ kubectl -n cogstack get pods,pvc,svc
 ```
 
 Check that your selected releases are deployed, their pods are ready, and their
-PVCs are bound. Point `nifi.cogstack`, `jupyter.cogstack`, and `dashboards.cogstack`
-at Traefik's reachable external address through DNS or hosts entries. Trust
+PVCs are bound. Point `nifi.cogstack`, `jupyter.cogstack`, `dashboards.cogstack`,
+and `trainer.cogstack` at Traefik's reachable external address through DNS or hosts entries. Trust
 `deployment/security/certificates/root/root-ca.pem` on client machines, or the
 CA from your `SECURITY_DIR` if overridden. Open:
 
 - NiFi: `https://nifi.cogstack/`
 - JupyterHub: `https://jupyter.cogstack/`
 - Dashboards: `https://dashboards.cogstack/`
+- MedCAT Trainer (when installed) at `https://trainer.cogstack/`
 
-NGINX redirects each hostname to its application path. OpenSearch remains
+NGINX redirects NiFi, JupyterHub, and Dashboards to their application paths. OpenSearch is
 available at `https://nifi.cogstack/opensearch/`.

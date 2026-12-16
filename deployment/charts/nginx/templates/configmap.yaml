@@ -1,7 +1,0 @@
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: cogstack-nginx-config
-data:
-  nginx.conf.template: |
-    {{- tpl (.Files.Get "nginx.conf.template") . | nindent 4 }}

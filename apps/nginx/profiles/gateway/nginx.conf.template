@@ -1,0 +1,150 @@
+resolver ${NGINX_LOCAL_RESOLVERS} valid=10s;
+resolver_timeout 3s;
+
+upstream nifi {
+    zone nifi 64k;
+    server ${NIFI_UPSTREAM_HOST}:${NIFI_UPSTREAM_PORT} resolve;
+}
+upstream opensearch {
+    zone opensearch 64k;
+    server ${NGINX_OPENSEARCH_UPSTREAM} resolve;
+}
+upstream dashboards {
+    zone dashboards 64k;
+    server ${NGINX_DASHBOARDS_UPSTREAM} resolve;
+}
+upstream ocr {
+    zone ocr 64k;
+    server ${NGINX_OCR_UPSTREAM} resolve;
+}
+upstream jupyterhub {
+    zone jupyterhub 64k;
+    server ${NGINX_JUPYTER_UPSTREAM} resolve;
+}
+upstream trainer {
+    zone trainer 64k;
+    server ${NGINX_TRAINER_UPSTREAM} resolve;
+}
+
+map $http_upgrade $jupyterhub_connection {
+    default upgrade;
+    '' close;
+}
+
+map $request_port $nifi_public_port {
+    "" 443;
+    default $request_port;
+}
+
+map $host $home_path {
+    "${NGINX_JUPYTER_HOST}" /hub/;
+    "${NGINX_DASHBOARDS_HOST}" /dashboards/;
+    default /nifi/;
+}
+
+ssl_certificate /certificates/tls.crt;
+ssl_certificate_key /certificates/tls.key;
+ssl_protocols TLSv1.2 TLSv1.3;
+
+proxy_set_header Host $http_host;
+proxy_set_header X-Forwarded-Proto $scheme;
+proxy_set_header X-Forwarded-For $remote_addr;
+proxy_ssl_server_name on;
+proxy_ssl_verify ${NGINX_UPSTREAM_VERIFY};
+proxy_ssl_trusted_certificate "${NGINX_UPSTREAM_CA}";
+
+server {
+    listen 127.0.0.1:${NGINX_HEALTH_PORT};
+    access_log off;
+    location = /healthz/ready { return 200 "ok\n"; }
+}
+
+server {
+    listen ${NGINX_GATEWAY_PORT} ssl default_server;
+    server_name ${NGINX_NIFI_SERVER_NAME};
+    absolute_redirect off;
+
+    location = / { return 302 $home_path; }
+    location = /nifi { return 308 /nifi/; }
+
+    location /opensearch/ {
+        client_max_body_size 100m;
+        proxy_ssl_name ${NGINX_OPENSEARCH_UPSTREAM};
+        proxy_pass ${NGINX_OPENSEARCH_SCHEME}://opensearch/;
+    }
+
+    location /dashboards/ {
+        proxy_ssl_name ${NGINX_DASHBOARDS_UPSTREAM};
+        proxy_pass ${NGINX_DASHBOARDS_SCHEME}://dashboards;
+    }
+
+    location /ocr/api/ {
+        client_max_body_size 100m;
+        proxy_read_timeout 300s;
+        proxy_pass http://ocr/api/;
+    }
+
+    location = /trainer/ { return 308 /trainer$is_args$args; }
+    location = /trainer {
+        proxy_pass http://trainer/;
+    }
+    location /trainer/ {
+        client_max_body_size 4000m;
+        proxy_send_timeout 3000s;
+        proxy_read_timeout 3000s;
+        send_timeout 3000s;
+        proxy_pass http://trainer/;
+    }
+
+    # Trainer's frontend uses root-relative API, asset, and navigation URLs.
+    location ~ ^/(api|static|media|admin|train-annotations|metrics-reports|metrics|demo|model-explore|project-admin|reset_password|reset_password_sent|reset_password_complete|reset)(/|$) {
+        client_max_body_size 4000m;
+        proxy_send_timeout 3000s;
+        proxy_read_timeout 3000s;
+        send_timeout 3000s;
+        proxy_pass http://trainer;
+    }
+
+    location = /favicon.ico {
+        proxy_pass http://trainer;
+    }
+
+    location ~ ^/(hub|user|services)(/|$) {
+        proxy_pass http://jupyterhub;
+        proxy_http_version 1.1;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $jupyterhub_connection;
+        proxy_buffering off;
+        proxy_read_timeout 3600s;
+    }
+
+    location / {
+        proxy_set_header Host "${NIFI_UPSTREAM_TLS_NAME}:${NIFI_UPSTREAM_PORT}";
+        proxy_set_header X-ProxyHost $host;
+        proxy_set_header X-ProxyPort $nifi_public_port;
+        proxy_set_header X-ProxyScheme $scheme;
+        proxy_set_header X-ProxyContextPath "";
+        proxy_set_header X-Forwarded-Context "";
+        proxy_set_header X-Forwarded-Prefix "";
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_redirect http://$http_host/ /;
+        proxy_ssl_name "${NIFI_UPSTREAM_TLS_NAME}";
+        proxy_pass https://nifi;
+    }
+}
+
+server {
+    listen ${NGINX_GATEWAY_PORT} ssl;
+    server_name "${NGINX_TRAINER_HOST}";
+    client_max_body_size 4000m;
+    proxy_send_timeout 3000s;
+    proxy_read_timeout 3000s;
+    send_timeout 3000s;
+
+    location / {
+        proxy_pass http://trainer;
+    }
+}

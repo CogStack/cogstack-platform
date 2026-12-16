@@ -1,6 +1,6 @@
 # CogStack NGINX
 
-One image with NiFi, MedCAT-trainer and observability configurations, selected per container.
+One image with profiles for the platform gateway, NiFi, MedCAT Trainer, and observability.
 It uses the upstream image's entrypoint, environment substitution and DNS
 resolver discovery. There is no custom entrypoint or configuration framework.
 
@@ -23,13 +23,36 @@ Select the configuration with the upstream image's variable:
 
 | Application | `NGINX_ENVSUBST_TEMPLATE_DIR` |
 | --- | --- |
+| Platform gateway | `/etc/nginx/templates/gateway` |
 | NiFi (default) | `/etc/nginx/templates/nifi` |
 | MedCAT-trainer | `/etc/nginx/templates/medcat-trainer` |
 | Observability | `/etc/nginx/templates/observability` |
 
-All environment defaults are declared in `Dockerfile`. Treat template values
+Base image defaults are declared in `Dockerfile`. Treat template values
 as trusted deployment configuration. The substitution filter preserves NGINX
 variables such as `$host`.
+
+## Shared gateway
+
+Docker Compose and Helm select the same [gateway profile](profiles/gateway/nginx.conf.template).
+Start the Docker backends on `cogstack-net` and issue an NGINX certificate using
+the CogStack CA. The gateway joins that network and uses the same URLs as K3s.
+
+```bash
+make -C deployment cert nginx
+make -C apps/nginx/docker start
+```
+
+The gateway listens on `https://localhost` and routes to the backends you run.
+Set the upstream addresses in `env/nginx.env`. For Trainer on Docker, set
+`BEHIND_RP=1` in Trainer and point `NGINX_TRAINER_UPSTREAM` at its HTTP frontend.
+Use `NGINX_GATEWAY_PUBLIC_PORT` to choose a different host port and include the
+browser-facing host and port in NiFi's `NIFI_WEB_PROXY_HOST`. Set `SECURITY_DIR`
+to the certificate bundle's parent directory when using a custom location.
+The Compose gateway verifies the NiFi, OpenSearch, and Dashboards upstream
+certificates with the CogStack CA. [Gateway routes and Helm settings](../../deployment/charts/nginx/README.md)
+
+## Application profiles
 
 For NiFi, mount the frontend certificate/key at `/certificates/nifi/nifi.pem`
 and `/certificates/nifi/nifi.key`, and the upstream CA at
@@ -63,4 +86,3 @@ Health endpoints listen on loopback port 8080 (`NGINX_HEALTH_PORT`).
 `/healthz/live` checks NGINX alone; `/healthz/ready` checks the application
 backend. Docker's health check uses readiness; Kubernetes exec probes can
 call curl directly. The health port must differ from the application port.
-Existing chart image defaults are unchanged.

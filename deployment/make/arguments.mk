@@ -6,17 +6,16 @@ delete-cert_choices := all nifi opensearch nginx
 
 k3s_commands := k3s-load-auth k3s-delete-auth k3s-load-env k3s-load-certs
 k3s_auth_services := nifi opensearch-dashboards opensearch
-k3s_runtime_services := nginx opensearch
 k3s-load-auth_choices := all $(k3s_auth_services)
 k3s-delete-auth_choices := $(k3s-load-auth_choices)
-k3s-load-env_choices := all $(k3s_runtime_services)
-k3s-load-certs_choices := $(k3s-load-env_choices)
+k3s-load-env_choices := all opensearch
+k3s-load-certs_choices := all nginx opensearch
 k3s-load-auth_default := all
 k3s-load-env_default := all
 k3s-load-certs_default := all
 
 chart_commands := install uninstall helm-values
-helm_values_charts := nifi nginx opensearch opensearch-dashboards jupyter-hub pgsql
+helm_values_charts := nifi nginx opensearch opensearch-dashboards jupyter-hub pgsql medcat-trainer
 helm_install_charts := $(patsubst charts/%/Chart.yaml,%,$(wildcard charts/*/Chart.yaml))
 helm_stacks := nifi-stack opensearch-stack
 install_choices := all $(helm_stacks) $(helm_install_charts)

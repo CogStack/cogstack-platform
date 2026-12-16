@@ -16,6 +16,33 @@ case "$chart_name" in
         helm repo add opensearch https://opensearch-project.github.io/helm-charts/
         helm dependency build "$chart"
         ;;
+    medcat-trainer)
+        . ./env/authentication.env
+        secret=medcat-trainer-auth
+        keys=(MCTRAINER_BOOTSTRAP_ADMIN_{USERNAME,EMAIL,PASSWORD})
+        if [ -z "${MCTRAINER_BOOTSTRAP_ADMIN_PASSWORD:-}" ]; then
+            bootstrap_secret=$(kubectl -n "$namespace" get secret "$secret" --ignore-not-found -o name)
+            : "${bootstrap_secret:?Set MCTRAINER_BOOTSTRAP_ADMIN_PASSWORD in deployment/env/authentication.env}"
+        elif [ "$MCTRAINER_BOOTSTRAP_ADMIN_PASSWORD" = admin ]; then
+            printf '%s\n' 'Choose a Trainer bootstrap password other than the factory default.' >&2
+            exit 1
+        fi
+        if [ -n "${MCTRAINER_BOOTSTRAP_ADMIN_PASSWORD:-}" ]; then
+            export "${keys[@]}"
+            jq -n --arg name "$secret" '{
+                apiVersion: "v1", kind: "Secret", type: "Opaque", metadata: {name: $name},
+                data: (env | {
+                    MCTRAINER_BOOTSTRAP_ADMIN_USERNAME,
+                    MCTRAINER_BOOTSTRAP_ADMIN_EMAIL,
+                    MCTRAINER_BOOTSTRAP_ADMIN_PASSWORD
+                } | map_values(@base64))
+            }' | kubectl -n "$namespace" apply --server-side --field-manager=cogstack-auth -f -
+        fi
+        for key in "${keys[@]}"; do
+            args+=(--set-string "envValueFrom.$key.secretKeyRef.name=$secret")
+            args+=(--set-string "envValueFrom.$key.secretKeyRef.key=$key")
+        done
+        ;;
     jupyter-hub)
         build_dir=$(mktemp -d "${TMPDIR:-/tmp}/cogstack-jupyter-hub.XXXXXX")
         trap 'rm -rf -- "$build_dir"' EXIT

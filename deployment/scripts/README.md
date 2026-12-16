@@ -75,7 +75,7 @@ Use the existing root CA to issue the browser-facing certificate. The shared
 profile covers `localhost` and `127.0.0.1` by default. Set `NGINX_TLS_SANS` to
 replace that list with comma-separated `DNS:` and `IP:` entries.
 The Make targets load `deployment/env/certificates.env`, whose defaults also
-cover `nifi.cogstack`, `jupyter.cogstack`, and `dashboards.cogstack`.
+cover `nifi.cogstack`, `jupyter.cogstack`, `dashboards.cogstack`, and `trainer.cogstack`.
 
 ```bash
 NGINX_TLS_SANS='DNS:*.cogstack.internal,IP:192.0.2.10' ./deployment/scripts/security/create_nginx_certs.sh

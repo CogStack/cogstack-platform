@@ -31,7 +31,7 @@ class ElasticConfig(BaseSettings):
     es_port_3: int = Field(default=9202, 
                                     validation_alias=AliasChoices("ELASTICSEARCH_NODE_3_OUTPUT_PORT"), ge=1, le=65535)
 
-    kibana_host: str = Field(default="https://localhost:5601",
+    kibana_host: str = Field(default="https://localhost:5601/dashboards",
                                     validation_alias=AliasChoices("KIBANA_HOST", "kibana_host"))
     
     kibana_port: int = Field(default=5601,

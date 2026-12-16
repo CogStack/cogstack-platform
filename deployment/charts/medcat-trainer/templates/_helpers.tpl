@@ -68,15 +68,41 @@ Create the name of the service account to use
 
 {{- /*
 Return Solr host: either user-supplied or constructed from release name
-
-TODO: Make Solr use the chart fullname instead of release name
 */ -}}
 {{- define "medcat-trainer-helm.solrHost" -}}
-{{- if .Values.solrHost }}
-{{ .Values.solrHost }}
-{{- else }}
-{{- .Release.Name }}-solr
-{{- end }}
+{{- .Values.solrHost | default (include "medcat-trainer-helm.solrName" .) -}}
+{{- end -}}
+
+{{- define "medcat-trainer-helm.solrName" -}}
+{{- .Values.solr.fullnameOverride | default (printf "%s-solr" .Release.Name) | trunc 63 | trimSuffix "-" -}}
+{{- end -}}
+
+{{- define "medcat-trainer-helm.zookeeperName" -}}
+{{- .Values.solr.zookeeper.fullnameOverride | default (printf "%s-zookeeper" .Release.Name) | trunc 63 | trimSuffix "-" -}}
+{{- end -}}
+
+{{- define "medcat-trainer-helm.postgresqlName" -}}
+{{- .Values.postgresql.fullnameOverride | default (printf "%s-postgresql" .Release.Name) | trunc 63 | trimSuffix "-" -}}
+{{- end -}}
+
+{{- define "medcat-trainer-helm.dependencySelector" -}}
+app.kubernetes.io/name: {{ .name }}
+app.kubernetes.io/instance: {{ .release }}
+app.kubernetes.io/component: {{ .component }}
+{{- end -}}
+
+{{- define "medcat-trainer-helm.dependencyClaim" -}}
+- metadata:
+    name: data
+  spec:
+    accessModes:
+      {{- toYaml (.accessModes | default (list "ReadWriteOnce")) | nindent 6 }}
+    {{- if .storageClass }}
+    storageClassName: {{ if eq .storageClass "-" }}""{{ else }}{{ .storageClass | quote }}{{ end }}
+    {{- end }}
+    resources:
+      requests:
+        storage: {{ .size | quote }}
 {{- end }}
 
 {{- /*
@@ -84,17 +110,10 @@ Return Solr port: either user-supplied or default from values
 */ -}}
 {{- define "medcat-trainer-helm.solrPort" -}}
 {{- if .Values.solrPort }}
-{{ .Values.solrPort }}
+{{- .Values.solrPort }}
 {{- else }}
 {{- .Values.solr.service.ports.http }}
 {{- end }}
-{{- end }}
-
-{{- /*
-Return full Solr URL: combines host and port
-*/ -}}
-{{- define "medcat-trainer-helm.solrURL" -}}
-http://{{ include "medcat-trainer-helm.solrHost" . }}:{{ include "medcat-trainer-helm.solrPort" . }}
 {{- end }}
 
 {{/*
@@ -119,12 +138,4 @@ Values in the map are templated (e.g. "{{ .Release.Name }}") so they are evaluat
 {{- $parts = append $parts (printf "%s=%s" $name (tpl (toString $value) $root)) -}}
 {{- end -}}
 {{- join "," $parts | quote -}}
-{{- end -}}
-
-{{- define "postgres.service-name" -}}
-{{ include "postgresql.v1.primary.fullname" (dict "Values" .Values.postgresql "Chart" (dict "Name" "postgresql") "Release" .Release) }}
-{{- end -}}
-
-{{- define "postgres.port" -}}
-{{ include "postgresql.v1.service.port" (dict "Values" .Values.postgresql) }}
 {{- end -}}

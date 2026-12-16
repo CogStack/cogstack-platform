@@ -28,7 +28,7 @@ docker compose -f apps/opensearch-dashboards/docker/docker-compose.yml up -d
 The bootstrap hashes the supplied passwords and applies the shared policy in
 [`security/`](security/). Apply changes to existing clusters through the
 [Security REST API](https://docs.opensearch.org/latest/security/api/roles/).
-Dashboards listens at `https://localhost:5601`.
+Dashboards listens at `https://localhost:5601/dashboards/`.
 
 Compose uses `.kibana` for saved objects to match the bundled Security role.
 Set `OPENSEARCHDASHBOARDS_INDEX` when your Security configuration uses another index.

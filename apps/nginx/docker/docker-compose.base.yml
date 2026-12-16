@@ -1,0 +1,47 @@
+services:
+  gateway:
+    image: cogstacksystems/nginx:local
+    build: ..
+    pull_policy: build
+    environment:
+      NGINX_ENVSUBST_TEMPLATE_DIR: /etc/nginx/templates/gateway
+      NGINX_GATEWAY_PORT: "8443"
+      NGINX_UPSTREAM_VERIFY: "on"
+      NGINX_UPSTREAM_CA: /etc/nginx/upstream-ca.pem
+      NIFI_UPSTREAM_HOST: ${NIFI_UPSTREAM_HOST}
+      NIFI_UPSTREAM_PORT: ${NIFI_UPSTREAM_PORT}
+      NIFI_UPSTREAM_TLS_NAME: ${NIFI_UPSTREAM_TLS_NAME}
+      NGINX_OPENSEARCH_UPSTREAM: ${NGINX_OPENSEARCH_UPSTREAM}
+      NGINX_OPENSEARCH_SCHEME: https
+      NGINX_DASHBOARDS_UPSTREAM: ${NGINX_DASHBOARDS_UPSTREAM}
+      NGINX_DASHBOARDS_SCHEME: https
+      NGINX_OCR_UPSTREAM: ${NGINX_OCR_UPSTREAM}
+      NGINX_JUPYTER_UPSTREAM: ${NGINX_JUPYTER_UPSTREAM}
+      NGINX_TRAINER_UPSTREAM: ${NGINX_TRAINER_UPSTREAM}
+      NGINX_JUPYTER_HOST: ${NGINX_JUPYTER_HOST}
+      NGINX_DASHBOARDS_HOST: ${NGINX_DASHBOARDS_HOST}
+      NGINX_TRAINER_HOST: ${NGINX_TRAINER_HOST}
+    ports:
+      - "${NGINX_GATEWAY_BIND}:${NGINX_GATEWAY_PUBLIC_PORT}:8443"
+    volumes:
+      - type: bind
+        source: ${SECURITY_DIR}/certificates/nginx
+        target: /certificates
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${SECURITY_DIR}/certificates/root/root-ca.pem
+        target: /etc/nginx/upstream-ca.pem
+        read_only: true
+        bind:
+          create_host_path: false
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777
+    networks: [cognet]
+
+networks:
+  cognet:
+    name: ${COGSTACK_DOCKER_NETWORK}
+    external: true

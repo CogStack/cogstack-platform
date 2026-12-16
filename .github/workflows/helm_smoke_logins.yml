@@ -6,6 +6,7 @@ on:
     paths: &paths
       - 'deployment/charts/nifi/**'
       - 'deployment/charts/nginx/**'
+      - 'apps/nginx/**'
       - 'deployment/charts/opensearch/**'
       - 'deployment/charts/opensearch-dashboards/**'
       - 'deployment/Makefile'
@@ -56,6 +57,8 @@ jobs:
         with:
           version: v3.17.0
       - uses: helm/kind-action@v1.15.2
+        with:
+          cluster_name: cogstack-login-smoke
 
       - name: Generate and load certificates
         env:
@@ -92,7 +95,12 @@ jobs:
 
       - name: Install NGINX
         run: |
+          docker build -t cogstacksystems/nginx:smoke apps/nginx
+          kind load docker-image cogstacksystems/nginx:smoke --name cogstack-login-smoke
           make -C deployment helm-install-nginx HELM_VALUES=- HELM_TIMEOUT=5m <<'YAML'
+          image:
+            tag: smoke
+            pullPolicy: Never
           ingress:
             enabled: false
           service:

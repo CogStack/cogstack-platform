@@ -16,11 +16,14 @@ image:
 
 # -- Add any environment variables here that should be set in the medcat-trainer container
 env:
+  # -- Allow Trainer's home page to open at a reverse proxy path such as /trainer.
+  BEHIND_RP: "1"
   # -- This sets the CSRF trusted origins for the medcat-trainer container. Change to allow access from other domains
-  CSRF_TRUSTED_ORIGINS: "http://localhost:8080"
+  CSRF_TRUSTED_ORIGINS: "http://localhost:8080,https://trainer.cogstack,https://localhost,https://127.0.0.1"
   DEBUG: "1"
   EMAIL_HOST: "mail.cogstack.org"
-  EMAIL_PASS: "to-be-changed"
+  EMAIL_PASS: |2-
+    to be changed
   EMAIL_PORT: "465"
   EMAIL_USER: "example@cogstack.org"
   ENV: "non-prod"
@@ -119,10 +122,13 @@ postgresql:
     persistence:
       # Size of the PVC for the postgres database
       size: 500Mi
+  service:
+    ports:
+      postgresql: 5432
   image:
-    repository: bitnamilegacy/postgresql
-    # Pin legacy version of postgresql following bitnami change to remove free images. Match prefect version
-    tag: 17.6.0-debian-12-r4
+    repository: docker.io/library/postgres
+    tag: 17.6-bookworm
+    pullPolicy: IfNotPresent
   fullnameOverride: "medcat-trainer-postgresql"
 
 persistence:
@@ -157,6 +163,9 @@ medcatConfig: |
   # use this spacy model
   cat.general.spacy_model = 'en_core_web_md'
 
+# -- Kubernetes cluster DNS domain for the NGINX Solr upstream.
+clusterDomain: cluster.local
+
 solr:
   replicaCount: 1
   # -- Disable default collection creation by setting to empty string. MedCAT trainer does not require the collection to exist.
@@ -172,15 +181,19 @@ solr:
   podLabels:
     app.kubernetes.io/component: solr
     app.kubernetes.io/part-of: cogstack
+  service:
+    ports:
+      http: 8983
   image:
-    repository: bitnamilegacy/solr
-    # Pin legacy version of solr following bitnami change to remove free images
-    tag: 9.9.0-debian-12-r1
+    repository: docker.io/library/solr
+    tag: 9.9.0
+    pullPolicy: IfNotPresent
 
   zookeeper:
     image:
-      repository: bitnamilegacy/zookeeper
-      tag: 3.9.3-debian-12-r22
+      repository: docker.io/library/zookeeper
+      tag: 3.9.3
+      pullPolicy: IfNotPresent
     replicaCount: 1
     persistence:
       # Set size of the PVC for zookeper. Default is 8Gi
@@ -307,11 +320,11 @@ nginx:
   # -- This sets the container image for the nginx server more information can be found here: https://kubernetes.io/docs/concepts/containers/images/
   image:
     # -- Image repository for the nginx server
-    repository: nginx
+    repository: cogstacksystems/nginx
     # -- This sets the pull policy for images.
     pullPolicy: IfNotPresent
     # -- This sets the image tag for the nginx server
-    tag: "1.29.1"
+    tag: "sha-5dffbc2"
 
 # This section is for setting up autoscaling more information can be found here: https://kubernetes.io/docs/concepts/workloads/autoscaling/
 autoscaling:

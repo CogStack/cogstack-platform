@@ -1,0 +1,89 @@
+{{- if .Values.postgresql.enabled }}
+{{- $postgresql := .Values.postgresql }}
+{{- $name := include "medcat-trainer-helm.postgresqlName" . }}
+{{- $selector := include "medcat-trainer-helm.dependencySelector" (dict "name" "postgresql" "component" "primary" "release" .Release.Name) }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $name }}
+  labels: {{ $selector | nindent 4 }}
+automountServiceAccountToken: false
+---
+{{- range $service := list $name (printf "%s-hl" $name) }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $service }}
+  labels: {{ $selector | nindent 4 }}
+spec:
+  {{- if ne $service $name }}
+  clusterIP: None
+  publishNotReadyAddresses: true
+  {{- end }}
+  selector: {{ $selector | nindent 4 }}
+  ports:
+    - name: tcp-postgresql
+      port: {{ $postgresql.service.ports.postgresql }}
+      targetPort: tcp-postgresql
+---
+{{ end -}}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ $name }}
+  labels: {{ $selector | nindent 4 }}
+spec:
+  replicas: 1
+  serviceName: {{ $name }}-hl
+  selector:
+    matchLabels: {{ $selector | nindent 6 }}
+  template:
+    metadata:
+      labels: {{ $selector | nindent 8 }}
+    spec:
+      serviceAccountName: {{ $name }}
+      automountServiceAccountToken: false
+      securityContext:
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: postgresql
+          image: {{ printf "%s:%s" $postgresql.image.repository $postgresql.image.tag | quote }}
+          imagePullPolicy: {{ $postgresql.image.pullPolicy }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          ports:
+            - name: tcp-postgresql
+              containerPort: {{ $postgresql.service.ports.postgresql }}
+          env:
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+            - name: PGPORT
+              value: {{ $postgresql.service.ports.postgresql | quote }}
+            {{- range $name, $key := dict "POSTGRES_DB" "DB_NAME" "POSTGRES_USER" "DB_USER" "POSTGRES_PASSWORD" "DB_PASSWORD" }}
+            - name: {{ $name }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "medcat-trainer-helm.fullname" $ }}-secret
+                  key: {{ $key }}
+            {{- end }}
+          args:
+            - postgres
+            - -c
+            - listen_addresses=*
+            - -p
+            - {{ $postgresql.service.ports.postgresql | quote }}
+          readinessProbe:
+            tcpSocket:
+              port: tcp-postgresql
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+  volumeClaimTemplates: {{ include "medcat-trainer-helm.dependencyClaim" $postgresql.primary.persistence | nindent 4 }}
+{{- end }}
