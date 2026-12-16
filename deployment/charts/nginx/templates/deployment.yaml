@@ -26,6 +26,9 @@ spec:
             - name: https
               containerPort: {{ .Values.nginx.internalPort }}
 
+          env:
+            - name: NGINX_ENVSUBST_TEMPLATE_DIR
+              value: /etc/nginx/templates/gateway
           envFrom:
             - configMapRef:
                 name: nginx-env
@@ -33,7 +36,7 @@ spec:
 
           volumeMounts:
             - name: config
-              mountPath: /etc/nginx/templates/nifi
+              mountPath: /etc/nginx/templates/gateway
               readOnly: true
             - name: tls
               mountPath: /certificates

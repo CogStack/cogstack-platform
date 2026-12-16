@@ -5,6 +5,10 @@ Service. Traefik forwards TLS connections to NGINX, which terminates HTTPS. It
 proxies to NiFi over HTTPS and to OpenSearch, Dashboards, JupyterHub, OCR
 Service, and Trainer over HTTP within the release namespace.
 
+The gateway mounts its shared `nginx.conf.template` from the
+`cogstack-nginx-config` ConfigMap into `/etc/nginx/templates/gateway`.
+The container renders the template at startup.
+
 | HTTPS path | Backend | Client authentication |
 | --- | --- | --- |
 | `/nifi/`, `/nifi-api/` | NiFi on `8443` | NiFi login and API bearer tokens |
