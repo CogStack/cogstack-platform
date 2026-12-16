@@ -22,6 +22,10 @@ For a direct Helm install from `oci://registry-1.docker.io/cogstacksystems/jupyt
 with `DummyAuthenticator`, pass a values file with
 `jupyterhub.hub.config.DummyAuthenticator.password` set.
 
+The NGINX gateway uses the `jupyter-hub` Service alias for the standard
+release. The alias resolves to the upstream JupyterHub proxy. Set
+`clusterDomain` to the Kubernetes DNS domain.
+
 ## Configuration
 
 ### Change the Docker image version

@@ -53,9 +53,9 @@ spec:
             - name: NGINX_OCR_UPSTREAM
               value: {{ printf "%s:%v" (.Values.ocr.host | default (printf "ocr-service.%s" $domain)) .Values.ocr.port | quote }}
             - name: NGINX_JUPYTER_UPSTREAM
-              value: {{ printf "proxy-public.%s:80" $domain | quote }}
+              value: {{ printf "%s:%v" (.Values.jupyterhub.host | default (printf "jupyter-hub.%s" $domain)) .Values.jupyterhub.port | quote }}
             - name: NGINX_TRAINER_UPSTREAM
-              value: {{ printf "medcat-trainer-medcat-trainer-helm.%s:8001" $domain | quote }}
+              value: {{ printf "%s:%v" (.Values.trainer.host | default (printf "medcat-trainer.%s" $domain)) .Values.trainer.port | quote }}
             - name: NGINX_NIFI_SERVER_NAME
               value: {{ .Values.ingress.host | default "_" | quote }}
             - name: NGINX_JUPYTER_HOST

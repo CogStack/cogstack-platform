@@ -22,6 +22,10 @@ For a direct Helm install from `oci://registry-1.docker.io/cogstacksystems/jupyt
 with `DummyAuthenticator`, pass a values file with
 `jupyterhub.hub.config.DummyAuthenticator.password` set.
 
+The NGINX gateway uses the `jupyter-hub` Service alias for the standard
+release. The alias resolves to the upstream JupyterHub proxy. Set
+`clusterDomain` to the Kubernetes DNS domain.
+
 ## Configuration
 
 ### Change the Docker image version
@@ -94,6 +98,7 @@ See [Enabling OIDC Authentication](https://github.com/CogStack/cogstack-jupyter-
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
+| clusterDomain | string | `"cluster.local"` | Kubernetes DNS domain for the JupyterHub Service alias. |
 | jupyterhub.cull.enabled | bool | false, so pods stay running indefinitely | Enable culling of user pods |
 | jupyterhub.hub.config.Authenticator.admin_users[0] | string | `"admin"` |  |
 | jupyterhub.hub.config.JupyterHub.authenticator_class | string | `"dummy"` |  |

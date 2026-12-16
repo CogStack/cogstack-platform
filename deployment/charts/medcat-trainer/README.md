@@ -24,6 +24,9 @@ The installer passes the credentials through the `medcat-trainer-auth` Secret.
 Trainer uses them when it creates the bootstrap account. Manage existing accounts
 in Django Admin (`/admin/`).
 
+The standard platform release exposes its HTTP and API ports through the
+`medcat-trainer` Service.
+
 ## Configuration
 
 See these values for common configurations to change:

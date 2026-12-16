@@ -21,8 +21,9 @@ jobs:
     timeout-minutes: 25
     env:
       CHART: deployment/charts/medcat-trainer
-      RELEASE: medcat-trainer
+      RELEASE: medcat-trainer-smoke
       NAMESPACE: medcat-trainer-smoke
+      TRAINER_PORT: "8002"
     steps:
       - uses: actions/checkout@v7
       - uses: azure/setup-helm@v5.1.0
@@ -35,6 +36,7 @@ jobs:
       - name: Install MedCAT Trainer
         run: |
           helm install "$RELEASE" "$CHART" --namespace "$NAMESPACE" \
+            --set service.port="$TRAINER_PORT" \
             --create-namespace --wait --timeout 15m
 
       - name: Check Trainer and Solr through NGINX
@@ -52,6 +54,8 @@ jobs:
             --cert="$cert_dir/tls.crt" --key="$cert_dir/tls.key"
           helm install cogstack-nginx deployment/charts/nginx --namespace "$NAMESPACE" \
             --set ingress.enabled=false --set image.tag=smoke \
+            --set-string trainer.host="$RELEASE.$NAMESPACE.svc.cluster.local" \
+            --set trainer.port="$TRAINER_PORT" \
             --set image.pullPolicy=Never --wait --timeout 3m
           kubectl -n "$NAMESPACE" port-forward svc/cogstack-nginx 8443:443 &
           forward_pid=$!

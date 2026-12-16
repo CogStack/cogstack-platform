@@ -72,11 +72,30 @@ kubectl -n cogstack port-forward svc/cogstack-nginx 8443:443
 
 Use `https://localhost:8443` with the trusted CA for the certificate.
 
-Override `clusterDomain` if needed, or set `nifi.host`, `opensearch.host`,
-`dashboards.host`, `ocr.host`, and their corresponding `port` values to use
-other upstreams.
 The `ingress.host` Helm value sets the gateway's default server name and
 the corresponding Traefik TLS hostname.
+
+### Upstream services
+
+Set `host` and `port` under `nifi`, `opensearch`, `dashboards`, `ocr`,
+`jupyterhub`, or `trainer` to override a destination. An empty `host`
+uses the default Service in the gateway's namespace. The standard releases
+use `jupyter-hub:80` and `medcat-trainer:8001`. Set `clusterDomain` to match
+the cluster's DNS domain. For a host override, supply the fully qualified
+Service DNS name.
+
+Set custom destinations in an NGINX Helm values file.
+
+```yaml
+jupyterhub:
+  host: lab-jupyter-hub.jupyter.svc.cluster.local
+  port: 80
+trainer:
+  host: lab-medcat-trainer.cogstack.svc.cluster.local
+  port: 8002
+```
+
+Pass the file to `make -C deployment install nginx HELM_VALUES=/path/to/nginx-overrides.yaml`.
 
 ### OCR Service
 

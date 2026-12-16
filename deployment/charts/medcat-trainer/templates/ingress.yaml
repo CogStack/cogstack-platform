@@ -35,7 +35,7 @@ spec:
             {{- end }}
             backend:
               service:
-                name: {{ include "medcat-trainer-helm.fullname" $ }}
+                name: {{ include "medcat-trainer-helm.serviceName" $ }}
                 port:
                   number: {{ $.Values.service.port }}
           {{- end }}
