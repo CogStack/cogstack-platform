@@ -6,11 +6,10 @@ delete-cert_choices := all nifi opensearch nginx
 
 k3s_commands := k3s-load-auth k3s-delete-auth k3s-load-env k3s-load-certs
 k3s_auth_services := nifi opensearch-dashboards opensearch
-k3s_runtime_services := nginx opensearch
 k3s-load-auth_choices := all $(k3s_auth_services)
 k3s-delete-auth_choices := $(k3s-load-auth_choices)
-k3s-load-env_choices := all $(k3s_runtime_services)
-k3s-load-certs_choices := $(k3s-load-env_choices)
+k3s-load-env_choices := all opensearch
+k3s-load-certs_choices := all nginx opensearch
 k3s-load-auth_default := all
 k3s-load-env_default := all
 k3s-load-certs_default := all

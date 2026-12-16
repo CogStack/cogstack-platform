@@ -75,8 +75,8 @@ Use `https://localhost:8443` with the trusted CA for the certificate.
 Override `clusterDomain` if needed, or set `nifi.host`, `opensearch.host`,
 `dashboards.host`, `ocr.host`, and their corresponding `port` values to use
 other upstreams.
-The optional `nginx-env` ConfigMap, loaded by `helm-install-nginx`, provides
-`NGINX_NIFI_SERVER_NAME` from `deployment/env/nginx.env`.
+The `ingress.host` Helm value sets the gateway's default server name and
+the corresponding Traefik TLS hostname.
 
 ### OCR Service
 

@@ -8,7 +8,7 @@ prepare: ## Render values and apply TLS, runtime, and auth resources for both st
 	$(MAKE) k3s-load-env-all
 	$(MAKE) k3s-load-auth-all
 
-tls_targets := $(addprefix k3s-load-certs-,all $(k3s_runtime_services))
+tls_targets := $(addprefix k3s-load-certs-,$(k3s-load-certs_choices))
 .PHONY: k3s-load-certs $(tls_targets)
 
 k3s-load-certs: $(addprefix k3s-load-certs-,$(k3s-load-certs_argument)) ## Apply TLS Secrets (make k3s-load-certs nginx, defaults to all)
@@ -46,23 +46,16 @@ k3s-delete-auth: ## Delete authentication Secrets for a service (make k3s-delete
 	esac; \
 	kubectl -n "$$namespace" delete secret "$${secrets[@]}" --ignore-not-found
 
-env_targets := $(addprefix k3s-load-env-,$(k3s_runtime_services))
-.PHONY: k3s-load-env k3s-load-env-all $(env_targets)
+.PHONY: k3s-load-env k3s-load-env-all k3s-load-env-opensearch
 
-k3s-load-env: $(addprefix k3s-load-env-,$(k3s-load-env_argument)) ## Apply runtime ConfigMaps (make k3s-load-env nginx, defaults to all)
+k3s-load-env: $(addprefix k3s-load-env-,$(k3s-load-env_argument)) ## Apply the OpenSearch runtime ConfigMap
 
-k3s-load-env-all: $(env_targets)
+k3s-load-env-all: k3s-load-env-opensearch
 
-$(env_targets):
+k3s-load-env-opensearch:
 	@set -eo pipefail; \
 	$(load_kube_namespace); \
-	service=$(@:k3s-load-env-%=%); \
-	env_file="./env/$$service.env"; \
-	if [[ "$$service" == opensearch || -f "$$env_file" ]]; then . "$$env_file"; fi; \
-	args=(); \
-	case "$$service" in \
-		nginx) args+=("--from-literal=NGINX_NIFI_SERVER_NAME=$${NGINX_NIFI_SERVER_NAME:-_}");; \
-		opensearch) args+=("--from-literal=OPENSEARCH_LOG_LEVEL=$${OPENSEARCH_LOG_LEVEL:-INFO}");; \
-	esac; \
-	kubectl -n "$$namespace" create configmap "$$service-env" "$${args[@]}" --dry-run=client -o yaml | \
+	. ./env/opensearch.env; \
+	kubectl -n "$$namespace" create configmap opensearch-env \
+		--from-literal="OPENSEARCH_LOG_LEVEL=$${OPENSEARCH_LOG_LEVEL:-INFO}" --dry-run=client -o yaml | \
 		kubectl -n "$$namespace" apply --server-side --field-manager=cogstack-env -f -
