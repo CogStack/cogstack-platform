@@ -5,6 +5,7 @@ on:
     branches: ['**']
     paths: &paths
       - 'deployment/charts/medcat-trainer/**'
+      - 'deployment/charts/nginx/**'
       - '.github/workflows/helm_smoke_medcat_trainer.yml'
   pull_request:
     paths: *paths
@@ -32,12 +33,38 @@ jobs:
 
       - name: Install MedCAT Trainer
         run: |
-          helm dependency build "$CHART"
           helm install "$RELEASE" "$CHART" --namespace "$NAMESPACE" \
             --create-namespace --wait --timeout 15m
 
       - name: Check Trainer and Solr through NGINX
         run: helm test "$RELEASE" --namespace "$NAMESPACE" --logs --timeout 2m
+
+      - name: Check Trainer through the HTTPS gateway
+        run: |
+          cert_dir=$(mktemp -d)
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 \
+            -subj '/CN=localhost' -addext 'subjectAltName=DNS:localhost' \
+            -keyout "$cert_dir/tls.key" -out "$cert_dir/tls.crt"
+          kubectl -n "$NAMESPACE" create secret tls nginx-tls \
+            --cert="$cert_dir/tls.crt" --key="$cert_dir/tls.key"
+          helm install cogstack-nginx deployment/charts/nginx --namespace "$NAMESPACE" \
+            --set ingress.enabled=false --wait --timeout 3m
+          kubectl -n "$NAMESPACE" port-forward svc/cogstack-nginx 8443:443 &
+          forward_pid=$!
+          trap 'kill "$forward_pid" 2>/dev/null || true' EXIT
+          request=(curl --fail --location --silent --show-error --noproxy '*' \
+            --cacert "$cert_dir/tls.crt" --retry 15 --retry-all-errors --retry-delay 2 --max-time 10)
+          trainer_url=https://localhost:8443/trainer
+          redirect=$("${request[@]}" --no-location -o /dev/null \
+            -w '%{http_code} %{redirect_url}' "$trainer_url/?page=1")
+          test "$redirect" = "308 $trainer_url?page=1"
+          status=$("${request[@]}" --no-location -o "$cert_dir/trainer.html" -w '%{http_code}' "$trainer_url")
+          test "$status" = 200
+          grep -q '<title>MedCATTrainer</title>' "$cert_dir/trainer.html"
+          asset=$(grep -oE '/static/[^"]+[.]js' "$cert_dir/trainer.html" | head -n 1)
+          test -n "$asset"
+          "${request[@]}" "https://localhost:8443$asset" -o /dev/null
+          "${request[@]}" 'https://localhost:8443/api/health/ready/?format=json'
 
       - name: Show workload status and logs on failure
         if: failure()

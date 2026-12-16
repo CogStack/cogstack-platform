@@ -23,6 +23,10 @@ upstream jupyterhub {
     zone jupyterhub 64k;
     server proxy-public.{{ $domain }}:80 resolve;
 }
+upstream trainer {
+    zone trainer 64k;
+    server medcat-trainer-medcat-trainer-helm.{{ $domain }}:8001 resolve;
+}
 
 map $http_upgrade $jupyterhub_connection {
     default upgrade;
@@ -71,6 +75,31 @@ server {
         proxy_pass http://ocr/api/;
     }
 
+    location = /trainer/ { return 308 /trainer$is_args$args; }
+    location = /trainer {
+        proxy_pass http://trainer/;
+    }
+    location /trainer/ {
+        client_max_body_size 4000m;
+        proxy_send_timeout 3000s;
+        proxy_read_timeout 3000s;
+        send_timeout 3000s;
+        proxy_pass http://trainer/;
+    }
+
+    # Trainer's frontend uses root-relative API, asset, and navigation URLs.
+    location ~ ^/(api|static|media|admin|train-annotations|metrics-reports|metrics|demo|model-explore|project-admin|reset_password|reset_password_sent|reset_password_complete|reset)(/|$) {
+        client_max_body_size 4000m;
+        proxy_send_timeout 3000s;
+        proxy_read_timeout 3000s;
+        send_timeout 3000s;
+        proxy_pass http://trainer;
+    }
+
+    location = /favicon.ico {
+        proxy_pass http://trainer;
+    }
+
     location ~ ^/(hub|user|services)(/|$) {
         proxy_pass http://jupyterhub;
         proxy_http_version 1.1;
@@ -100,11 +129,6 @@ server {
 }
 
 {{- with .Values.ingress.trainerHost }}
-upstream trainer {
-    zone trainer 64k;
-    server medcat-trainer-medcat-trainer-helm.{{ $domain }}:8001 resolve;
-}
-
 server {
     listen {{ $.Values.nginx.internalPort }} ssl;
     server_name {{ . | quote }};

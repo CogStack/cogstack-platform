@@ -1,0 +1,104 @@
+{{- $zookeeper := .Values.solr.zookeeper }}
+{{- $name := include "medcat-trainer-helm.zookeeperName" . }}
+{{- $selector := include "medcat-trainer-helm.dependencySelector" (dict "name" "zookeeper" "component" "zookeeper" "release" .Release.Name) }}
+{{- $servers := list }}
+{{- range $index := until (int $zookeeper.replicaCount) }}
+  {{- $servers = append $servers (printf "server.%d=%s-%d.%s-headless.%s.svc.%s:2888:3888;2181" (add1 $index) $name $index $name $.Release.Namespace $.Values.clusterDomain) }}
+{{- end }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $name }}
+  labels: {{ $selector | nindent 4 }}
+automountServiceAccountToken: false
+---
+{{- range $service := list $name (printf "%s-headless" $name) }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $service }}
+  labels: {{ $selector | nindent 4 }}
+spec:
+  {{- if ne $service $name }}
+  clusterIP: None
+  publishNotReadyAddresses: true
+  {{- end }}
+  selector: {{ $selector | nindent 4 }}
+  ports:
+    - name: tcp-client
+      port: 2181
+      targetPort: client
+    {{- if ne $service $name }}
+    - name: tcp-follower
+      port: 2888
+      targetPort: follower
+    - name: tcp-election
+      port: 3888
+      targetPort: election
+    {{- end }}
+---
+{{ end -}}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ $name }}
+  labels: {{ $selector | nindent 4 }}
+spec:
+  replicas: {{ $zookeeper.replicaCount }}
+  serviceName: {{ $name }}-headless
+  podManagementPolicy: Parallel
+  selector:
+    matchLabels: {{ $selector | nindent 6 }}
+  template:
+    metadata:
+      labels: {{ $selector | nindent 8 }}
+    spec:
+      serviceAccountName: {{ $name }}
+      automountServiceAccountToken: false
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: zookeeper
+          image: {{ printf "%s:%s" $zookeeper.image.repository $zookeeper.image.tag | quote }}
+          imagePullPolicy: {{ $zookeeper.image.pullPolicy }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          command: [bash, -ec]
+          args:
+            - |
+              export ZOO_MY_ID="$((${HOSTNAME##*-} + 1))"
+              exec /docker-entrypoint.sh zkServer.sh start-foreground
+          env:
+            - name: ZOO_DATA_LOG_DIR
+              value: /data
+            - name: ZOO_SERVERS
+              value: {{ join " " $servers | quote }}
+            - name: ZOO_AUTOPURGE_PURGEINTERVAL
+              value: "1"
+            - name: ZOO_AUTOPURGE_SNAPRETAINCOUNT
+              value: "10"
+            - name: ZOO_4LW_COMMANDS_WHITELIST
+              value: "srvr,mntr,conf,ruok"
+            - name: ZOO_ADMINSERVER_ENABLED
+              value: "false"
+          ports:
+            - name: client
+              containerPort: 2181
+            - name: follower
+              containerPort: 2888
+            - name: election
+              containerPort: 3888
+          readinessProbe:
+            tcpSocket:
+              port: client
+          volumeMounts:
+            - name: data
+              mountPath: /data
+  volumeClaimTemplates: {{ include "medcat-trainer-helm.dependencyClaim" $zookeeper.persistence | nindent 4 }}

@@ -27,7 +27,6 @@ case "$chart_name" in
             printf '%s\n' 'Choose a Trainer bootstrap password other than the factory default.' >&2
             exit 1
         fi
-        helm dependency build "$chart"
         if [ -n "${MCTRAINER_BOOTSTRAP_ADMIN_PASSWORD:-}" ]; then
             export "${keys[@]}"
             jq -n --arg name "$secret" '{

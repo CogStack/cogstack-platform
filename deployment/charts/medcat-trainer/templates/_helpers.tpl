@@ -68,15 +68,41 @@ Create the name of the service account to use
 
 {{- /*
 Return Solr host: either user-supplied or constructed from release name
-
-TODO: Make Solr use the chart fullname instead of release name
 */ -}}
 {{- define "medcat-trainer-helm.solrHost" -}}
-{{- if .Values.solrHost }}
-{{- .Values.solrHost }}
-{{- else }}
-{{- .Release.Name }}-solr
-{{- end }}
+{{- .Values.solrHost | default (include "medcat-trainer-helm.solrName" .) -}}
+{{- end -}}
+
+{{- define "medcat-trainer-helm.solrName" -}}
+{{- .Values.solr.fullnameOverride | default (printf "%s-solr" .Release.Name) | trunc 63 | trimSuffix "-" -}}
+{{- end -}}
+
+{{- define "medcat-trainer-helm.zookeeperName" -}}
+{{- .Values.solr.zookeeper.fullnameOverride | default (printf "%s-zookeeper" .Release.Name) | trunc 63 | trimSuffix "-" -}}
+{{- end -}}
+
+{{- define "medcat-trainer-helm.postgresqlName" -}}
+{{- .Values.postgresql.fullnameOverride | default (printf "%s-postgresql" .Release.Name) | trunc 63 | trimSuffix "-" -}}
+{{- end -}}
+
+{{- define "medcat-trainer-helm.dependencySelector" -}}
+app.kubernetes.io/name: {{ .name }}
+app.kubernetes.io/instance: {{ .release }}
+app.kubernetes.io/component: {{ .component }}
+{{- end -}}
+
+{{- define "medcat-trainer-helm.dependencyClaim" -}}
+- metadata:
+    name: data
+  spec:
+    accessModes:
+      {{- toYaml (.accessModes | default (list "ReadWriteOnce")) | nindent 6 }}
+    {{- if .storageClass }}
+    storageClassName: {{ if eq .storageClass "-" }}""{{ else }}{{ .storageClass | quote }}{{ end }}
+    {{- end }}
+    resources:
+      requests:
+        storage: {{ .size | quote }}
 {{- end }}
 
 {{- /*

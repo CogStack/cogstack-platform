@@ -12,7 +12,7 @@ Service, and Trainer over HTTP within the release namespace.
 | `/dashboards/` | OpenSearch Dashboards on `5601` | Dashboards login |
 | `/hub/`, `/user/`, `/services/` | JupyterHub on `80` | JupyterHub login |
 | `/ocr/api/` | OCR Service on `8090` | None |
-| `https://trainer.cogstack/` | MedCAT Trainer on `8001` | Trainer login |
+| `/trainer`, `https://trainer.cogstack/` | MedCAT Trainer on `8001` | Trainer login |
 
 Load `nginx-tls` with `make -C deployment k3s-load-certs nginx`, or provide a
 TLS Secret and set `tls.existingSecret`. The certificate must cover the hostname
@@ -41,11 +41,14 @@ Traefik's advertised IPs, falling back to node IPs. Set `COGSTACK_PUBLIC_IP` in
 make -C deployment install nginx
 ```
 
-`https://trainer.cogstack/` reaches Trainer after it is installed in the gateway
-namespace. Use an `nginx-tls` certificate covering that name and configure
-[Trainer's admin credentials](../medcat-trainer/README.md#installation). For an
-existing Trainer install, rotate any default admin password before upgrading the
-gateway. Set `ingress.trainerHost` to `""` to disable the route.
+`https://localhost/trainer` reaches Trainer after it is installed in the gateway
+namespace. The gateway redirects `/trainer/` to `/trainer` and preserves the
+query string. Trainer's root-relative API, static files, media, admin pages, and UI
+navigation paths also route to Trainer. Configure
+[Trainer's admin credentials](../medcat-trainer/README.md#installation).
+`https://trainer.cogstack/` provides a hostname entry point when DNS and the
+`nginx-tls` certificate cover that name. Set `ingress.trainerHost` to `""` to
+use the path entry point only.
 
 For local access, forward the NGINX Service. On a cluster without Traefik, set
 `ingress.enabled: false` when installing this chart.

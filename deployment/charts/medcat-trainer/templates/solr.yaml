@@ -1,0 +1,106 @@
+{{- $solr := .Values.solr }}
+{{- $name := include "medcat-trainer-helm.solrName" . }}
+{{- $port := $solr.service.ports.http }}
+{{- $zookeeper := include "medcat-trainer-helm.zookeeperName" . }}
+{{- $selector := include "medcat-trainer-helm.dependencySelector" (dict "name" "solr" "component" "solr" "release" .Release.Name) }}
+{{- $zkHosts := list }}
+{{- range $index := until (int $solr.zookeeper.replicaCount) }}
+  {{- $zkHosts = append $zkHosts (printf "%s-%d.%s-headless.%s.svc.%s:2181" $zookeeper $index $zookeeper $.Release.Namespace $.Values.clusterDomain) }}
+{{- end }}
+{{- if $solr.auth.enabled }}
+  {{- fail "The bundled Solr configuration does not provision authentication. See the MedCAT Trainer chart README." }}
+{{- end }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $name }}
+  labels: {{ $selector | nindent 4 }}
+automountServiceAccountToken: false
+---
+{{- range $service := list $name (printf "%s-headless" $name) }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $service }}
+  labels: {{ $selector | nindent 4 }}
+spec:
+  {{- if ne $service $name }}
+  clusterIP: None
+  publishNotReadyAddresses: true
+  {{- end }}
+  selector: {{ $selector | nindent 4 }}
+  ports:
+    - name: tcp-client
+      port: {{ $port }}
+      targetPort: http
+---
+{{ end -}}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ $name }}
+  labels: {{ $selector | nindent 4 }}
+spec:
+  replicas: {{ $solr.replicaCount }}
+  serviceName: {{ $name }}-headless
+  podManagementPolicy: Parallel
+  selector:
+    matchLabels: {{ $selector | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- with $solr.podLabels }}
+        {{- toYaml (omit . "app.kubernetes.io/name" "app.kubernetes.io/instance" "app.kubernetes.io/component") | nindent 8 }}
+        {{- end }}
+        {{- $selector | nindent 8 }}
+    spec:
+      serviceAccountName: {{ $name }}
+      automountServiceAccountToken: false
+      securityContext:
+        runAsUser: 8983
+        runAsGroup: 8983
+        fsGroup: 8983
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: solr
+          image: {{ printf "%s:%s" $solr.image.repository $solr.image.tag | quote }}
+          imagePullPolicy: {{ $solr.image.pullPolicy }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          args:
+            - solr-foreground
+            - -c
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: SOLR_HOST
+              value: $(POD_NAME).{{ $name }}-headless.{{ .Release.Namespace }}.svc.{{ .Values.clusterDomain }}
+            - name: SOLR_HOST_BIND
+              value: "0.0.0.0"
+            - name: SOLR_PORT
+              value: {{ $port | quote }}
+            - name: ZK_HOST
+              value: {{ join "," $zkHosts | quote }}
+          ports:
+            - name: http
+              containerPort: {{ $port }}
+          startupProbe:
+            httpGet:
+              path: /solr/admin/info/system
+              port: http
+            periodSeconds: 5
+            failureThreshold: 24
+          readinessProbe:
+            httpGet:
+              path: /solr/admin/info/system
+              port: http
+          volumeMounts:
+            - name: data
+              mountPath: /var/solr
+  volumeClaimTemplates: {{ include "medcat-trainer-helm.dependencyClaim" $solr.persistence | nindent 4 }}

@@ -24,12 +24,3 @@ maintainers:
     url: https://github.com/CogStack
 
 icon: "https://avatars.githubusercontent.com/u/28688163"
-
-dependencies:
-  - name: solr
-    version: "9.6.10"
-    repository: "oci://registry-1.docker.io/bitnamicharts"
-  - name: postgresql
-    version: 16.7.27
-    repository: "oci://registry-1.docker.io/bitnamicharts"
-    condition: postgresql.enabled
