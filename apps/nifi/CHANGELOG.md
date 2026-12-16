@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.5.0](https://github.com/CogStack/cogstack-platform/compare/nifi-v2.4.0...nifi-v2.5.0) (2026-12-16)
+
+
+### Features
+
+* mcat trainer chart review ([#326](https://github.com/CogStack/cogstack-platform/issues/326)) ([4776e44](https://github.com/CogStack/cogstack-platform/commit/4776e443e1a36ee9085110af88e29f492249dfcc))
+
 ## [2.4.0](https://github.com/CogStack/cogstack-platform/compare/nifi-v2.3.0...nifi-v2.4.0) (2026-12-08)
 
 
