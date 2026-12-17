@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://cogstack.org/wp-content/uploads/2023/10/Cogstack-Logo-Landcape-Dark.svg" alt="CogStack AI Logo" width="400"/>
+  <img src="https://cogstack.org/wp-content/uploads/2026/08/cogstack-logo.svg" alt="CogStack AI Logo" width="400"/>
 
 </p>
 <p align="center">
