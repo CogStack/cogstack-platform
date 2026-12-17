@@ -11,8 +11,9 @@ COMPOSE_DEV := $(COMPOSE_BASE) -f docker-compose.dev.yml
 COMPOSE_PROD := $(COMPOSE_BASE) -f docker-compose.prod.yml
 
 define CHECK_TLS_FILES
+security_dir="$$($(COMPOSE_DEFAULT) config --environment | sed -n 's/^SECURITY_DIR=//p')" || exit $$?; \
 for cert in opensearch/opensearch-shared.crt opensearch/opensearch-shared.key root/root-ca.pem; do \
-	file="$${SECURITY_DIR:-../../../deployment/security}/certificates/$$cert"; \
+	file="$${security_dir:-../../../deployment/security}/certificates/$$cert"; \
 	if [ ! -f "$$file" ] || [ ! -r "$$file" ] || [ ! -s "$$file" ]; then \
 		printf 'TLS file missing, empty, or unreadable: %s\n' "$$file" >&2; exit 1; \
 	fi; \

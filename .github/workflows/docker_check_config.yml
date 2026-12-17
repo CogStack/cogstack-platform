@@ -1,0 +1,32 @@
+name: docker_check_config
+
+on:
+  push:
+    branches: ['**']
+    paths: &paths
+      - 'apps/**/docker/**'
+      - 'apps/**/env/**'
+      - '!apps/cohorter/**'
+      - '!apps/observability/**'
+      - 'deployment/env/**'
+      - '.github/workflows/docker_check_config.yml'
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-config:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Validate Compose configurations
+        shell: bash
+        run: |
+          for app in jupyter-hub medcat-trainer nginx nifi ocr-service openbao opensearch opensearch-dashboards pgsql; do
+            echo "Checking $app"
+            make -C "apps/$app/docker" check-config
+          done

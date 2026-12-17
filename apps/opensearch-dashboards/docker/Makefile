@@ -16,8 +16,10 @@ COMPOSE_PROD := $(COMPOSE_BASE) -f docker-compose.prod.yml
 KIBANA_PASSWORD_FALLBACK := $${KIBANA_PASSWORD:-check-config-placeholder}
 
 define CHECK_TLS_FILES
+security_dir="$$(KIBANA_PASSWORD="$(KIBANA_PASSWORD_FALLBACK)" $(COMPOSE_DEFAULT) config --environment | \
+	sed -n 's/^SECURITY_DIR=//p')" || exit $$?; \
 for cert in opensearch/es_kibana_client.pem opensearch/es_kibana_client.key root/root-ca.pem; do \
-	file="$${SECURITY_DIR:-../../../deployment/security}/certificates/$$cert"; \
+	file="$${security_dir:-../../../deployment/security}/certificates/$$cert"; \
 	if [ ! -f "$$file" ] || [ ! -r "$$file" ] || [ ! -s "$$file" ]; then \
 		printf 'TLS file missing, empty, or unreadable: %s\n' "$$file" >&2; exit 1; \
 	fi; \
