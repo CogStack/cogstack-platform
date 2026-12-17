@@ -1,22 +1,21 @@
-SHELL := /usr/bin/env bash
-.SHELLFLAGS := -o pipefail -c
-.DEFAULT_GOAL := help
-
-GENERAL_ENV_FILE := $(or $(COGSTACK_GENERAL_ENV_FILE),../../../deployment/env/general.env)
+APP_NAME := NiFi
 COMPOSE_ENV_FILE := $(or $(COGSTACK_NIFI_ENV_FILE),../env/nifi.env)
-COMPOSE_DEFAULT := docker compose --env-file "$(GENERAL_ENV_FILE)" \
-	--env-file "$(COMPOSE_ENV_FILE)" $(if $(wildcard .env),--env-file .env)
-COMPOSE_BASE := $(COMPOSE_DEFAULT) -f docker-compose.base.yml
+COMPOSE_MODES := dev prod
+TLS_FILES := root/root-ca.pem nifi/nifi-{keystore,truststore}.jks nginx/tls.{crt,key}
+EXTRA_TARGETS := load-env show-env build-image start-dev-build stop-all \
+	delete-prod delete-dev delete-all delete-dev-volumes delete-dev-images
+
+include ../../make/docker.mk
+
 COMPOSE_DEV := docker compose --env-file "$(GENERAL_ENV_FILE)" \
 	--env-file ../../../deployment/env/certificates.env \
 	--env-file ../../../deployment/env/authentication.env \
 	--env-file "$(COMPOSE_ENV_FILE)" \
 	$(if $(wildcard .env),--env-file .env) \
 	-f docker-compose.base.yml -f docker-compose.dev.yml
-COMPOSE_PROD := $(COMPOSE_BASE) -f docker-compose.prod.yml
 
-  # Match local image ownership using the effective Compose environment.
-define WITH_DEV_IDS
+# Match local image ownership using the effective Compose environment.
+define DEV_SETUP
 ids="$$($(COMPOSE_DEV) config --environment | \
 	awk -F= '$$1 == "COGSTACK_LOCAL_UID" {uid = $$2} \
 		$$1 == "COGSTACK_LOCAL_GID" {gid = $$2} \
@@ -27,36 +26,8 @@ if [[ "$$COGSTACK_LOCAL_UID" == 0 ]]; then export COGSTACK_LOCAL_UID=1000; fi; \
 if [[ "$$COGSTACK_LOCAL_GID" == 0 ]]; then export COGSTACK_LOCAL_GID=1000; fi;
 endef
 
-define CHECK_TLS_FILES
-security_dir="$$($(1) config --environment | sed -n 's/^SECURITY_DIR=//p')" || exit $$?; \
-for cert in root/root-ca.pem nifi/nifi-{keystore,truststore}.jks nginx/tls.{crt,key}; do \
-	file="$${security_dir:-../../../deployment/security}/certificates/$$cert"; \
-	if [ ! -f "$$file" ] || [ ! -r "$$file" ] || [ ! -s "$$file" ]; then \
-		printf 'TLS file missing, empty, or unreadable: %s\n' "$$file" >&2; exit 1; \
-	fi; \
-done;
-endef
-
-.PHONY: help load-env show-env check-config check-tls build-image \
-	start start-dev start-dev-build start-prod stop stop-dev stop-prod stop-all \
-	logs logs-dev delete-prod delete-dev delete-all delete-dev-volumes delete-dev-images
-
-# Utilities
-
-help: ## List available targets and their descriptions
-	@printf '%s\n' 'NiFi Docker commands'
-	@awk -F ':.*## ' ' \
-		/^# / { labels[++count] = substr($$0, 3); next } \
-		NF == 2 && $$1 ~ /^[[:alnum:]_-]+$$/ { \
-			labels[++count] = $$1; descriptions[count] = $$2; \
-			if (length($$1) > width) width = length($$1); \
-		} \
-		END { \
-			for (i = 1; i <= count; i++) { \
-				if (i in descriptions) printf "  %-*s  %s\n", width, labels[i], descriptions[i]; \
-				else printf "\n%s\n", labels[i]; \
-			} \
-		}' $(MAKEFILE_LIST)
+START_DEV = $(DEV_SETUP) $(call CHECK_TLS_FILES,$(COMPOSE_DEV)) $(COMPOSE_DEV) up -d nifi nifi-nginx
+START_PROD = $(call CHECK_TLS_FILES,$(COMPOSE_PROD)) $(COMPOSE_PROD) up -d
 
 load-env: ## Load variables from export_env_vars.sh in a subshell
 	@source ./export_env_vars.sh
@@ -64,53 +35,14 @@ load-env: ## Load variables from export_env_vars.sh in a subshell
 show-env: ## Print sorted Compose environment variables
 	@$(COMPOSE_DEFAULT) config --environment | sort
 
-check-config: ## Validate the default, dev and prod Compose configurations
-	@$(COMPOSE_DEFAULT) config --quiet
-	@$(WITH_DEV_IDS) $(COMPOSE_DEV) config --quiet
-	@$(COMPOSE_PROD) config --quiet
-
-check-tls: ## Check the TLS files required by NiFi and NGINX
-	@$(call CHECK_TLS_FILES,$(COMPOSE_DEFAULT))
-
 build-image: ## Build the local NiFi image without starting services
-	@$(WITH_DEV_IDS) $(COMPOSE_DEV) build nifi
-
-# Start services
-
-start: check-tls ## Start the default NiFi and NGINX stack
-	@$(COMPOSE_DEFAULT) up -d
-
-start-dev: ## Start NiFi and NGINX with local builds
-	@$(WITH_DEV_IDS) $(call CHECK_TLS_FILES,$(COMPOSE_DEV)) \
-		$(COMPOSE_DEV) up -d nifi nifi-nginx
+	@$(DEV_SETUP) $(COMPOSE_DEV) build nifi
 
 start-dev-build: ## Build and start the development stack
-	@$(WITH_DEV_IDS) $(call CHECK_TLS_FILES,$(COMPOSE_DEV)) \
+	@$(DEV_SETUP) $(call CHECK_TLS_FILES,$(COMPOSE_DEV)) \
 		$(COMPOSE_DEV) up -d --build nifi nifi-nginx
 
-start-prod: ## Start the published NiFi and NGINX images on cogstack-net
-	@$(call CHECK_TLS_FILES,$(COMPOSE_PROD)) $(COMPOSE_PROD) up -d
-
-# Stop services
-
-stop: ## Stop the default NiFi and NGINX stack and retain its containers
-	@$(COMPOSE_DEFAULT) stop
-
-stop-dev: ## Stop the NiFi dev services
-	@$(COMPOSE_DEV) stop
-
-stop-prod: ## Stop the NiFi prod services
-	@$(COMPOSE_PROD) stop
-
 stop-all: stop stop-dev ## Stop the default, production and development stacks
-
-# Logs
-
-logs: ## Follow NiFi and NGINX logs
-	@$(COMPOSE_DEFAULT) logs -f
-
-logs-dev: ## Follow the development stack logs
-	@$(COMPOSE_DEV) logs -f
 
 # Delete local resources
 

@@ -4,10 +4,12 @@ on:
   push:
     branches: ['**']
     paths: &paths
+      - 'apps/make/**'
       - 'apps/**/docker/**'
       - 'apps/**/env/**'
       - '!apps/cohorter/**'
       - '!apps/observability/**'
+      - '!apps/openbao/**'
       - 'deployment/env/**'
       - '.github/workflows/docker_check_config.yml'
   pull_request:
@@ -26,7 +28,7 @@ jobs:
       - name: Validate Compose configurations
         shell: bash
         run: |
-          for app in jupyter-hub medcat-trainer nginx nifi ocr-service openbao opensearch opensearch-dashboards pgsql; do
+          for app in jupyter-hub medcat-trainer nginx nifi ocr-service opensearch opensearch-dashboards pgsql; do
             echo "Checking $app"
             make -C "apps/$app/docker" check-config
           done
