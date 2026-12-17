@@ -32,7 +32,7 @@ services:
     networks: [cognet]
 
   medcat-trainer-nginx:
-    image: ${MEDCAT_NGINX_IMAGE:-cogstacksystems/nginx:latest}
+    image: ${MEDCAT_TRAINER_NGINX_IMAGE:-cogstacksystems/nginx:latest}
     restart: always
     shm_size: ${NGINX_SHM_SIZE:-512mb}
     environment:
