@@ -7,4 +7,4 @@ services:
 
 networks:
   cognet:
-    name: opensearch-dev-net
+    name: ${COGSTACK_DOCKER_NETWORK}

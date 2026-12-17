@@ -12,7 +12,7 @@ _cogstack_load_environment() {
   local deploy_path
   deploy_path="$(cd "$(dirname "$loader_path")" && pwd)" || return 1
   local relative_files=(
-    ../env/general.env
+    ../../../deployment/env/general.env
     ../env/nifi.env
   )
   local relative_file selected_file variable_name file_name

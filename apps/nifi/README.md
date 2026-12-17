@@ -13,8 +13,8 @@ production configurations use `cogstacksystems/nifi` and `cogstacksystems/nginx`
 
 Edit `apps/nifi/env/nifi.env` directly. For a new checkout, create it with the
 settings below. This file also supplies NiFi and NGINX settings when rendering
-Helm values. For Docker, create `apps/nifi/env/general.env` for shared settings.
-It can be empty. Both files are Git-ignored.
+Helm values. For Docker, shared settings live in the repository-wide
+`deployment/env/general.env`. `nifi.env` is Git-ignored.
 
 ```dotenv
 NIFI_DOCKER_CPU_MIN=1
@@ -49,7 +49,7 @@ for additional settings.
 ### TLS certificates
 
 Compose uses `deployment/security/certificates/` by default. To select a bundle,
-set `SECURITY_DIR` in `apps/nifi/env/general.env` to the absolute path of the
+set `SECURITY_DIR` in `deployment/env/certificates.env` to the absolute path of the
 directory containing `certificates/`.
 
 ```dotenv
@@ -90,7 +90,7 @@ Run these commands from `apps/nifi/docker/`:
 | `make check-config` | Resolve and validate all three Compose configurations using the env files. |
 | `make start` | Use `docker-compose.yml` to start published images with a Compose-managed `cogstack-net`. |
 | `make start-dev` | Start NiFi and NGINX with the dev settings. |
-| `make start-dev-build` | Apply `docker-compose.dev.yml` over the base, build both images locally, mount editable NiFi resources and dev data, and use `nifi-dev-net`. |
+| `make start-dev-build` | Apply `docker-compose.dev.yml` over the base, build both images locally, mount editable NiFi resources and dev data, and join the shared `cogstack-net` network. |
 | `make start-prod` | Apply `docker-compose.prod.yml` over the base and start published images on an existing `cogstack-net`. |
 
 Default and prod use Compose project `nifi` and share its named volumes. Dev uses

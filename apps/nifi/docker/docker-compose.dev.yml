@@ -36,4 +36,4 @@ services:
 
 networks:
   cognet:
-    name: nifi-dev-net
+    name: ${COGSTACK_DOCKER_NETWORK}

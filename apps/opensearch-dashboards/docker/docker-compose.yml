@@ -2,4 +2,6 @@ name: opensearch-dashboards
 
 include:
   - path: [docker-compose.base.yml, docker-compose.prod.yml]
-    env_file: ../env/opensearch-dashboards.env
+    env_file:
+      - ../../../deployment/env/general.env
+      - ../env/opensearch-dashboards.env

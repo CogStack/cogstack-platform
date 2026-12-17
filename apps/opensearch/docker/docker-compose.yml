@@ -2,4 +2,6 @@ name: opensearch
 
 include:
   - path: docker-compose.base.yml
-    env_file: ../env/opensearch.env
+    env_file:
+      - ../../../deployment/env/general.env
+      - ../env/opensearch.env

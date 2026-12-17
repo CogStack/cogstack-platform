@@ -37,11 +37,12 @@ For dev, run this from each app's `docker/` directory, starting with OpenSearch.
 Use `opensearch-dashboards.env` for Dashboards.
 
 ```bash
-docker compose --env-file ../env/opensearch.env \
+docker compose --env-file ../../../deployment/env/general.env \
+  --env-file ../env/opensearch.env \
   -f docker-compose.base.yml -f docker-compose.dev.yml up -d
 ```
 
-Dev uses the bundled Security users and a separate network. The corresponding
+Dev uses the bundled Security users and joins the shared `cogstack-net` network. The corresponding
 `docker-compose.prod.yml` overlay joins an existing `cogstack-net`. OpenSearch
 stores indexes and Security state in `opensearch_data` or `opensearch-dev_data`,
 which survive `docker compose down`.

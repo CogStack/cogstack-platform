@@ -8,9 +8,10 @@ echo "🔧 Running $(basename "$0")..."
 set -a
 
 ENV_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/./env/"
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
 env_files=(
-            $ENV_DIR"general.env"
+            "$REPO_ROOT/deployment/env/general.env"
             $ENV_DIR"ocr_service.env"
           )
 

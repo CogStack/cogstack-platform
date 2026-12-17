@@ -25,13 +25,13 @@ services:
       - "${NGINX_GATEWAY_BIND}:${NGINX_GATEWAY_PUBLIC_PORT}:8443"
     volumes:
       - type: bind
-        source: ${SECURITY_DIR}/certificates/nginx
+        source: ${SECURITY_DIR:-../../../deployment/security}/certificates/nginx
         target: /certificates
         read_only: true
         bind:
           create_host_path: false
       - type: bind
-        source: ${SECURITY_DIR}/certificates/root/root-ca.pem
+        source: ${SECURITY_DIR:-../../../deployment/security}/certificates/root/root-ca.pem
         target: /etc/nginx/upstream-ca.pem
         read_only: true
         bind:

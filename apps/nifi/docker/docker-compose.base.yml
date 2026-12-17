@@ -11,7 +11,7 @@ services:
     restart: unless-stopped
     shm_size: ${NIFI_DOCKER_SHM_SIZE:-1g}
     env_file:
-      - "${COGSTACK_GENERAL_ENV_FILE:-../env/general.env}"
+      - "${COGSTACK_GENERAL_ENV_FILE:-../../../deployment/env/general.env}"
       - "${COGSTACK_NIFI_ENV_FILE:-../env/nifi.env}"
     environment:
       # Apache's native startup settings; existing deployment env names remain supported.
@@ -129,4 +129,4 @@ volumes:
 
 networks:
   cognet:
-    name: cogstack-net
+    name: ${COGSTACK_DOCKER_NETWORK}

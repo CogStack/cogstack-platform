@@ -31,7 +31,7 @@ The previous version of the jupyter notebook provided a simple but common enviro
 
 ## Usage & configuration
 
-ENV variables are located in: [env/jupyter.env](./env/jupyter.env) and [env/general.env](./env/general.env).\
+ENV variables are located in: [env/jupyter.env](./env/jupyter.env) and the repository-wide [deployment/env/general.env](../../deployment/env/general.env).\
 Please check the ENV file for additional information, every variable is commented and described.
 
 ## Python packages installed
@@ -105,7 +105,7 @@ For any other commands that are available but may not be listed here, please che
 
 This structure keeps the base clean while allowing environment-specific overlays.
 
-Check the [env/general.env](./env/general.env), set the `CPU_ARCHITECTURE` variable to whatever you need, the default for most Laptops/PCs is `amd64`, if you have an ARM laptop/device then set to `arm64`, that should suffice.
+Check the repository-wide [deployment/env/general.env](../../deployment/env/general.env), set the `CPU_ARCHITECTURE` variable to whatever you need, the default for most Laptops/PCs is `amd64`, if you have an ARM laptop/device then set to `arm64`, that should suffice.
 
 After provisioning the TLS files and cookie secret, build and start the dev stack from the repository root:
 

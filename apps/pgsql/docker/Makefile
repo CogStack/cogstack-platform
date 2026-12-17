@@ -2,7 +2,7 @@
 
 POSTGRES_AUTH_FILE ?= ../../../deployment/env/authentication.env
 COMPOSE_DEFAULT := docker compose
-COMPOSE_BASE := docker compose --env-file ../env/general.env \
+COMPOSE_BASE := docker compose --env-file ../../../deployment/env/general.env \
 	--env-file "$(POSTGRES_AUTH_FILE)" --env-file ../env/pgsql.env \
 	-f docker-compose.base.yml
 COMPOSE_DEV := $(COMPOSE_BASE) -f docker-compose.dev.yml

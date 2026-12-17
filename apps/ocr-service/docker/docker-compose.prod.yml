@@ -12,4 +12,4 @@ services:
 networks:
   cognet:
     external: true
-    name: cogstack-net
+    name: ${COGSTACK_DOCKER_NETWORK}
