@@ -27,6 +27,6 @@ volumes:
 
 networks:
   cognet:
-    name: ${COGSTACK_DOCKER_NETWORK}
+    name: ${COGSTACK_DOCKER_NETWORK:-cogstack-net}
 
 

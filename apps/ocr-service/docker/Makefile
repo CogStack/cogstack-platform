@@ -20,7 +20,7 @@ endef
 
 .PHONY: up down restart build logs logs-dev logs-text logs-text-dev health-check \
 	start start-dev start-dev-build start-prod stop-dev stop-prod \
-	stop-all load-env show-env
+	stop-all load-env show-env check-config
 
 # utility commands
 
@@ -32,6 +32,11 @@ load-env:
 
 show-env:
 	${WITH_ENV} >/dev/null 2>&1; printenv | grep -E "^(OCR|OCR_SERVICE)" | sort
+
+check-config: ## Validate the default, dev and prod Compose configurations
+	$(WITH_ENV) docker compose -f $(COMPOSE_BASE) -f docker-compose.yml config --quiet
+	$(WITH_ENV) docker compose -f $(COMPOSE_BASE) -f $(COMPOSE_DEV) config --quiet
+	$(WITH_ENV) docker compose -f $(COMPOSE_BASE) -f $(COMPOSE_PROD) config --quiet
 
 logs-dev:
 	docker logs -f --tail 10000 ${CONTAINER_NAME_DEV}

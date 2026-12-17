@@ -16,7 +16,7 @@ endef
 
 .PHONY: help load-env show-env logs-dev logs health-check jupyter-generate-cookie-secret \
 	start-dev start-dev-build start start-prod stop-dev stop-prod stop-all \
-	delete-prod delete-dev delete-all
+	delete-prod delete-dev delete-all check-config
 
 
 # Utilities
@@ -26,6 +26,11 @@ load-env: ## Load environment variables for this recipe
 
 show-env: ## Print JUPYTER environment variables
 	${WITH_ENV} >/dev/null 2>&1; printenv | grep -E "^(JUPYTER)" | sort
+
+check-config: ## Validate the default, dev and prod Compose configurations
+	$(WITH_ENV) docker compose -f $(COMPOSE_BASE) -f docker-compose.yml config --quiet
+	$(WITH_ENV) docker compose -f docker-compose.dev.yml config --quiet
+	$(WITH_ENV) docker compose -f $(COMPOSE_BASE) -f docker-compose.prod.yml config --quiet
 
 logs-dev: ## Follow the development container logs
 	docker logs -f --tail 10000 ${CONTAINER_NAME_DEV}
