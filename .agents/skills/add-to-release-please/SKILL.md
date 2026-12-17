@@ -23,16 +23,14 @@ Register a package so release-please can version it, write changelogs, and creat
 
 ### 1. Work out the path
 
-Work out the path to use, or ask the user what path to use.
-
-The path is the package key in both config files (repo-relative directory). Confirm it exists and is not already in `release-please-config.json`.
+Use the existing repository-relative directory as the package key in both config files. Check `release-please-config.json` for an existing entry first.
 
 | Kind | Path examples |
 |---|---|
-| App | `apps/cogstack-cohorter` |
-| Helm chart | `deployment/charts/medcat-service-helm` |
+| App | `apps/ocr-service` |
+| Helm chart | `deployment/charts/ocr-service` |
 
-Helm charts in this repo are directories under `deployment/charts/<chart>/` with a `Chart.yaml`. The package key is that directory. See [Helm charts](#helm-charts) before editing.
+Apps and charts are separate packages. See [Helm charts](#helm-charts) for the chart component and tag.
 
 ### 2. Update `release-please-config.json`
 
@@ -61,7 +59,7 @@ Add under `packages`. Match the file's 4-space indent.
 | `helm` | Chart dir with `Chart.yaml` | `version` |
 | `simple` | No single root version file, or nested API + frontend | CHANGELOG only; use `extra-files` for nested bumps |
 
-`component` is the git tag prefix: `{component}-v{version}` (e.g. `cohorter-v0.7.0`). Helm charts retain `helm-charts/<chart>` as their component, independently of their package path under `deployment/charts/`, so the tag remains `helm-charts/<chart>-v<version>`.
+Tags use `{component}-v{version}`, for example `cohorter-v0.7.0`.
 
 **`extra-files`** (paths relative to the package directory) — e.g. python API + node frontend under `simple`:
 
@@ -80,7 +78,7 @@ Add under `packages`. Match the file's 4-space indent.
 ]
 ```
 
-### Python projects with `uv.lock` (and `uv … --locked`)
+### Python projects with `uv.lock`
 
 `release-type: python` updates `pyproject.toml` only. `uv` also records the local project in `uv.lock` as a virtual package (`source = { virtual = "." }`). Installs that use `uv sync --locked` / `uv pip install --locked` (or Docker builds that copy the lockfile and pass `--locked`) fail if that lock entry’s version does not match `pyproject.toml`.
 
@@ -102,14 +100,12 @@ This is sourced from [release-please#2561](https://github.com/googleapis/release
 
 ### Helm charts
 
-Copy an existing chart entry such as `deployment/charts/medcat-service-helm`. Charts here always use `release-type` `helm`, `component` `helm-charts/<chart>`, and these changelog sections. Do not add `extra-files`.
-
-`<chart>` is the directory name (for example `ocr-service-helm`). It must match `name` in `Chart.yaml`, and the chart directory must sit directly under `deployment/charts/`.
+Use the directory under `deployment/charts/` for the package key and the `name` in `Chart.yaml` for the component suffix. The publish workflow matches tags by chart name. For example, [deployment/charts/ocr-service](../../../deployment/charts/ocr-service/Chart.yaml) uses `helm-charts/ocr-service-helm`. Keep the chart changelog sections below and omit `extra-files`.
 
 ```json
-"deployment/charts/<chart>": {
+"deployment/charts/<directory>": {
     "release-type": "helm",
-    "component": "helm-charts/<chart>",
+    "component": "helm-charts/<chart-name>",
     "changelog-path": "CHANGELOG.md",
     "bump-minor-pre-major": false,
     "bump-patch-for-minor-pre-major": false,
@@ -133,7 +129,7 @@ Update `.release-please-manifest.json` by finding the most recent version based 
 
 The manifest value is the **last released** version. The next tag is a bump from that version (`0.1.0` plus a `feat` commit becomes `0.2.0`).
 
-1. `git tag -l '*<name>*' | sort -V`
+1. `git tag -l '<component>-v*' --sort=version:refname`
 2. Take the highest semver; strip the prefix (`helm-charts/medcat-service-helm-v0.6.0` → `0.6.0`)
 3. If the user states a version, confirm it against git tags
 4. If tags exist, add `"<path>": "<version>"` (same path key as in the config)
@@ -158,6 +154,6 @@ rg -n '<old-prefix>|tags:' .github/workflows/<package>*
 - [ ] Path chosen (or confirmed with user)
 - [ ] `packages` entry in `release-please-config.json`
 - [ ] Helm charts use the path, `component`, and `changelog-sections` from [Helm charts](#helm-charts)
-- [ ] Python packages with `uv.lock` include the `uv.lock` `extra-files` entry from [Python projects with `uv.lock`](#python-projects-with-uvlock-and-uv--locked)
+- [ ] Python packages with `uv.lock` include the `uv.lock` `extra-files` entry from [Python projects with `uv.lock`](#python-projects-with-uvlock)
 - [ ] Manifest entry is the latest git tag, or `0.0.0` plus `initial-version` when the package has never been released
 - [ ] Workflows updated if the tag prefix changed, except Helm charts that already match `helm-charts/*-v*.*.*`
