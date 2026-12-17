@@ -56,7 +56,7 @@ jobs:
         run: |
           set -euo pipefail
           set -a
-          source env/general.env
+          source ../../deployment/env/general.env
           source env/jupyter.env
           set +a
 
@@ -107,9 +107,9 @@ jobs:
           source ../export_env_vars.sh >/dev/null 2>&1 || true
           set +a
 
-          docker compose -f docker-compose.base.yml -f docker-compose.yml ps \
+          docker compose ps \
             > /tmp/docker-smoke/compose-ps.txt 2>&1 || true
-          docker compose -f docker-compose.base.yml -f docker-compose.yml logs --no-color \
+          docker compose logs --no-color \
             > /tmp/docker-smoke/compose-logs.txt 2>&1 || true
 
       - name: Upload docker diagnostics
@@ -125,4 +125,4 @@ jobs:
         run: |
           set -euo pipefail
           cd docker
-          make stop-all || true
+          make down || true

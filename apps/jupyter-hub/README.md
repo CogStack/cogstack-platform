@@ -78,32 +78,39 @@ This creates or replaces `apps/jupyter-hub/config/jupyterhub_cookie_secret` with
 
 This folder contains a modular Docker Compose setup for running the CogStack Jupyter Hub across multiple environments.
 
-    ```bash
-        docker/
-        ├── docker-compose.base.yml        # Canonical base definition
-        ├── docker-compose.yml             # Extends the base (always loaded)
-        ├── docker-compose.override.yml    # Local overrides (auto-loaded)
-        ├── docker-compose.dev.yml         # Dev overrides
-        ├── docker-compose.prod.yml        # Prod overrides
-        ├── Makefile                       # Helper commands (up, down, ps, show-env)
-        └── export_env_vars.sh             # Loads ../env/*.env files
-    ```
+```text
+docker/
+├── docker-compose.base.yml    # Common service definitions
+├── docker-compose.yml         # Default entry point and environment files
+├── docker-compose.dev.yml     # Local build overlay
+├── docker-compose.prod.yml    # Shared external network overlay
+└── Makefile
+```
 
 ### 🧩 Usage
 
-- **Local:** `make start` → uses base + override (bridge network)
+- **Config check:** `make check-config`
+- **Local:** `make start` → uses the default Compose entry point
 - **Dev:** `make start-dev` → uses base + dev overrides
 - **Prod:** `make start-prod` → uses base + prod overrides
-- **Stop:** `make down`  
+- **Stop:** `make stop`, `make stop-dev`, or `make stop-prod`
+- **Remove containers:** `make down`, `make down-dev`, or `make down-prod`
 - **Load envs:** `make load-env`
 - **Show envs:** `make show-env`
 - **Show logs:** `make logs`, `make logs-dev` - dev container
 - **Health check:** `make health-check`
-- **Stop all containers:** `make stop-all`
+- **Stop all containers:** `make stop-all` (use `make down-all` to remove them)
 
-For any other commands that are available but may not be listed here, please check the [Makefile](./docker/Makefile).
+Run `make help` from the `docker/` directory for all [Makefile commands](./docker/Makefile).
 
-This structure keeps the base clean while allowing environment-specific overlays.
+The default Compose configuration and Makefile load the shared
+`deployment/env/general.env` and app-specific `env/jupyter.env`.
+Default and production use the project name `jupyter-hub`; development uses
+`jupyter-hub-dev`. The existing development volume names are retained.
+If an earlier deployment used the generic `docker` project, stop and remove
+those containers with its previous Compose configuration before starting the
+new project. Preserve the named volumes. Set `JUPYTER_HUB_DEV_VOLUME_PREFIX`
+to the existing volume prefix if you previously used a custom project name.
 
 Check the repository-wide [deployment/env/general.env](../../deployment/env/general.env), set the `CPU_ARCHITECTURE` variable to whatever you need, the default for most Laptops/PCs is `amd64`, if you have an ARM laptop/device then set to `arm64`, that should suffice.
 
@@ -263,4 +270,5 @@ This feature is currently experimental, it requires admins to add users to the s
 
 ## DEVELOPING
 
-Please make sure to set JUPYTER_HUB_DOCKER_CONTAINER_NAME="cogstack-jupyter-hub-dev" in the `env/jupyter.env` otherwise singleuser containers won't be able to start.
+The dev Compose overlay sets `JUPYTER_HUB_DOCKER_CONTAINER_NAME=cogstack-jupyter-hub-dev`.
+Keep this value consistent with the Hub container name when customizing the dev stack.

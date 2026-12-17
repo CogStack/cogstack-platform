@@ -2,15 +2,18 @@ SHELL := /usr/bin/env bash
 .SHELLFLAGS := -o pipefail -c
 .DEFAULT_GOAL := help
 
-DC_START_CMD := up -d
-DC_STOP_CMD := stop
-DC_DELETE_CMD := rm --force --stop
-COMPOSE_BASE := docker-compose.base.yml
-COMPOSE_DEV := docker compose --env-file ../../../deployment/env/certificates.env \
+GENERAL_ENV_FILE := $(or $(COGSTACK_GENERAL_ENV_FILE),../../../deployment/env/general.env)
+COMPOSE_ENV_FILE := $(or $(COGSTACK_NIFI_ENV_FILE),../env/nifi.env)
+COMPOSE_DEFAULT := docker compose --env-file "$(GENERAL_ENV_FILE)" \
+	--env-file "$(COMPOSE_ENV_FILE)" $(if $(wildcard .env),--env-file .env)
+COMPOSE_BASE := $(COMPOSE_DEFAULT) -f docker-compose.base.yml
+COMPOSE_DEV := docker compose --env-file "$(GENERAL_ENV_FILE)" \
+	--env-file ../../../deployment/env/certificates.env \
 	--env-file ../../../deployment/env/authentication.env \
+	--env-file "$(COMPOSE_ENV_FILE)" \
 	$(if $(wildcard .env),--env-file .env) \
-	-f $(COMPOSE_BASE) -f docker-compose.dev.yml
-COMPOSE_PROD := docker compose -f $(COMPOSE_BASE) -f docker-compose.prod.yml
+	-f docker-compose.base.yml -f docker-compose.dev.yml
+COMPOSE_PROD := $(COMPOSE_BASE) -f docker-compose.prod.yml
 
 define WITH_ENV
 source ./export_env_vars.sh || exit $$?;
@@ -28,8 +31,8 @@ endef
 WITH_START = $(WITH_ENV) $(CHECK_TLS_FILES)
 
 .PHONY: help load-env show-env check-config check-tls build-image \
-	start start-dev start-dev-build start-prod stop-dev stop-prod \
-	delete-dev delete-all delete-dev-volumes delete-dev-images
+	start start-dev start-dev-build start-prod stop stop-dev stop-prod stop-all \
+	logs logs-dev delete-prod delete-dev delete-all delete-dev-volumes delete-dev-images
 
 # Utilities
 
@@ -55,7 +58,9 @@ show-env: ## Print sorted environment variables after loading export_env_vars.sh
 	${WITH_ENV} >/dev/null 2>&1; printenv | sort
 
 check-config: ## Validate the default, dev and prod Compose configurations
-	@$(WITH_ENV) docker compose config --quiet && $(COMPOSE_DEV) config --quiet && $(COMPOSE_PROD) config --quiet
+	@$(WITH_ENV) $(COMPOSE_DEFAULT) config --quiet
+	@$(WITH_ENV) $(COMPOSE_DEV) config --quiet
+	@$(WITH_ENV) $(COMPOSE_PROD) config --quiet
 
 check-tls: ## Check the TLS files required by NiFi and NGINX
 	@$(WITH_ENV) $(CHECK_TLS_FILES)
@@ -73,33 +78,47 @@ build-image: ## Build the local NiFi image without starting services
 # Start services
 
 start: ## Start the default NiFi and NGINX stack
-	$(WITH_START) docker compose $(DC_START_CMD)
+	$(WITH_START) $(COMPOSE_DEFAULT) up -d
 
 start-dev: ## Start NiFi and NGINX with local builds
-	$(WITH_START) $(COMPOSE_DEV) $(DC_START_CMD) nifi nifi-nginx
+	$(WITH_START) $(COMPOSE_DEV) up -d nifi nifi-nginx
 
 start-dev-build: ## Build and start the development stack
-	$(WITH_START) $(COMPOSE_DEV) $(DC_START_CMD) --build nifi nifi-nginx
+	$(WITH_START) $(COMPOSE_DEV) up -d --build nifi nifi-nginx
 
 start-prod: ## Start the published NiFi and NGINX images on cogstack-net
-	$(WITH_START) $(COMPOSE_PROD) $(DC_START_CMD)
+	$(WITH_START) $(COMPOSE_PROD) up -d
 
 # Stop services
 
+stop: ## Stop the default NiFi and NGINX stack and retain its containers
+	@$(WITH_ENV) $(COMPOSE_DEFAULT) stop
+
 stop-dev: ## Stop the NiFi dev services
-	$(WITH_ENV) $(COMPOSE_DEV) $(DC_STOP_CMD) nifi nifi-nginx
+	@$(WITH_ENV) $(COMPOSE_DEV) stop
 
 stop-prod: ## Stop the NiFi prod services
-	$(WITH_ENV) $(COMPOSE_PROD) $(DC_STOP_CMD)
+	@$(WITH_ENV) $(COMPOSE_PROD) stop
+
+stop-all: stop stop-dev ## Stop the default, production and development stacks
+
+# Logs
+
+logs: ## Follow NiFi and NGINX logs
+	@$(WITH_ENV) $(COMPOSE_DEFAULT) logs -f
+
+logs-dev: ## Follow the development stack logs
+	@$(WITH_ENV) $(COMPOSE_DEV) logs -f
 
 # Delete local resources
 
 delete-dev: ## Stop and remove the development containers
-	$(WITH_ENV) $(COMPOSE_DEV) $(DC_DELETE_CMD) nifi nifi-nginx
+	@$(WITH_ENV) $(COMPOSE_DEV) rm --force --stop nifi nifi-nginx
 
-delete-all: delete-dev ## Stop and remove all local NiFi and NGINX containers
-	$(WITH_ENV) docker compose $(DC_DELETE_CMD) nifi nifi-nginx
-	$(WITH_ENV) $(COMPOSE_PROD) $(DC_DELETE_CMD) nifi nifi-nginx
+delete-prod: ## Stop and remove the default or production containers
+	@$(WITH_ENV) $(COMPOSE_PROD) rm --force --stop nifi nifi-nginx
+
+delete-all: delete-dev delete-prod ## Stop and remove all local NiFi and NGINX containers
 
 delete-dev-volumes: delete-dev ## Remove development containers and delete their volume data
 	@$(WITH_ENV) volumes="$$($(COMPOSE_DEV) config --format json | \

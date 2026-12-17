@@ -11,8 +11,8 @@ ENV_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/./env/"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
 env_files=(
-            "$REPO_ROOT/deployment/env/general.env"
-            $ENV_DIR"ocr_service.env"
+            "${OCR_SERVICE_ENV_FILE_PATH_GENERAL:-${COGSTACK_GENERAL_ENV_FILE:-$REPO_ROOT/deployment/env/general.env}}"
+            "${OCR_SERVICE_ENV_FILE_PATH_CONFIG_FULL_OCR:-${ENV_DIR}ocr_service.env}"
           )
 
 for env_file in "${env_files[@]}"; do

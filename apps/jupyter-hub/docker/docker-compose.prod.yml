@@ -1,9 +1,5 @@
-services:
-  cogstack-jupyter-hub:
-    networks:
-      - cognet
+name: jupyter-hub
 
 networks:
   cognet:
-    name: ${COGSTACK_DOCKER_NETWORK:-cogstack-net}
     external: true

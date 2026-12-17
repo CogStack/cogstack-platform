@@ -2,19 +2,13 @@ SHELL := /usr/bin/env bash
 .SHELLFLAGS := -o pipefail -c
 .DEFAULT_GOAL := help
 
-GENERAL_ENV_FILE := ../../../deployment/env/general.env
+GENERAL_ENV_FILE := $(or $(COGSTACK_GENERAL_ENV_FILE),../../../deployment/env/general.env)
 COMPOSE_ENV_FILE := ../env/opensearch.env
-COMPOSE_DEFAULT := docker compose
-COMPOSE_BASE := docker compose --env-file $(GENERAL_ENV_FILE) --env-file $(COMPOSE_ENV_FILE) -f docker-compose.base.yml
+COMPOSE_DEFAULT := docker compose --env-file "$(GENERAL_ENV_FILE)" \
+	--env-file "$(COMPOSE_ENV_FILE)" $(if $(wildcard .env),--env-file .env)
+COMPOSE_BASE := $(COMPOSE_DEFAULT) -f docker-compose.base.yml
 COMPOSE_DEV := $(COMPOSE_BASE) -f docker-compose.dev.yml
 COMPOSE_PROD := $(COMPOSE_BASE) -f docker-compose.prod.yml
-
-  # The Compose files declare `cognet` as an external network named after
-  # COGSTACK_DOCKER_NETWORK (cogstack-net). Create it on demand so `make start*`
-  # works standalone.
-define ENSURE_NETWORK
-docker network inspect $(1) >/dev/null 2>&1 || docker network create $(1) >/dev/null
-endef
 
 define CHECK_TLS_FILES
 for cert in opensearch/opensearch-shared.crt opensearch/opensearch-shared.key root/root-ca.pem; do \
@@ -51,15 +45,12 @@ check-tls: ## Check the TLS files bind-mounted by the Compose configuration
 	@$(CHECK_TLS_FILES)
 
 start: check-tls ## Start OpenSearch and wait for it to become healthy
-	@$(call ENSURE_NETWORK,cogstack-net)
 	@$(COMPOSE_DEFAULT) up -d --wait
 
 start-dev: check-tls ## Start OpenSearch against the dev stack and wait for it
-	@$(call ENSURE_NETWORK,cogstack-net)
 	@$(COMPOSE_DEV) up -d --wait
 
 start-prod: check-tls ## Start OpenSearch (base + prod) and wait for it to become healthy
-	@$(call ENSURE_NETWORK,cogstack-net)
 	@$(COMPOSE_PROD) up -d --wait
 
 stop: ## Stop OpenSearch and retain its data

@@ -1,18 +1,7 @@
-services:
-  ocr-service:
-    extends:
-      file: docker-compose.base.yml
-      service: ocr-service
-    networks:
-      - cognet
-  ocr-service-text-only:
-    extends:
-      file: docker-compose.base.yml
-      service: ocr-service-text-only
-    networks:
-      - cognet
+name: ocr-service
 
-networks:
-  cognet:
-    driver: bridge
-    name: ${COGSTACK_DOCKER_NETWORK:-cogstack-net}
+include:
+  - path: docker-compose.base.yml
+    env_file:
+      - ${OCR_SERVICE_ENV_FILE_PATH_GENERAL:-${COGSTACK_GENERAL_ENV_FILE:-../../../deployment/env/general.env}}
+      - ${OCR_SERVICE_ENV_FILE_PATH_CONFIG_FULL_OCR:-../env/ocr_service.env}

@@ -1,3 +1,5 @@
+name: nifi-dev
+
 services:
   nifi:
     container_name: cogstack-nifi
@@ -37,3 +39,20 @@ services:
 networks:
   cognet:
     name: ${COGSTACK_DOCKER_NETWORK:-cogstack-net}
+
+# Retain existing development repositories and flow configuration.
+volumes:
+  nifi-vol-conf:
+    name: "${NIFI_DEV_VOLUME_PREFIX:-docker_}nifi-vol-conf"
+  nifi-vol-logs:
+    name: "${NIFI_DEV_VOLUME_PREFIX:-docker_}nifi-vol-logs"
+  nifi-vol-provenance:
+    name: "${NIFI_DEV_VOLUME_PREFIX:-docker_}nifi-vol-provenance"
+  nifi-vol-database:
+    name: "${NIFI_DEV_VOLUME_PREFIX:-docker_}nifi-vol-database"
+  nifi-vol-flowfiles:
+    name: "${NIFI_DEV_VOLUME_PREFIX:-docker_}nifi-vol-flowfiles"
+  nifi-vol-content:
+    name: "${NIFI_DEV_VOLUME_PREFIX:-docker_}nifi-vol-content"
+  nifi-vol-state:
+    name: "${NIFI_DEV_VOLUME_PREFIX:-docker_}nifi-vol-state"

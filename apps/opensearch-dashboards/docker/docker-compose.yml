@@ -3,5 +3,5 @@ name: opensearch-dashboards
 include:
   - path: [docker-compose.base.yml, docker-compose.prod.yml]
     env_file:
-      - ../../../deployment/env/general.env
+      - ${COGSTACK_GENERAL_ENV_FILE:-../../../deployment/env/general.env}
       - ../env/opensearch-dashboards.env

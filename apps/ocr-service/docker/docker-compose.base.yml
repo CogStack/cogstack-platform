@@ -5,11 +5,11 @@ x-logging-common: &ocr-logging-common
     max-file: ${OCR_SERVICE_DOCKER_LOG_NUM_FILES:-10}
 
 x-env-files-full: &ocr-env-files-full
-  - ${OCR_SERVICE_ENV_FILE_PATH_GENERAL:-../../../deployment/env/general.env}
+  - ${OCR_SERVICE_ENV_FILE_PATH_GENERAL:-${COGSTACK_GENERAL_ENV_FILE:-../../../deployment/env/general.env}}
   - ${OCR_SERVICE_ENV_FILE_PATH_CONFIG_FULL_OCR:-../env/ocr_service.env}
 
 x-env-files-text: &ocr-env-files-text
-  - ${OCR_SERVICE_ENV_FILE_PATH_GENERAL:-../../../deployment/env/general.env}
+  - ${OCR_SERVICE_ENV_FILE_PATH_GENERAL:-${COGSTACK_GENERAL_ENV_FILE:-../../../deployment/env/general.env}}
   - ${OCR_SERVICE_ENV_FILE_PATH_CONFIG_FULL_OCR:-../env/ocr_service.env}
   - ${OCR_SERVICE_ENV_FILE_PATH_CONFIG_NO_OCR_TEXT_ONLY:-../env/ocr_service_text_only.env}
 
@@ -33,9 +33,9 @@ x-ocr-service-common: &ocr-service-common
   environment:
     # tesseract threading is disabled as the processing will take care of distribution
     - OMP_THREAD_LIMIT=1
-    - http_proxy=$HTTP_PROXY
-    - https_proxy=$HTTPS_PROXY
-    - no_proxy=$no_proxy
+    - http_proxy=${HTTP_PROXY:-}
+    - https_proxy=${HTTPS_PROXY:-}
+    - no_proxy=${NO_PROXY:-${no_proxy:-}}
   env_file: *ocr-env-files-full
   volumes:
     - ../models/:/ocr_service/models:ro
@@ -75,3 +75,7 @@ services:
       - ../models/:/ocr_service/models:ro
     ports:
       - "${OCR_SERVICE_TEXT_ONLY_EXTERNAL_PORT:-8091}:${OCR_SERVICE_INTERNAL_PORT:-8090}"
+
+networks:
+  cognet:
+    name: ${COGSTACK_DOCKER_NETWORK:-cogstack-net}

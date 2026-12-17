@@ -11,8 +11,8 @@ ENV_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/./env/"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
 env_files=(
-           "$REPO_ROOT/deployment/env/general.env"
-           $ENV_DIR"jupyter.env"
+           "${JUPYTERHUB_ENV_FILE_PATH_GENERAL:-${COGSTACK_GENERAL_ENV_FILE:-$REPO_ROOT/deployment/env/general.env}}"
+           "${JUPYTERHUB_ENV_FILE_PATH_CONFIG:-${ENV_DIR}jupyter.env}"
           )
 
 for env_file in "${env_files[@]}"; do

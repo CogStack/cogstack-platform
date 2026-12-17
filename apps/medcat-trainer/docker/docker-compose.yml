@@ -3,5 +3,5 @@ name: medcat-trainer
 include:
   - path: docker-compose.base.yml
     env_file:
-      - ../../../deployment/env/general.env
+      - ${COGSTACK_GENERAL_ENV_FILE:-../../../deployment/env/general.env}
       - ../env/medcat-trainer.env
