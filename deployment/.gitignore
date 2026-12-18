@@ -6,6 +6,9 @@
 !/env/cohorter.env
 !/env/jupyter-hub.env
 !/env/medcat-trainer.env
+!/env/nginx.env
+!/env/nifi.env
+!/env/openbao.env
 !/env/opensearch.env
 !/env/opensearch-dashboards.env
 !/env/ocr-service.env

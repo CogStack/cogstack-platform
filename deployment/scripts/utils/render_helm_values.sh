@@ -8,12 +8,11 @@ set -a
 if [[ "$service" == nginx || "$service" == opensearch-dashboards ]]; then
     . ./env/opensearch.env
 fi
-if [ "$service" = nginx ]; then
+if [[ "$service" == nginx ]]; then
+    # Read backend ports first. Gateway settings come from nginx.env below.
+    . ./env/nifi.env
     . ./env/opensearch-dashboards.env
     . ./env/ocr-service.env
-    : "${NGINX_DOCKER_CPU_MIN:=1}" "${NGINX_DOCKER_CPU_MAX:=1}" "${NGINX_DOCKER_RAM:=512Mi}"
-    if [ -f "$env_file" ] && [ -f ./env/nifi.env ]; then . ./env/nifi.env; fi
-    [ -f "$env_file" ] || env_file=./env/nifi.env
 fi
 . "$env_file"
 set +a
