@@ -46,7 +46,8 @@ apps/<service>/
 - Put shared definitions in `docker-compose.base.yml`.
 - Include the base file from `docker-compose.yml`.
 - Add overlays only for supported modes.
-- Track only non-secret defaults in `env/<service>.env`.
+- Track only non-secret defaults in `env/<service>.env` and its variants. [Link each file into deployment](#service-environment-files).
+- For an NGINX proxy, extend the shared service in [apps/nginx/docker/docker-compose.proxy.yml](../../../apps/nginx/docker/docker-compose.proxy.yml). Select the profile in the app and keep image names and build settings in `apps/nginx/`.
 
 Use the same env file order in the Compose include and Make.
 
@@ -98,8 +99,14 @@ Run `make -C deployment help` for available commands. See the [deployment README
 | `security/certificates/` | Git-ignored certificates and private keys by default. `SECURITY_DIR` changes the security root. |
 
 - For new deployment recipes, add the recipe file to `recipe_files` in [deployment/Makefile](../../../deployment/Makefile) so Make loads it and lists its commands in help.
-- When deployment shares an app setting, use a relative symlink from `deployment/env/` to the file under `apps/<service>/env/`.
-- Allow that specific link in [deployment/.gitignore](../../../deployment/.gitignore).
+
+### Service environment files
+
+- Keep the original files in `apps/<service>/env/<service>*.env`. Edit service settings there.
+- For **every tracked file** matching that pattern, commit a **relative symlink** with the same filename in `deployment/env/`. Never copy the contents into a second file.
+- Include variants such as `deployment/env/ocr-service-text-only.env` → `../../apps/ocr-service/env/ocr-service-text-only.env`.
+- When adding, renaming or removing a file, update its symlink and the matching exception in [deployment/.gitignore](../../../deployment/.gitignore) together.
+- Shared platform files such as `general.env`, `authentication.env` and `certificates.env` stay in `deployment/env/`.
 
 ## Change Helm configuration
 
@@ -122,6 +129,7 @@ Run `make -C deployment help` for available commands. See the [deployment README
 
 Run the checks that apply to the files you changed.
 
+- [ ] **Service env files** — Verify each `deployment/env/<filename>` is a symlink to the original app file with `readlink deployment/env/<filename>` and check the target exists.
 - [ ] **New stack** — Check that Git allows the app defaults with `git check-ignore -v --no-index apps/<service>/env/<service>.env`. See [PostgreSQL's ignore rules](../../../apps/pgsql/.gitignore).
 - [ ] **New stack** — Check that `make -C apps/<service>/docker help` lists the supported commands.
 - [ ] **New stack** — Add the app to the explicit loop in [docker_check_config.yml](../../../.github/workflows/docker_check_config.yml).
