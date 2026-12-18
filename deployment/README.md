@@ -108,15 +108,16 @@ from a read-only checkout.
 
 | Makefile command | Values for the selector |
 | --- | --- |
-| `make helm-values nginx` | `all` (default), `nifi`, `nginx`, `opensearch`, `opensearch-dashboards`, `jupyter-hub`, `pgsql` |
+| `make helm-values nginx` | `all` (default) or any chart with a `values.env.yaml` template |
 | `make k3s-load-certs nginx` | `all` (default), `nginx`, `opensearch` |
 | `make k3s-load-env opensearch` | `all` (default), `opensearch` |
 | `make k3s-load-auth nifi` | `all` (default), `nifi`, `opensearch`, `opensearch-dashboards` |
 
 ### Uninstall and clean up
 
-Use `make uninstall <chart-or-stack>` with one of the names in the install table
-or `jupyter-hub`. NiFi and OpenSearch PVCs are retained for
+Use `make uninstall <chart-or-stack>` with any named chart or stack accepted by
+`make install`. Uninstall requires an explicit name and excludes `all`.
+NiFi and OpenSearch PVCs are retained for
 reinstallation. To delete the OpenSearch data PVCs after uninstalling, run
 `make helm-delete-opensearch-volumes`.
 

@@ -1,10 +1,9 @@
 # Lint, test, and publish Helm charts under deployment/charts/.
 #
 # Triggers:
-#   - Pull requests touching deployment/charts/ or this workflow: lint and install-test
-#     changed charts only; does not publish.
-#   - Push to main (deployment/charts/ paths): lint/test all charts, then package and
-#     push every top-level chart to Docker Hub OCI at version 0.0.1.
+#   - Pull requests run the dependency helper and test changed charts.
+#   - Matching pushes to main also publish all top-level charts to Docker Hub OCI
+#     at version 0.0.1.
 #   - Per-chart release tags (e.g. helm-charts/medcat-trainer-v0.1.2):
 #     lint/test all charts, then package and push only the tagged chart at the
 #     version from the tag; attaches the chart archive to the GitHub release
@@ -19,15 +18,13 @@ on:
     branches: [main]
     tags:
       - "helm-charts/*-v*.*.*" # e.g., helm-charts/medcat-trainer-v0.1.2
-    paths:
+    paths: &paths
       - "deployment/charts/**"
       - "apps/opensearch/config/opensearch.yml"
+      - ".github/scripts/helm-recursive-dependency-update.py"
       - ".github/workflows/build_helm_charts.yml"
   pull_request:
-    paths:
-      - "deployment/charts/**"
-      - "apps/opensearch/config/opensearch.yml"
-      - ".github/workflows/build_helm_charts.yml"
+    paths: *paths
 
 defaults:
   run:
