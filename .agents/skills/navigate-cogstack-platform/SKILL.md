@@ -137,7 +137,6 @@ Run the checks that apply to the files you changed.
 - [ ] **Service env files** — Verify each `deployment/env/<filename>` is a symlink to the original app file with `readlink deployment/env/<filename>` and check the target exists.
 - [ ] **New stack** — Check that Git allows the app defaults with `git check-ignore -v --no-index apps/<service>/env/<service>.env`. See [PostgreSQL's ignore rules](../../../apps/pgsql/.gitignore).
 - [ ] **New stack** — Check that `make -C apps/<service>/docker help` lists the supported commands.
-- [ ] **New stack** — Add the app to the explicit loop in [docker_check_config.yml](../../../.github/workflows/docker_check_config.yml).
-- [ ] **Apps using the shared Makefile** — Run `make -C apps/<service>/docker check-config` for each affected app.
+- [ ] **Compose validation** — Run `make -C apps/<service>/docker check-config` for each affected app. [Compose CI](../../../.github/workflows/docker_check_config.yml) discovers `apps/*/docker/Makefile` automatically, excluding Cohorter and Observability.
 - [ ] **Shared Compose inputs** — If `apps/make/docker.mk` or `deployment/env/general.env` changed, run `check-config` for every app in the Docker config workflow.
 - [ ] **Helm chart** — Follow the [chart guide](../../../deployment/charts/README.md) to lint and template each affected chart.
