@@ -9,6 +9,7 @@ on:
       - 'apps/nginx/**'
       - 'deployment/Makefile'
       - 'deployment/make/**'
+      - 'deployment/env/authentication.env'
       - 'deployment/scripts/security/**'
       - 'deployment/security/templates/**'
       - '.github/workflows/docker_smoke_opensearch.yml'
@@ -36,12 +37,15 @@ jobs:
       - name: Start the default stack and verify access
         shell: bash
         run: |
+          # shellcheck source=deployment/env/authentication.env
+          source "${OPENSEARCH_AUTH_FILE:-deployment/env/authentication.env}"
+          export KIBANA_PASSWORD="${OPENSEARCH_KIBANA_PASSWORD:?}"
+          export OS_NIFI_PASSWORD="${OPENSEARCH_NIFI_PASSWORD:?}"
+          export OS_ANALYST_PASSWORD="${OPENSEARCH_ANALYST_PASSWORD:?}"
+          printf '::add-mask::%s\n' "$KIBANA_PASSWORD" "$OS_NIFI_PASSWORD" "$OS_ANALYST_PASSWORD"
+
           SECURITY_DIR=$(mktemp -d "$RUNNER_TEMP/opensearch-smoke.XXXXXX")
-          KIBANA_PASSWORD=$(openssl rand -hex 16)
-          OS_NIFI_PASSWORD=$(openssl rand -hex 16)
-          OS_ANALYST_PASSWORD=$(openssl rand -hex 16)
-          export SECURITY_DIR KIBANA_PASSWORD OS_NIFI_PASSWORD OS_ANALYST_PASSWORD
-          printf '::add-mask::%s\n' "$KIBANA_PASSWORD"
+          export SECURITY_DIR
           printf 'SECURITY_DIR=%s\nKIBANA_PASSWORD=%s\n' "$SECURITY_DIR" "$KIBANA_PASSWORD" >> "$GITHUB_ENV"
           password=$(openssl rand -hex 16)
           export ROOT_CERTIFICATE_KEYSTORE_PASSWORD="$password" OS_CERTIFICATE_PASSWORD="$password"
@@ -67,9 +71,9 @@ jobs:
 
           docker compose -p "opensearch-dashboards-$SMOKE_PROJECT_SUFFIX" -f apps/opensearch-dashboards/docker/docker-compose.yml up -d
           docker compose -p "nginx-$SMOKE_PROJECT_SUFFIX" -f apps/nginx/docker/docker-compose.yml up -d --wait
-          "${request[@]}" -f --retry 30 --retry-all-errors --retry-delay 3 -H 'osd-xsrf: smoke' \
-            --json "{\"username\":\"cogstack_user\",\"password\":\"$OS_ANALYST_PASSWORD\"}" \
-            https://localhost:8443/dashboards/auth/login | jq -e '.username == "cogstack_user"'
+          jq -n '{username: "cogstack_user", password: env.OS_ANALYST_PASSWORD}' |
+            "${request[@]}" -f --retry 30 --retry-all-errors --retry-delay 3 -H 'osd-xsrf: smoke' \
+              --json @- https://localhost:8443/dashboards/auth/login | jq -e '.username == "cogstack_user"'
           "${request[@]}" -f -u "cogstack_user:$OS_ANALYST_PASSWORD" \
             https://localhost:8443/opensearch/nifi_smoke/_doc/smoke | jq -e '._source.ok == true'
 

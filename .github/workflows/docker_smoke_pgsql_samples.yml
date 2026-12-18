@@ -29,11 +29,21 @@ jobs:
     env:
       COMPOSE_PROJECT_NAME: pgsql-smoke-${{ github.run_id }}-${{ github.run_attempt }}
       POSTGRES_DOCKER_NETWORK: pgsql-smoke-${{ github.run_id }}-${{ github.run_attempt }}
-      POSTGRES_INGEST_PASSWORD: smoke-password
       POSTGRES_TLS: ''
       POSTGRES_SAMPLES_INGEST: ${{ matrix.ingest }}
     steps:
       - uses: actions/checkout@v7
+
+      - name: Load PostgreSQL credentials
+        run: |
+          # shellcheck source=../../../deployment/env/authentication.env
+          source "${POSTGRES_AUTH_FILE:-../../../deployment/env/authentication.env}"
+          # Compose reads the same file. Supply a temporary password only when it is empty.
+          if [[ -z "$POSTGRES_INGEST_PASSWORD" ]]; then
+            POSTGRES_INGEST_PASSWORD=$(openssl rand -hex 16)
+            printf 'POSTGRES_INGEST_PASSWORD=%s\n' "$POSTGRES_INGEST_PASSWORD" >> "$GITHUB_ENV"
+          fi
+          printf '::add-mask::%s\n' "$POSTGRES_INGEST_PASSWORD"
 
       - name: Verify the sample ingest flag
         run: |

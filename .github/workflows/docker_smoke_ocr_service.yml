@@ -3,22 +3,22 @@ name: docker_smoke_ocr_service
 on:
   push:
     branches: [ "*" ]
-    paths:
+    paths: &paths
       - "apps/ocr-service/**"
+      - "deployment/env/authentication.env"
       - ".github/workflows/test_ocr_service.yml"
       - ".github/workflows/docker_build_ocr_service.yml"
       - ".github/workflows/docker_smoke_ocr_service.yml"
   pull_request:
     branches: [ "*" ]
-    paths:
-      - "apps/ocr-service/**"
-      - ".github/workflows/test_ocr_service.yml"
-      - ".github/workflows/docker_build_ocr_service.yml"
-      - ".github/workflows/docker_smoke_ocr_service.yml"
+    paths: *paths
   workflow_dispatch:
 
 permissions:
   contents: read
+
+env:
+  EXTRA_ENV_FILES: --env-file ../../../deployment/env/authentication.env
 
 defaults:
   run:
@@ -92,6 +92,7 @@ jobs:
         run: |
           cd docker
           docker compose --env-file ../../../deployment/env/general.env \
+            --env-file ../../../deployment/env/authentication.env \
             --env-file ../env/ocr-service.env \
             -f docker-compose.base.yml -f docker-compose.dev.yml logs --no-color
 
@@ -116,7 +117,7 @@ jobs:
         run: |
           set -euo pipefail
           cd docker
-          docker compose pull
+          docker compose --env-file ../../../deployment/env/authentication.env pull
           make start
 
       - name: Wait for health
