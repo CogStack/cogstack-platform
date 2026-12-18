@@ -3,6 +3,9 @@ FROM nginx:1.31.9@sha256:84f7876d21d154885f99554d7ae325d8c2213f9169726ea7ab60642
 ARG NGINX_UID=1000
 ARG NGINX_GID=1000
 
+RUN [ "$NGINX_UID" -gt 0 ] && [ "$NGINX_GID" -gt 0 ] || \
+    { echo "NGINX_UID and NGINX_GID must be positive integers" >&2; exit 1; }
+
 COPY nginx.conf /etc/nginx/nginx.conf
 COPY profiles/ /etc/nginx/templates/
 COPY LICENSE /usr/share/doc/cogstack-nginx/LICENSE

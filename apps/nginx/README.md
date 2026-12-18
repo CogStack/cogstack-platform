@@ -77,8 +77,9 @@ Prometheus and Alloy prefixes are preserved.
 Access logs include request time (`rt`), upstream response time (`urt`) and
 upstream status (`us`).
 
-The image runs as UID/GID `1000:1000`; build arguments `NGINX_UID` and
-`NGINX_GID` can change them. Mount readable certificates and files. A read-only
+The image runs as UID/GID `1000:1000` by default. To override these IDs, set
+`NGINX_UID` and `NGINX_GID` to positive integers at build time.
+Mount readable certificates and files. A read-only
 root filesystem works with writable `/tmp`; size temporary storage for the
 deployment's buffered uploads and responses.
 

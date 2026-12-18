@@ -24,6 +24,7 @@ jupyter-generate-cookie-secret: ## Generate or replace the JupyterHub cookie sec
 start-dev-build: ## Build and start the development stack
 	@$(COMPOSE_DEV) up -d --build
 
+# Default and production share the jupyter-hub project. Development uses jupyter-hub-dev.
 stop-all: stop stop-dev ## Stop the default, production and development stacks
 
 delete-prod: ## Stop and remove the default or production containers

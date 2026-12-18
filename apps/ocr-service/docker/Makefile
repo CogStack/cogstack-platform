@@ -26,6 +26,7 @@ build: ## Build and run the development stack in the foreground
 start-dev-build: ## Build and start the development stack
 	@$(COMPOSE_DEV) up -d --build
 
+# Default and production share the ocr-service project. Development uses ocr-service-dev.
 stop-all: stop stop-dev ## Stop the default, production and development stacks
 
 logs-text: ## Follow the text-only service logs

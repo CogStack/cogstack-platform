@@ -37,6 +37,12 @@ The dev Make targets take their sample store passwords and login from
 [`authentication.env`](../../deployment/env/authentication.env).
 Set your own values in `nifi.env` to override the samples.
 
+Both local images use `NIFI_UID` and `NIFI_GID` from `nifi.env`, defaulting to
+`1000:1000`. Use positive numeric IDs. If bind-mounted files belong to another user, set
+`COGSTACK_LOCAL_UID` and `COGSTACK_LOCAL_GID` in `apps/nifi/docker/.env` and
+rebuild with `make start-dev-build`. These overrides apply to both local
+images and leave the Helm settings unchanged.
+
 Preserve `NIFI_SENSITIVE_PROPS_KEY` with the flow configuration so NiFi can
 decrypt saved sensitive properties. For a non-local deployment, set
 `NIFI_WEB_PROXY_HOST` to the browser-facing host and port. If you change
@@ -54,11 +60,6 @@ export `SECURITY_DIR` as the absolute path of the directory containing
 ```dotenv
 SECURITY_DIR=/path/to/cogstack_platform/deployment/security
 ```
-
-The default Compose entry point loads the shared and service environment files.
-The dev Make targets also load the certificate and authentication settings.
-For direct shell commands, source `./export_env_vars.sh` from
-`apps/nifi/docker/` first.
 
 For a fresh local bundle, configure the store passwords in
 [`certificates.env`](../../deployment/env/certificates.env) and run the
@@ -111,13 +112,27 @@ Startup runs in the background. With the example settings and working TLS, open
 and logs from the same directory:
 
 ```bash
-source ./export_env_vars.sh
 docker compose ps
 docker compose logs --tail=100 nifi nifi-nginx
 ```
 
-For dev or prod, add `-f docker-compose.base.yml -f docker-compose.dev.yml` or
-`-f docker-compose.base.yml -f docker-compose.prod.yml` after `docker compose`.
+For direct Compose commands with the dev overlay, pass the same files as Make.
+The optional local `.env` goes last. Exported shell variables take precedence.
+
+```bash
+env_files=(--env-file "${COGSTACK_GENERAL_ENV_FILE:-../../../deployment/env/general.env}"
+           --env-file ../../../deployment/env/certificates.env
+           --env-file ../../../deployment/env/authentication.env
+           --env-file "${COGSTACK_NIFI_ENV_FILE:-../env/nifi.env}")
+if [[ -f .env ]]; then env_files+=(--env-file .env); fi
+docker compose "${env_files[@]}" -f docker-compose.base.yml -f docker-compose.dev.yml config --quiet
+```
+
+For production, omit the certificate and authentication sample files and use
+`docker-compose.prod.yml` in place of `docker-compose.dev.yml`. Source
+`./export_env_vars.sh` only if you want to export the shared and NiFi settings
+into your current shell.
+
 NiFi checks its local HTTPS API and NGINX checks the upstream path to NiFi. Dev
 also publishes NiFi directly on port `8082` by default. Its host data directory
 is `apps/nifi/data/` unless overridden by `NIFI_DATA_PATH`, and processors see

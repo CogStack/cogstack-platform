@@ -7,6 +7,7 @@ EXTRA_TARGETS := load-env show-env build-image start-dev-build stop-all \
 
 include ../../make/docker.mk
 
+# Only the development stack needs these extra env files.
 COMPOSE_DEV := docker compose --env-file "$(GENERAL_ENV_FILE)" \
 	--env-file ../../../deployment/env/certificates.env \
 	--env-file ../../../deployment/env/authentication.env \
@@ -14,20 +15,16 @@ COMPOSE_DEV := docker compose --env-file "$(GENERAL_ENV_FILE)" \
 	$(if $(wildcard .env),--env-file .env) \
 	-f docker-compose.base.yml -f docker-compose.dev.yml
 
-# Match local image ownership using the effective Compose environment.
-define DEV_SETUP
-ids="$$($(COMPOSE_DEV) config --environment | \
-	awk -F= '$$1 == "COGSTACK_LOCAL_UID" {uid = $$2} \
-		$$1 == "COGSTACK_LOCAL_GID" {gid = $$2} \
-		END {print uid ":" gid}')" || exit $$?; \
-IFS=: read -r uid gid <<< "$$ids"; \
-export COGSTACK_LOCAL_UID="$${uid:-$$(id -u)}" COGSTACK_LOCAL_GID="$${gid:-$$(id -g)}"; \
-if [[ "$$COGSTACK_LOCAL_UID" == 0 ]]; then export COGSTACK_LOCAL_UID=1000; fi; \
-if [[ "$$COGSTACK_LOCAL_GID" == 0 ]]; then export COGSTACK_LOCAL_GID=1000; fi;
-endef
+# Check the certificate mounts using the same env files as each start command.
+.PHONY: check-tls-dev check-tls-prod
+start-dev start-dev-build: check-tls-dev
+start-prod: check-tls-prod
 
-START_DEV = $(DEV_SETUP) $(call CHECK_TLS_FILES,$(COMPOSE_DEV)) $(COMPOSE_DEV) up -d nifi nifi-nginx
-START_PROD = $(call CHECK_TLS_FILES,$(COMPOSE_PROD)) $(COMPOSE_PROD) up -d
+check-tls-dev:
+	@$(call CHECK_TLS_FILES,$(COMPOSE_DEV))
+
+check-tls-prod:
+	@$(call CHECK_TLS_FILES,$(COMPOSE_PROD))
 
 load-env: ## Load variables from export_env_vars.sh in a subshell
 	@source ./export_env_vars.sh
@@ -36,12 +33,12 @@ show-env: ## Print sorted Compose environment variables
 	@$(COMPOSE_DEFAULT) config --environment | sort
 
 build-image: ## Build the local NiFi image without starting services
-	@$(DEV_SETUP) $(COMPOSE_DEV) build nifi
+	@$(COMPOSE_DEV) build nifi
 
 start-dev-build: ## Build and start the development stack
-	@$(DEV_SETUP) $(call CHECK_TLS_FILES,$(COMPOSE_DEV)) \
-		$(COMPOSE_DEV) up -d --build nifi nifi-nginx
+	@$(COMPOSE_DEV) up -d --build
 
+# Default and production share the nifi project. Development uses nifi-dev.
 stop-all: stop stop-dev ## Stop the default, production and development stacks
 
 # Delete local resources
