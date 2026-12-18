@@ -3,8 +3,8 @@ APP_GENERAL_ENV_FILE := $(OCR_SERVICE_ENV_FILE_PATH_GENERAL)
 COMPOSE_ENV_FILE := $(or $(OCR_SERVICE_ENV_FILE_PATH_CONFIG_FULL_OCR),../env/ocr_service.env)
 COMPOSE_MODES := dev prod
 LOG_FLAGS := --tail 10000
-EXTRA_TARGETS := load-env show-env health-check build start-dev-build stop-all \
-	logs-text logs-text-dev down down-dev down-prod down-all
+ENABLE_DOWN := yes
+EXTRA_TARGETS := load-env show-env health-check build start-dev-build stop-all logs-text logs-text-dev
 
 include ../../make/docker.mk
 

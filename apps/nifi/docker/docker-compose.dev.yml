@@ -11,9 +11,8 @@ services:
       args:
         NIFI_VERSION: ${NIFI_VERSION:-2.13.0}
         NIFI_BASE_IMAGE: # Use the Dockerfile default when unset.
-        # Both local images use the IDs in nifi.env unless overridden locally.
-        NIFI_UID: &local-uid ${COGSTACK_LOCAL_UID:-${NIFI_UID:-1000}}
-        NIFI_GID: &local-gid ${COGSTACK_LOCAL_GID:-${NIFI_GID:-1000}}
+        NIFI_UID:
+        NIFI_GID:
     environment:
       NIFI_DATA_PATH: /data/
     volumes:
@@ -30,12 +29,7 @@ services:
     container_name: cogstack-nifi-nginx
     image: cogstacksystems/nginx:local
     pull_policy: build
-    build:
-      context: ../../nginx
-      dockerfile: Dockerfile
-      args:
-        NGINX_UID: *local-uid
-        NGINX_GID: *local-gid
+    build: ../../nginx
 
 networks:
   cognet:

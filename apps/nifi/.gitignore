@@ -4,6 +4,7 @@
 # Keep deployment env files private.
 !/env/
 /env/*
+/docker/.env
 
 # Mutable host configuration and processor state.
 conf/flow.json.gz

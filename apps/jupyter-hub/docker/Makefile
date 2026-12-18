@@ -3,8 +3,9 @@ APP_GENERAL_ENV_FILE := $(JUPYTERHUB_ENV_FILE_PATH_GENERAL)
 COMPOSE_ENV_FILE := $(or $(JUPYTERHUB_ENV_FILE_PATH_CONFIG),../env/jupyter.env)
 COMPOSE_MODES := dev prod
 LOG_FLAGS := --tail 10000
+ENABLE_DOWN := yes
 EXTRA_TARGETS := load-env show-env health-check jupyter-generate-cookie-secret \
-	start-dev-build stop-all down down-dev down-prod down-all delete-prod delete-dev delete-all
+	start-dev-build stop-all delete-prod delete-dev delete-all
 
 include ../../make/docker.mk
 

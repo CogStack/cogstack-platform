@@ -161,7 +161,7 @@ Creating accounts for other users is possible, just go to the admin page `https:
 
 The default password is blank, you can set the password for the admin user the first time you LOG IN, remember it.
 
-Or you can set the password is defined by a local variable `JUPYTERHUB_PASSWORD` in `.env` file that is the password SHA-1 value if the authenticator is set to either LocalAuthenticator or Native read more in [jupyter doc](https://jupyterhub.readthedocs.io/en/stable/api/auth.html?highlight#) about this.
+For authentication options, see the [JupyterHub authenticator documentation](https://jupyterhub.readthedocs.io/en/stable/api/auth.html).
 
 **Users must use the "/work/"directory for their work, otherwise files might not get saved!**
 

@@ -52,16 +52,22 @@ jobs:
             type=ref,event=branch,enable=${{ github.event_name != 'pull_request' }}
             type=sha,format=short
       - uses: docker/build-push-action@v7
+        id: build
         with:
           context: apps/nifi
           file: apps/nifi/Dockerfile
           platforms: linux/${{ matrix.arch }}
+          load: true
           push: ${{ github.event_name != 'pull_request' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=nifi-${{ matrix.arch }}
           cache-to: type=gha,scope=nifi-${{ matrix.arch }},mode=max
           provenance: false
+      - name: Check NiFi runs as UID 1000 and GID 1000
+        run: |
+          docker run --rm --entrypoint sh "${{ steps.build.outputs.imageid }}" \
+            -c 'test "$(id -u):$(id -g)" = "1000:1000"'
 
   manifest:
     needs: build

@@ -1,44 +1,36 @@
 #!/usr/bin/env bash
-# Source selected configuration without changing the caller's shell options.
+# Source from Bash or Zsh to export the same settings as the default Make targets.
 
 _cogstack_load_environment() {
-  local loader_path
+  local loader_path docker_dir
   if [[ -n "${ZSH_VERSION:-}" ]]; then
-    # The expression is evaluated only by zsh; Bash uses BASH_SOURCE below.
     eval 'loader_path=${(%):-%x}'
   else
     loader_path="${BASH_SOURCE[0]}"
   fi
-  local deploy_path
-  deploy_path="$(cd "$(dirname "$loader_path")" && pwd)" || return 1
-  local relative_files=(
-    ../../../deployment/env/general.env
-    ../env/nifi.env
-  )
-  local relative_file selected_file variable_name file_name
-  local restore_allexport=1
-  case "$-" in *a*) restore_allexport=0 ;; esac
-  set -a
-  for relative_file in "${relative_files[@]}"; do
-    file_name="${relative_file##*/}"
-    variable_name="COGSTACK_$(printf '%s' "${file_name%.env}" | tr '[:lower:]' '[:upper:]')_ENV_FILE"
-    if [[ -n "${ZSH_VERSION:-}" ]]; then
-      eval 'selected_file=${(P)variable_name:-}'
-    else
-      selected_file="${!variable_name:-}"
-    fi
-    selected_file="${selected_file:-$deploy_path/$relative_file}"
-    export "$variable_name=$selected_file"
-    # shellcheck disable=SC1090
-    source "$selected_file" || {
-      echo "ERROR: Failed to load configuration: $selected_file" >&2
-      if [[ "$restore_allexport" == 1 ]]; then set +a; fi
-      return 1
-    }
-  done
+  docker_dir="$(cd "$(dirname "$loader_path")" && pwd)" || return 1
 
+  local general="${COGSTACK_GENERAL_ENV_FILE:-$docker_dir/../../../deployment/env/general.env}"
+  local nifi="${COGSTACK_NIFI_ENV_FILE:-$docker_dir/../env/nifi.env}"
+
+  # Ask Compose for just the keys declared in the files. Rendering this model
+  # needs no running containers and keeps multiline values intact.
+  local model resolved assignment
+  model=$(jq -Rn '
+    [inputs | capture("^\\s*(?:export\\s+)?(?<key>[A-Za-z_][A-Za-z0-9_]*)\\s*=").key] | unique |
+    {services: {settings: {image: "scratch", environment: .}}}
+  ' "$general" "$nifi") || return 1
+  resolved=$(docker compose --env-file "$general" --env-file "$nifi" \
+    -f - config --format json <<< "$model") || return 1
+
+  # Compose escapes literal dollars as $$ in rendered configurations.
+  while IFS= read -r -d '' assignment; do
+    export "${assignment?}" || return 1
+  done < <(jq -j '.services.settings.environment // {} | to_entries[] |
+    select(.value != null) | .key, "=", (.value | gsub("\\$\\$"; "$")), "\u0000"' <<< "$resolved")
+
+  export COGSTACK_GENERAL_ENV_FILE="$general" COGSTACK_NIFI_ENV_FILE="$nifi"
   export DOLLAR='$'
-  if [[ "$restore_allexport" == 1 ]]; then set +a; fi
   echo "Configuration loaded."
 }
 

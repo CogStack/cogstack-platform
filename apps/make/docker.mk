@@ -6,12 +6,11 @@ SHELL := /usr/bin/env bash
 # precedence over the platform override, then falls back to the shared default.
 GENERAL_ENV_FILE := $(or $(APP_GENERAL_ENV_FILE),$(COGSTACK_GENERAL_ENV_FILE),../../../deployment/env/general.env)
 
-# Later env files override earlier ones. Keep the local .env last.
+# Load the app's settings last so they can override shared defaults.
 COMPOSE_DEFAULT := docker compose \
 	--env-file "$(GENERAL_ENV_FILE)" \
 	$(EXTRA_ENV_FILES) \
-	--env-file "$(COMPOSE_ENV_FILE)" \
-	$(if $(wildcard .env),--env-file .env)
+	--env-file "$(COMPOSE_ENV_FILE)"
 
 # The default docker-compose.yml includes the base. Dev and prod select it
 # explicitly so they can layer their own settings on top.
@@ -86,9 +85,12 @@ check-tls: ## Check the TLS files mounted by Compose
 start: check-tls
 endif
 
-# Apps opt into this group by listing down, down-dev, down-prod and down-all
-# in EXTRA_TARGETS. The default and production stacks share a project name.
-ifneq ($(filter down,$(EXTRA_TARGETS)),)
+TARGETS += $(EXTRA_TARGETS)
+
+# For stacks where default and production share a Compose project.
+ifeq ($(ENABLE_DOWN),yes)
+TARGETS += down down-dev down-prod down-all
+
 down: ## Remove the default stack containers and managed networks
 	@$(COMPOSE_DEFAULT) down
 
@@ -103,7 +105,6 @@ endif
 
 # The source files contain recipes for every mode. Use the enabled target list
 # for both .PHONY and help, and read the descriptions from the ## comments.
-TARGETS += $(EXTRA_TARGETS)
 .PHONY: $(TARGETS)
 
 help: ## List available targets and their descriptions

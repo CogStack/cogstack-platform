@@ -12,7 +12,6 @@ COMPOSE_DEV := docker compose --env-file "$(GENERAL_ENV_FILE)" \
 	--env-file ../../../deployment/env/certificates.env \
 	--env-file ../../../deployment/env/authentication.env \
 	--env-file "$(COMPOSE_ENV_FILE)" \
-	$(if $(wildcard .env),--env-file .env) \
 	-f docker-compose.base.yml -f docker-compose.dev.yml
 
 # Check the certificate mounts using the same env files as each start command.

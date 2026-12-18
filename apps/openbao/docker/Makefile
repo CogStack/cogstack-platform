@@ -5,7 +5,7 @@ SHELL := /usr/bin/env bash
 GENERAL_ENV_FILE := $(or $(COGSTACK_GENERAL_ENV_FILE),../../../deployment/env/general.env)
 COMPOSE_ENV_FILE := ../env/openbao.env
 COMPOSE_DEFAULT := docker compose --env-file "$(GENERAL_ENV_FILE)" \
-	--env-file "$(COMPOSE_ENV_FILE)" $(if $(wildcard .env),--env-file .env)
+	--env-file "$(COMPOSE_ENV_FILE)"
 COMPOSE_BASE := $(COMPOSE_DEFAULT) -f docker-compose.base.yml
 
 OPENBAO_HOST_PORT ?= 8201
@@ -17,18 +17,7 @@ COMPOSE_PROD := OPENBAO_HOST_PORT="$(OPENBAO_HOST_PORT)" OPENBAO_TLS_DIR="$(OPEN
 
 help: ## List available targets and their descriptions
 	@printf '%s\n' 'OpenBao Docker commands'
-	@awk -F ':.*## ' ' \
-		/^# / { labels[++count] = substr($$0, 3); next } \
-		NF == 2 && $$1 ~ /^[[:alnum:]_-]+$$/ { \
-			labels[++count] = $$1; descriptions[count] = $$2; \
-			if (length($$1) > width) width = length($$1); \
-		} \
-		END { \
-			for (i = 1; i <= count; i++) { \
-				if (i in descriptions) printf "  %-*s  %s\n", width, labels[i], descriptions[i]; \
-				else printf "\n%s\n", labels[i]; \
-			} \
-		}' $(MAKEFILE_LIST)
+	@awk -F ':.*## ' '/^[[:alnum:]_-]+:.*## / { printf "  %-12s  %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
 
 check-config: ## Validate the dev and persistent server Compose configurations
 	@$(COMPOSE_DEFAULT) config --quiet
