@@ -3,9 +3,6 @@ FROM jupyterhub/jupyterhub:6.2.0
 ARG HTTP_PROXY
 ARG HTTPS_PROXY
 ARG NO_PROXY
-ARG http_proxy
-ARG https_proxy
-ARG no_proxy
 
 ENV HTTP_PROXY=$HTTP_PROXY
 ENV HTTPS_PROXY=$HTTPS_PROXY
@@ -18,7 +15,6 @@ ENV DEBIAN_FRONTEND=noninteractive
 ENV DEBIAN_PRIORITY=critical
 
 ARG CPU_ARCHITECTURE
-ENV CPU_ARCHITECTURE=${CPU_ARCHITECTURE}
 
 # prefer prebuilt wheels, never build from sdist for known heavy libs
 ENV PIP_PREFER_BINARY=1
@@ -104,9 +100,8 @@ RUN pip3 install --no-cache-dir oauthenticator
 
 #######################################################################################################
 
-RUN mkdir -p /home/jovyan/scratch
-RUN chmod -R 777 /home/jovyan/scratch
-RUN chmod g+s /home/jovyan/scratch
+# Shared scratch is writable by all notebook users and preserves the directory group.
+RUN mkdir -p /home/jovyan/scratch && chmod 2777 /home/jovyan/scratch
 
 RUN chown -R 1000:1000 /srv/jupyterhub
 

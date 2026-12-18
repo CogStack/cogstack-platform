@@ -77,7 +77,6 @@ jobs:
           platforms: linux/amd64
           build-args: |
             CPU_ARCHITECTURE=amd64
-            GPU_BUILD=false
           tags: ${{ steps.meta_hub.outputs.tags }}
           labels: ${{ steps.meta_hub.outputs.labels }}
           cache-from: type=gha,scope=hub-amd64
@@ -161,7 +160,6 @@ jobs:
           platforms: linux/arm64
           build-args: |
             CPU_ARCHITECTURE=arm64
-            GPU_BUILD=false
           tags: ${{ steps.meta_hub.outputs.tags }}
           labels: ${{ steps.meta_hub.outputs.labels }}
           cache-from: type=gha,scope=hub-arm64
