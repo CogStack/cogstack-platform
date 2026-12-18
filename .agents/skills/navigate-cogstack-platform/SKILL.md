@@ -112,6 +112,8 @@ Run `make -C deployment help` for available commands. See the [deployment README
 
 ## Change Helm configuration
 
+**Community Edition (CE) is on hold pending a broader revision.** Leave `deployment/charts/ce/` unchanged, including generated files and dependency updates, until the user explicitly requests work on that chart.
+
 - **Service chart** — Under `deployment/charts/<service>/`, use `name: <service>` in `Chart.yaml` without adding a `-helm` suffix. See the [OCR chart](../../../deployment/charts/ocr-service/Chart.yaml).
 - **Chart rename** — Check references in CE dependencies, `Chart.lock` and `release-please-config.json`. The release component follows `helm-charts/<service>`.
 - **Service resources** — Check the chart's `templates/` and any `values.yaml`.
