@@ -27,6 +27,7 @@ ENV HOME=/tmp \
     NGINX_TLS_CERTIFICATE=/certificates/nifi/nifi.pem \
     NGINX_TLS_CERTIFICATE_KEY=/certificates/nifi/nifi.key \
     NGINX_UPSTREAM_CA=/certificates/root/root-ca.pem \
+    NGINX_JUPYTER_UPSTREAM=cogstack-jupyter-hub:8000 \
     MEDCAT_LISTEN_PORT=8001 \
     MEDCAT_SERVER_NAME=_ \
     MEDCAT_UPSTREAM_HOST=127.0.0.1 \

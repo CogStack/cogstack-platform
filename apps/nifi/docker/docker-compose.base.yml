@@ -74,10 +74,13 @@ services:
     logging: *nifi-logging-common
 
   nifi-nginx:
-    image: ${NIFI_NGINX_IMAGE:?Load ../env/nifi.env}
+    extends:
+      file: ../../nginx/docker/docker-compose.proxy.yml
+      service: nginx
     restart: always
     shm_size: ${NGINX_SHM_SIZE:-512mb}
     environment:
+      NGINX_ENVSUBST_TEMPLATE_DIR: /etc/nginx/templates/nifi
       NIFI_INTERNAL_PORT_NGINX: ${NIFI_INTERNAL_PORT_NGINX:-8443}
       NIFI_WEB_PROXY_PORT: ${NIFI_WEB_PROXY_PORT:-${NIFI_INTERNAL_PORT_NGINX:-8443}}
       NIFI_INTERNAL_PORT: ${NIFI_INTERNAL_PORT:-8443}
@@ -87,9 +90,6 @@ services:
       NGINX_TLS_CERTIFICATE: /certificates/nginx/tls.crt
       NGINX_TLS_CERTIFICATE_KEY: /certificates/nginx/tls.key
     stop_grace_period: 90s
-    read_only: true
-    tmpfs:
-      - /tmp:mode=1777
     deploy:
       resources:
         limits:

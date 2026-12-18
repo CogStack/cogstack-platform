@@ -1,11 +1,11 @@
 services:
   gateway:
-    image: cogstacksystems/nginx:local
-    build: ..
-    pull_policy: build
+    extends:
+      file: docker-compose.proxy.yml
+      service: nginx-local
     environment:
       NGINX_ENVSUBST_TEMPLATE_DIR: /etc/nginx/templates/gateway
-      NGINX_GATEWAY_PORT: "8443"
+      NGINX_GATEWAY_PORT: ${NGINX_GATEWAY_PORT}
       NGINX_UPSTREAM_VERIFY: "on"
       NGINX_UPSTREAM_CA: /etc/nginx/upstream-ca.pem
       NIFI_UPSTREAM_HOST: ${NIFI_UPSTREAM_HOST}
@@ -18,11 +18,12 @@ services:
       NGINX_OCR_UPSTREAM: ${NGINX_OCR_UPSTREAM}
       NGINX_JUPYTER_UPSTREAM: ${NGINX_JUPYTER_UPSTREAM}
       NGINX_TRAINER_UPSTREAM: ${NGINX_TRAINER_UPSTREAM}
+      NGINX_NIFI_SERVER_NAME: ${NGINX_NIFI_SERVER_NAME}
       NGINX_JUPYTER_HOST: ${NGINX_JUPYTER_HOST}
       NGINX_DASHBOARDS_HOST: ${NGINX_DASHBOARDS_HOST}
       NGINX_TRAINER_HOST: ${NGINX_TRAINER_HOST}
     ports:
-      - "${NGINX_GATEWAY_BIND}:${NGINX_GATEWAY_PUBLIC_PORT}:8443"
+      - "${NGINX_GATEWAY_BIND}:${NGINX_GATEWAY_PUBLIC_PORT}:${NGINX_GATEWAY_PORT}"
     volumes:
       - type: bind
         source: ${SECURITY_DIR:-../../../deployment/security}/certificates/nginx
@@ -36,9 +37,6 @@ services:
         read_only: true
         bind:
           create_host_path: false
-    read_only: true
-    tmpfs:
-      - /tmp:mode=1777
     networks: [cognet]
 
 networks:

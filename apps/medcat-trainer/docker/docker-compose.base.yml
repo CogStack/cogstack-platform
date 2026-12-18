@@ -32,7 +32,9 @@ services:
     networks: [cognet]
 
   medcat-trainer-nginx:
-    image: ${MEDCAT_TRAINER_NGINX_IMAGE:-cogstacksystems/nginx:latest}
+    extends:
+      file: ../../nginx/docker/docker-compose.proxy.yml
+      service: nginx
     restart: always
     shm_size: ${NGINX_SHM_SIZE:-512mb}
     environment:
@@ -43,9 +45,6 @@ services:
       MEDCAT_SOLR_PORT: ${MEDCAT_SOLR_PORT:-8983}
       MEDCAT_LISTEN_PORT: ${MEDCAT_LISTEN_PORT:-8001}
     stop_grace_period: 90s
-    read_only: true
-    tmpfs:
-      - /tmp:mode=1777
     deploy:
       resources:
         limits:

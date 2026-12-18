@@ -27,7 +27,7 @@ check-tls-prod:
 
 show-env: ## Show NiFi images and ports
 	@$(COMPOSE_DEFAULT) config --environment | grep -E \
-		-e '^NIFI_(IMAGE|NGINX_IMAGE|LOCAL_DOCKER_IMAGE)=' \
+		-e '^NIFI_(IMAGE|LOCAL_DOCKER_IMAGE)=' \
 		-e '^NIFI_(INTERNAL_PORT|INTERNAL_PORT_NGINX|OUTPUT_PORT)=' | sort
 
 build-image: ## Build the local NiFi image without starting services
@@ -54,10 +54,6 @@ delete-dev-volumes: delete-dev ## Remove development containers and delete their
 		jq -r '.volumes[]? | select(.external != true) | .name')" || exit $$?; \
 	if [ -n "$$volumes" ]; then docker volume rm -f $$volumes; fi
 
-delete-dev-images: ## Delete the development images
-	@images="$$($(COMPOSE_DEV) config --images nifi nifi-nginx | sort -u)" || exit $$?; \
-	if [ -n "$$images" ]; then \
-		docker image rm -f $$images; \
-	else \
-		echo "No NiFi dev images found."; \
-	fi
+delete-dev-images: ## Delete the NiFi development image and keep the shared proxy
+	@image="$$($(COMPOSE_DEV) config --images nifi)" || exit $$?; \
+	docker image rm -f "$$image"

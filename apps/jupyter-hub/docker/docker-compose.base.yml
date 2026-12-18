@@ -59,31 +59,25 @@ services:
       - ${NIFI_HOST_NAME:-test-5:0.0.0.0}
 
   cogstack-jupyter-hub-nginx:
-    image: nginx:1.31.9@sha256:84f7876d21d154885f99554d7ae325d8c2213f9169726ea7ab60642f2573a787
+    extends:
+      file: ../../nginx/docker/docker-compose.proxy.yml
+      service: nginx
     restart: always
     environment:
-      JUPYTERHUB_UPSTREAM_HOST: cogstack-jupyter-hub
+      NGINX_ENVSUBST_TEMPLATE_DIR: /etc/nginx/templates/jupyterhub
     ports:
-      - "${JUPYTERHUB_INTERNAL_PORT:-8888}:443"
+      - "${JUPYTERHUB_INTERNAL_PORT:-8888}:8443"
     volumes:
-      - type: bind
-        source: ../../nginx/profiles/jupyterhub/nginx.conf.template
-        target: /etc/nginx/templates/default.conf.template
-        read_only: true
-        bind:
-          create_host_path: false
-      - type: bind
+      - &tls
+        type: bind
         source: ${SECURITY_DIR:-../../../deployment/security}/certificates/nginx/tls.crt
         target: /certificates/tls.crt
         read_only: true
         bind:
           create_host_path: false
-      - type: bind
+      - <<: *tls
         source: ${SECURITY_DIR:-../../../deployment/security}/certificates/nginx/tls.key
         target: /certificates/tls.key
-        read_only: true
-        bind:
-          create_host_path: false
     networks:
       - cognet
 

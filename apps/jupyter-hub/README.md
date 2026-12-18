@@ -41,10 +41,10 @@ Top-level Python dependencies are declared in [pyproject.toml](./pyproject.toml)
 
 ### Docker Compose TLS certificates
 
-NGINX handles public HTTPS and forwards requests to JupyterHub on the internal Docker network. Before starting Docker Compose, provision these files under `deployment/security`:
+The [shared NGINX image](../nginx/README.md) serves HTTPS. Provision these files under `deployment/security`:
 
 - `certificates/nginx/tls.crt` contains the PEM-encoded server certificate and any intermediate certificates.
-- `certificates/nginx/tls.key` contains the matching private key. Restrict its permissions to the account that manages the deployment.
+- `certificates/nginx/tls.key` contains the private key. Grant the NGINX user (UID 1000) read access.
 
 For local access at `https://jupyter.localhost:8888`, include `DNS:jupyter.localhost` in `NGINX_TLS_SANS` when generating the certificate and configure your client to trust its issuer. For other deployments, use the hostname users will visit.
 

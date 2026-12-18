@@ -7,15 +7,15 @@ on:
   push:
     branches: [main]
     tags: ['cogstack-jupyter-hub-v*.*.*']
-    paths:
+    paths: &paths
       - "apps/jupyter-hub/**"
-      - "apps/nginx/profiles/jupyterhub/nginx.conf.template"
+      - "apps/nginx/Dockerfile"
+      - "apps/nginx/docker/docker-compose.proxy.yml"
+      - "apps/nginx/nginx.conf"
+      - "apps/nginx/profiles/jupyterhub/**"
       - ".github/workflows/docker_smoke_jupyterhub.yml"
   pull_request:
-    paths:
-      - "apps/jupyter-hub/**"
-      - "apps/nginx/profiles/jupyterhub/nginx.conf.template"
-      - ".github/workflows/docker_smoke_jupyterhub.yml"
+    paths: *paths
   workflow_dispatch:
 
 concurrency:
@@ -51,6 +51,9 @@ jobs:
           openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days 1 \
             -subj /CN=jupyter.localhost -addext 'subjectAltName=DNS:jupyter.localhost' \
             -keyout "$cert_dir/tls.key" -out "$cert_dir/tls.crt"
+          # The shared NGINX image runs as uid 1000. Keep the test key private.
+          chmod 644 "$cert_dir/tls.crt"
+          sudo chown 1000 "$cert_dir/tls.key"
           make -C docker jupyter-generate-cookie-secret
 
       - name: Build the development stack and check Hub health

@@ -27,9 +27,9 @@ services:
 
   nifi-nginx:
     container_name: cogstack-nifi-nginx
-    image: cogstacksystems/nginx:local
-    pull_policy: build
-    build: ../../nginx
+    extends:
+      file: ../../nginx/docker/docker-compose.proxy.yml
+      service: nginx-local
 
 # Retain existing development repositories and flow configuration.
 volumes:

@@ -1,0 +1,13 @@
+# Other stacks extend one of these services and select their NGINX profile.
+services:
+  nginx:
+    image: ${NGINX_IMAGE:-cogstacksystems/nginx:latest}
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777
+
+  nginx-local:
+    extends: nginx
+    image: cogstacksystems/nginx:local
+    pull_policy: build
+    build: ..

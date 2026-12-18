@@ -14,8 +14,11 @@ services:
       JUPYTER_HUB_DOCKER_CONTAINER_NAME: cogstack-jupyter-hub-dev
 
   cogstack-jupyter-hub-nginx:
+    extends:
+      file: ../../nginx/docker/docker-compose.proxy.yml
+      service: nginx-local
     environment:
-      JUPYTERHUB_UPSTREAM_HOST: cogstack-jupyter-hub-dev
+      NGINX_JUPYTER_UPSTREAM: cogstack-jupyter-hub-dev:8000
 
 # Retain the existing dev volumes when moving to a named Compose project.
 volumes:

@@ -1,6 +1,6 @@
 # CogStack NGINX
 
-One image with profiles for the platform gateway, NiFi, MedCAT Trainer, and observability.
+One image with profiles for the platform gateway, NiFi, JupyterHub, MedCAT Trainer, and observability.
 It uses the upstream image's entrypoint, environment substitution and DNS
 resolver discovery. There is no custom entrypoint or configuration framework.
 
@@ -19,12 +19,17 @@ docker build -t cogstacksystems/nginx:local apps/nginx
 The image is published independently by [docker_build_nginx.yml](../../.github/workflows/docker_build_nginx.yml)
 as `cogstacksystems/nginx` for `linux/amd64` and `linux/arm64`.
 
+NiFi, JupyterHub and Trainer extend [one Compose definition](docker/docker-compose.proxy.yml).
+Export `NGINX_IMAGE` to override the published image for all three. Dev stacks
+and the gateway build `apps/nginx` as `cogstacksystems/nginx:local`.
+
 Select the configuration with the upstream image's variable:
 
 | Application | `NGINX_ENVSUBST_TEMPLATE_DIR` |
 | --- | --- |
 | Platform gateway | `/etc/nginx/templates/gateway` |
 | NiFi (default) | `/etc/nginx/templates/nifi` |
+| JupyterHub | `/etc/nginx/templates/jupyterhub` |
 | MedCAT-trainer | `/etc/nginx/templates/medcat-trainer` |
 | Observability | `/etc/nginx/templates/observability` |
 
@@ -53,6 +58,10 @@ The Compose gateway verifies the NiFi, OpenSearch, and Dashboards upstream
 certificates with the CogStack CA. [Gateway routes and Helm settings](../../deployment/charts/nginx/README.md)
 
 ## Application profiles
+
+JupyterHub listens on HTTPS port `8443` with `/certificates/tls.crt` and
+`/certificates/tls.key`. Set `NGINX_JUPYTER_UPSTREAM` to the Hub's host and port.
+Readiness checks `/hub/health`.
 
 For NiFi, mount the frontend certificate/key at `/certificates/nifi/nifi.pem`
 and `/certificates/nifi/nifi.key`, and the upstream CA at

@@ -11,9 +11,8 @@ production configurations use `cogstacksystems/nifi` and `cogstacksystems/nginx`
 
 ### Environment files
 
-Configure `apps/nifi/env/nifi.env` with your deployment settings. This file also
-supplies NiFi and NGINX settings when rendering Helm values. Docker Compose
-loads it together with the repository-wide `deployment/env/general.env`.
+Compose loads `deployment/env/general.env` and `apps/nifi/env/nifi.env`.
+The [NGINX gateway](../nginx/README.md) has its own settings.
 
 ```dotenv
 NIFI_DOCKER_CPU_MIN=1
@@ -100,8 +99,7 @@ names. If an earlier dev deployment used the generic project name, stop and
 remove its containers using the previous Compose configuration before starting
 the new project. Preserve the named volumes. Set `NIFI_DEV_VOLUME_PREFIX` to
 your previous volume prefix if you used a custom project name.
-To pin the published images, set `NIFI_IMAGE` and
-`NIFI_NGINX_IMAGE` to specific tags or digests. Compose automatically loads a
+To pin NiFi, set `NIFI_IMAGE` to a specific tag or digest. Compose automatically loads a
 local `docker-compose.override.yml` with the default entry point. For dev or
 prod, pass additional overrides as the last `-f` argument when running Compose
 directly.
