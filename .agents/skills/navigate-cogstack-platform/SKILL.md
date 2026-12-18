@@ -9,25 +9,24 @@ description: >-
 
 # Navigate CogStack Platform
 
-Use repository-relative paths when locating the files for a change.
+Use repository-relative paths. Run commands from the repository root unless a step specifies another directory.
 
 | Work | Start here |
 | --- | --- |
-| App code, image builds, or Docker Compose | `apps/<service>/` and its README. |
-| Shared Docker Compose commands | [apps/make/docker.mk](../../../apps/make/docker.mk). |
-| A service's Kubernetes resources or Helm values | `deployment/charts/<service>/`. |
-| Community Edition (CE) dependencies or values overrides | `deployment/charts/ce/`, the umbrella chart. |
-| Shared deployment settings, cluster setup, or certificates | `deployment/Makefile` and the [deployment layout](#deployment-layout) below. |
-| Published documentation | `docs/docs/` and `docs/mkdocs.yml`. |
-| Build, smoke test, and release workflows | `.github/workflows/`. |
+| App code, image builds or Compose | `apps/<service>/README.md` and the app directory |
+| Shared Compose commands | [apps/make/docker.mk](../../../apps/make/docker.mk) |
+| Kubernetes resources or Helm values | `deployment/charts/<service>/` |
+| Community Edition (CE) dependencies and overrides | `deployment/charts/ce/` |
+| Cluster setup, shared settings or certificates | [Deployment layout](#deployment-layout) |
+| Published documentation | `docs/docs/`, `docs/mkdocs.yml` and the [docs guide](../../../docs/README.md) |
+| Build, smoke test and release workflows | `.github/workflows/` |
+| Registering an app or chart for releases | [add-to-release-please](../add-to-release-please/SKILL.md) |
 
-See the [docs guide](../../../docs/README.md) for the documentation site's commands.
+## Create an app
 
-## App layout
-
-Give each app a root `README.md` that explains how to configure, run, and verify it, or how it is used by another component. Let the rest of the app directory follow the codebase's needs.
-
-Use this layout for new standalone Docker Compose apps. Follow the existing app's entry points when changing an established app.
+- For a runnable app, explain how to configure, run and verify it in `apps/<service>/README.md`.
+- For a demo, image or config directory used by another component, document where it is used in its README.
+- Use the layout below only for a new standalone Compose stack.
 
 ```text
 apps/<service>/
@@ -42,30 +41,93 @@ apps/<service>/
     └── <service>.env
 ```
 
-- Put shared services in `docker-compose.base.yml`. Include it from `docker-compose.yml` and add overlays only for supported modes.
-- Keep the Compose include and Makefile aligned. Load shared defaults from `deployment/env/general.env` first, then any required auth or certificate files, then the app's `env/<service>.env`. Preserve `COGSTACK_GENERAL_ENV_FILE` overrides. The shared Makefile loads an optional `docker/.env` last.
-- In `docker/Makefile`, set `APP_NAME`, `COMPOSE_ENV_FILE` and the supported `COMPOSE_MODES` (`dev`, `prod`, or both) before `include ../../make/docker.mk`. Omit `COMPOSE_MODES` for a default-only stack. Keep service-specific recipes local and list them in `EXTRA_TARGETS` for help and `.PHONY`.
-- For demos, image-only components, and config-only directories, document where they are used. Add a Compose layout when the component provides a standalone stack.
+### Configure Compose
 
-See the [NGINX Makefile](../../../apps/nginx/docker/Makefile) for a default-only stack and [PostgreSQL](../../../apps/pgsql/docker/Makefile) for both overlays. The [Docker config workflow](../../../.github/workflows/docker_check_config.yml) lists participating apps explicitly. Cohorter, Observability and OpenBao have separate setups.
+- Put shared definitions in `docker-compose.base.yml`.
+- Include the base file from `docker-compose.yml`.
+- Add overlays only for supported modes.
+- Track only non-secret defaults in `env/<service>.env`.
+- Keep `docker/.env` local. Follow [PostgreSQL's ignore rules](../../../apps/pgsql/.gitignore).
+
+Use the same env file order in the Compose include and Make.
+
+1. Load `deployment/env/general.env`, respecting `COGSTACK_GENERAL_ENV_FILE`.
+2. Load any required authentication or certificate files. In Make, use `EXTRA_ENV_FILES` for these `--env-file` arguments.
+3. Load the app's `env/<service>.env`.
+
+The shared Makefile appends `docker/.env` last when present.
+
+### Configure `docker/Makefile`
+
+- [ ] Set `APP_NAME`.
+- [ ] Set `COMPOSE_ENV_FILE := ../env/<service>.env`.
+- [ ] Match `COMPOSE_MODES` to the overlays in the table below.
+- [ ] List any app-specific recipes in `EXTRA_TARGETS` for `help` and `.PHONY`.
+- [ ] Place `include ../../make/docker.mk` after these variables.
+
+| Overlays | Makefile setting |
+| --- | --- |
+| None, as in [NGINX](../../../apps/nginx/docker/Makefile) | Omit `COMPOSE_MODES` |
+| Development only | `COMPOSE_MODES := dev` |
+| Production only | `COMPOSE_MODES := prod` |
+| Both, as in [PostgreSQL](../../../apps/pgsql/docker/Makefile) | `COMPOSE_MODES := dev prod` |
+
+## Modify an existing app
+
+- Follow the app's existing entry points. Cohorter, Observability and OpenBao have separate setups.
+- Before moving files, check symlinks in `deployment/env/` and `deployment/charts/`. Helm uses `apps/pgsql/docker/init` and OpenSearch config and security files.
+
+When refactoring a Compose stack, work from the app's Compose directory.
+
+1. Capture `docker compose config` before editing.
+2. Render the configuration again with the same env files and overlays.
+3. Compare project and volume names, network ownership (external or Compose-managed) and service-specific commands. Preserve them unless the change requires otherwise.
 
 ## Deployment layout
 
-Run `make -C deployment help` to see the entry points in [deployment/Makefile](../../../deployment/Makefile). Register new deployment recipe files in `recipe_files` so Make loads them and includes their commands in help. The [deployment README](../../../deployment/README.md) explains the install and configuration workflows.
+Run `make -C deployment help` for available commands. See the [deployment README](../../../deployment/README.md) for installation and configuration and the [script guide](../../../deployment/scripts/README.md) for implementation details.
 
-| Path under `deployment/` | What belongs there |
+| Path under `deployment/` | Purpose |
 | --- | --- |
-| `charts/` | Helm chart sources. Use `charts/<service>/` for a service's templates and values. Use `charts/ce/` for CE dependencies and umbrella-level overrides. |
-| `env/` | Inputs read by deployment commands, including namespace and shared defaults in `general.env`, authentication and certificate settings, and service-specific settings. Many service files are symlinks to `apps/<service>/env/`. Follow the link to find the source file. |
-| `infrastructure/` | Host and cluster configuration. `infrastructure/k3s/config.yaml` holds K3s server settings and `infrastructure/k3s/storage.yaml` defines local storage candidates. |
-| `make/` | Recipes included by `Makefile`. `setup.mk` handles cluster setup, `certs.mk` handles certificate targets, `k3s-config.mk` prepares and applies Secrets and ConfigMaps, `charts.mk` renders values and manages Helm releases, and `arguments.mk` defines positional arguments and defaults. |
-| `scripts/` | Deployment implementation. `installation_utils/` installs and verifies host tools and sets up K3s and storage. `security/` generates and loads certificates and authentication Secrets. `utils/` contains Helm installation, values rendering, and related helpers. `maintenance/` contains dependency audit tooling. See the [script guide](../../../deployment/scripts/README.md). |
-| `security/` | TLS inputs and local output. `security/templates/` contains the tracked OpenSSL profile. `security/certificates/` is the default output area for generated certificates and private keys, which Git ignores. `SECURITY_DIR` selects another location. |
+| `env/` | Namespace and shared defaults in `general.env`, authentication, certificates and service settings |
+| `infrastructure/k3s/` | Server settings in `config.yaml` and local storage candidates in `storage.yaml` |
+| `make/setup.mk`, `make/certs.mk` | Cluster setup and certificate commands |
+| `make/k3s-config.mk` | Secrets and ConfigMaps |
+| `make/charts.mk`, `make/arguments.mk` | Helm commands, positional arguments and defaults |
+| `scripts/installation_utils/` | Host tool installation and verification, K3s and storage setup |
+| `scripts/security/` | Certificate generation and authentication Secrets |
+| `scripts/utils/`, `scripts/maintenance/` | Helm helpers and dependency audits, respectively |
+| `security/templates/` | Tracked OpenSSL profile |
+| `security/certificates/` | Git-ignored certificates and private keys by default. `SECURITY_DIR` changes the security root. |
 
-## Helm and verification
+- For new deployment recipes, add the recipe file to `recipe_files` in [deployment/Makefile](../../../deployment/Makefile) so Make loads it and lists its commands in help.
+- When deployment shares an app setting, use a relative symlink from `deployment/env/` to the file under `apps/<service>/env/`.
+- Allow that specific link in [deployment/.gitignore](../../../deployment/.gitignore).
 
-- Inspect the service chart's `Chart.yaml`, `templates/`, and `values.yaml` as applicable. For charts with `values.env.yaml`, trace inputs through the [values renderer](../../../deployment/scripts/utils/render_helm_values.sh). `make -C deployment helm-values <service>` overwrites `values.yaml`. Chart installation discovers directories automatically, while rendering uses `helm_values_charts` in [arguments.mk](../../../deployment/make/arguments.mk).
-- For CE defaults or dependency changes, read [the umbrella Chart.yaml](../../../deployment/charts/ce/Chart.yaml) and [its values](../../../deployment/charts/ce/values.yaml). Check aliases and dependency sources there, then follow the dependency for service implementation changes.
-- Run `make -C apps/<service>/docker check-config` for each affected stack using the shared Makefile. Check all apps in the Docker config workflow when changing `apps/make/docker.mk`.
-- Check symlinks before moving app files. Helm also reads `apps/pgsql/docker/init` and OpenSearch config and security files. For affected charts, follow the lint and template checks in the [chart guide](../../../deployment/charts/README.md).
-- When registering an app or chart for releases, use [add-to-release-please](../add-to-release-please/SKILL.md).
+## Change Helm configuration
+
+- **Service chart** — Under `deployment/charts/<service>/`, use `name: <service>` in `Chart.yaml` without adding a `-helm` suffix. See the [OCR chart](../../../deployment/charts/ocr-service/Chart.yaml).
+- **Chart rename** — Check references in CE dependencies, `Chart.lock` and `release-please-config.json`. The release component follows `helm-charts/<service>`.
+- **Service resources** — Check the chart's `templates/` and any `values.yaml`.
+- **CE dependency or override** — Check aliases and sources in the [umbrella chart](../../../deployment/charts/ce/Chart.yaml) and [CE values](../../../deployment/charts/ce/values.yaml). Follow the dependency for implementation changes.
+- **Generated values** — If `values.env.yaml` exists, trace its inputs through the [values renderer](../../../deployment/scripts/utils/render_helm_values.sh). Edit the template or source settings.
+- **New chart** — Installation discovers `deployment/charts/*/Chart.yaml` automatically. For values rendering, register the chart in `helm_values_charts` in [arguments.mk](../../../deployment/make/arguments.mk).
+
+`make -C deployment helm-values <service>` **overwrites `values.yaml`**. Preserve any local edits before rendering.
+
+### Trace a PostgreSQL image change
+
+1. Find `POSTGRES_DOCKER_IMAGE` in `apps/pgsql/env/pgsql.env`. Compose reads it directly and Helm reads it through `deployment/env/pgsql.env`.
+2. Check the image variable in [values.env.yaml](../../../deployment/charts/pgsql/values.env.yaml) and run `make -C deployment helm-values pgsql`.
+3. Run `helm template pgsql deployment/charts/pgsql` and verify the image in the rendered [StatefulSet](../../../deployment/charts/pgsql/templates/statefulset.yaml).
+
+## Verify the change
+
+Run the checks that apply to the files you changed.
+
+- [ ] **New stack** — Run `git check-ignore -v --no-index <path>` for each env path. Confirm Git allows the app defaults and ignores `docker/.env`.
+- [ ] **New stack** — Check that `make -C apps/<service>/docker help` lists the supported commands.
+- [ ] **New stack** — Add the app to the explicit loop in [docker_check_config.yml](../../../.github/workflows/docker_check_config.yml).
+- [ ] **Apps using the shared Makefile** — Run `make -C apps/<service>/docker check-config` for each affected app.
+- [ ] **Shared Compose inputs** — If `apps/make/docker.mk` or `deployment/env/general.env` changed, run `check-config` for every app in the Docker config workflow.
+- [ ] **Helm chart** — Follow the [chart guide](../../../deployment/charts/README.md) to lint and template each affected chart.

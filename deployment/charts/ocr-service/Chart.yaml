@@ -1,5 +1,5 @@
 apiVersion: v2
-name: ocr-service-helm
+name: ocr-service
 description: A Helm chart to deploy CogStack OCR Service
 
 # A chart can be either an 'application' or a 'library' chart.
