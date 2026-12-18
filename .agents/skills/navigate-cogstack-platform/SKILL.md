@@ -120,6 +120,7 @@ Run `make -C deployment help` for available commands. See the [deployment README
 - **CE dependency or override** — Check aliases and sources in the [umbrella chart](../../../deployment/charts/ce/Chart.yaml) and [CE values](../../../deployment/charts/ce/values.yaml). Follow the dependency for implementation changes.
 - **Generated values** — If `values.env.yaml` exists, trace its inputs through the [values renderer](../../../deployment/scripts/utils/render_helm_values.sh). Edit the template or source settings.
 - **New chart** — `make install` and `make uninstall` discover `deployment/charts/*/Chart.yaml` automatically. Add `values.env.yaml` beside `Chart.yaml` to include the chart in `make helm-values`.
+- **Chart documentation** — Edit `README.md.gotmpl` when present. The pre-commit hook regenerates that chart's README. Otherwise edit `README.md` directly.
 
 `make -C deployment helm-values <service>` **overwrites `values.yaml`**. Preserve any local edits before rendering.
 
