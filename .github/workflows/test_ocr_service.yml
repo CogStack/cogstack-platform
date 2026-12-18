@@ -4,26 +4,16 @@ permissions:
   contents: read
 
 on:
-
   push:
-    branches: [ "*" ]
-    paths:
+    branches: [main]
+    tags: ['ocr-service-v*.*.*']
+    paths: &paths
       - "apps/ocr-service/**"
       - ".github/workflows/test_ocr_service.yml"
       - ".github/workflows/docker_build_ocr_service.yml"
       - ".github/workflows/docker_smoke_ocr_service.yml"
   pull_request:
-    branches: [ "*" ]
-    paths:
-      - "apps/ocr-service/**"
-      - ".github/workflows/test_ocr_service.yml"
-      - ".github/workflows/docker_build_ocr_service.yml"
-      - ".github/workflows/docker_smoke_ocr_service.yml"
-
-  release:
-    types: [published]
-
-  # Allows you to run this workflow manually from the Actions tab
+    paths: *paths
   workflow_dispatch:
 
 defaults:
@@ -33,7 +23,6 @@ defaults:
 jobs:
 
   build:
-    if: github.event_name != 'release' || startsWith(github.event.release.tag_name, 'ocr-service-v')
     runs-on: ubuntu-24.04
 
     strategy:

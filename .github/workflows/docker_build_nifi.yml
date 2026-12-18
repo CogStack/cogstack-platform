@@ -2,7 +2,7 @@ name: docker_build_nifi
 
 on:
   push:
-    branches: ['**']
+    branches: [main]
     tags: ['nifi-v*.*.*']
     paths: &paths
       - 'apps/nifi/**'
@@ -11,20 +11,25 @@ on:
       - '!**/README*'
   pull_request:
     paths: *paths
-  release:
-    types: [published]
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish to Docker Hub (main only)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: docker-nifi-${{ github.ref }}
+  # A manual build-only run must not cancel a publish on the same ref.
+  group: >-
+    docker-nifi-${{ github.ref }}-${{
+      (github.event_name == 'push' || (inputs.publish && github.ref == 'refs/heads/main')) && 'publish' || 'check' }}
   cancel-in-progress: true
 
 jobs:
   build:
-    if: github.event_name != 'release' || startsWith(github.event.release.tag_name, 'nifi-v')
     runs-on: ${{ matrix.runner }}
     strategy:
       matrix:
@@ -36,7 +41,10 @@ jobs:
       - uses: docker/setup-buildx-action@v4
       - &login
         uses: docker/login-action@v4
-        if: github.event_name != 'pull_request'
+        if: &publish >-
+          ${{ github.repository == 'CogStack/cogstack-platform' &&
+              ((github.event_name == 'push' && !github.event.deleted) ||
+               (github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main')) }}
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
@@ -58,7 +66,7 @@ jobs:
           file: apps/nifi/Dockerfile
           platforms: linux/${{ matrix.arch }}
           load: true
-          push: ${{ github.event_name != 'pull_request' }}
+          push: *publish
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=nifi-${{ matrix.arch }}
@@ -71,7 +79,7 @@ jobs:
 
   manifest:
     needs: build
-    if: github.event_name != 'pull_request'
+    if: *publish
     runs-on: ubuntu-24.04
     steps:
       - uses: docker/setup-buildx-action@v4

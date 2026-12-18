@@ -2,7 +2,7 @@ name: helm_smoke_medcat_trainer
 
 on:
   push:
-    branches: ['**']
+    branches: [main]
     paths: &paths
       - 'deployment/charts/medcat-trainer/**'
       - 'deployment/charts/nginx/**'

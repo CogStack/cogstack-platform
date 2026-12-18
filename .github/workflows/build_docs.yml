@@ -4,8 +4,7 @@ name: build_docs
 
 on:
   push:
-    branches:
-      - "**"
+    branches: [main]
     tags:
       - "docs-v*.*.*"
     paths: &paths

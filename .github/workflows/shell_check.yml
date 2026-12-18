@@ -2,7 +2,7 @@ name: shell_check
 
 on:
   push:
-    branches: ['**']
+    branches: [main]
     paths: &paths
       - '**/*.sh'
       - '!.github/**'

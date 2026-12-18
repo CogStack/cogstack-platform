@@ -2,7 +2,7 @@ name: docker_smoke_nifi
 
 on:
   push:
-    branches: ['**']
+    branches: [main]
     paths: &paths
       - 'apps/nifi/**'
       - 'apps/nginx/**'
