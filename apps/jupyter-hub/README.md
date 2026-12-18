@@ -74,11 +74,12 @@ docker/
 - **Dev:** `make start-dev` → uses base + dev overrides
 - **Prod:** `make start-prod` → uses base + prod overrides
 - **Stop:** `make stop`, `make stop-dev`, or `make stop-prod`
-- **Remove containers:** `make down`, `make down-dev`, or `make down-prod`
+- **Remove containers and keep networks** with `make delete-dev`, `make delete-prod` or `make delete-all`.
+- **Remove containers and managed networks** with `make down`, `make down-dev`, `make down-prod` or `make down-all`.
 - **Show images and networking:** `make show-env`
-- **Show logs:** `make logs`, `make logs-dev` - dev container
+- **Follow logs** with `make logs`, `make logs-dev` or `make logs-prod`.
 - **Health check:** `make health-check`
-- **Stop all containers:** `make stop-all` (use `make down-all` to remove them)
+- **Stop all containers** with `make stop-all`.
 
 Run `make help` from the `docker/` directory for all [Makefile commands](./docker/Makefile).
 

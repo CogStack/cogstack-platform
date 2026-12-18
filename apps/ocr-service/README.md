@@ -127,6 +127,7 @@ Available targets:
 - `make down`, `make down-dev`, `make down-prod`, `make down-all` - stop and remove containers.
 - `make logs` - follow the default stack logs.
 - `make logs-dev` - follow the development stack logs.
+- `make logs-prod` - follow the production stack logs.
 - `make logs-text` - tail logs for `ocr-service-text-only`.
 - `make logs-text-dev` - tail logs for `ocr-service-text-only-dev`.
 - `make health-check` - call both `/api/health` endpoints and print JSON output.

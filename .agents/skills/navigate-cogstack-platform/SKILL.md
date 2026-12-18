@@ -52,7 +52,7 @@ apps/<service>/
 Use the same env file order in the Compose include and Make.
 
 1. Load `deployment/env/general.env`, respecting `COGSTACK_GENERAL_ENV_FILE`.
-2. Load any required authentication or certificate files. In Make, use `EXTRA_ENV_FILES` for these `--env-file` arguments.
+2. Load any required authentication or certificate files. Put the `--env-file` arguments in `EXTRA_ENV_FILES` for all modes or `DEV_ENV_FILES` for development only.
 3. Load the app's `env/<service>.env` last. Use exported shell variables for local overrides.
 
 ### Configure `docker/Makefile`
@@ -60,7 +60,9 @@ Use the same env file order in the Compose include and Make.
 - [ ] Set `APP_NAME`.
 - [ ] Set `COMPOSE_ENV_FILE := ../env/<service>.env`.
 - [ ] Match `COMPOSE_MODES` to the overlays in the table below.
-- [ ] List any app-specific recipes in `EXTRA_TARGETS` for `help` and `.PHONY`.
+- [ ] List app-specific recipes in `EXTRA_TARGETS` for `help` and `.PHONY`. Include `start-dev-build` if the dev overlay builds local images.
+- [ ] For `show-env`, list only non-secret variable names in `SHOW_ENV_VARS`.
+- [ ] When default and production share a project and development has its own, add `stop-all` to `EXTRA_TARGETS` if needed. For cleanup, set `CLEANUP_COMMANDS` to `delete` (containers), `down` (containers and managed networks) or both. Use `DELETE_SERVICES` to limit `delete-*` to specific services.
 - [ ] Place `include ../../make/docker.mk` after these variables.
 
 | Overlays | Makefile setting |
@@ -72,7 +74,7 @@ Use the same env file order in the Compose include and Make.
 
 ## Modify an existing app
 
-- Follow the app's existing entry points. Cohorter, Observability and OpenBao have separate setups.
+- Follow the app's existing entry points. Cohorter and Observability have separate setups. [OpenBao](../../../apps/openbao/docker/Makefile) uses the default stack for development and keeps its dev aliases.
 - Before moving files, check symlinks in `deployment/env/` and `deployment/charts/`. Helm uses `apps/pgsql/docker/init` and OpenSearch config and security files.
 
 When refactoring a Compose stack, work from the app's Compose directory.
