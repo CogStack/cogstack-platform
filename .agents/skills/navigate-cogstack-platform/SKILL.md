@@ -47,15 +47,12 @@ apps/<service>/
 - Include the base file from `docker-compose.yml`.
 - Add overlays only for supported modes.
 - Track only non-secret defaults in `env/<service>.env`.
-- Keep `docker/.env` local. Follow [PostgreSQL's ignore rules](../../../apps/pgsql/.gitignore).
 
 Use the same env file order in the Compose include and Make.
 
 1. Load `deployment/env/general.env`, respecting `COGSTACK_GENERAL_ENV_FILE`.
 2. Load any required authentication or certificate files. In Make, use `EXTRA_ENV_FILES` for these `--env-file` arguments.
-3. Load the app's `env/<service>.env`.
-
-The shared Makefile appends `docker/.env` last when present.
+3. Load the app's `env/<service>.env` last. Use exported shell variables for local overrides.
 
 ### Configure `docker/Makefile`
 
@@ -125,7 +122,7 @@ Run `make -C deployment help` for available commands. See the [deployment README
 
 Run the checks that apply to the files you changed.
 
-- [ ] **New stack** — Run `git check-ignore -v --no-index <path>` for each env path. Confirm Git allows the app defaults and ignores `docker/.env`.
+- [ ] **New stack** — Check that Git allows the app defaults with `git check-ignore -v --no-index apps/<service>/env/<service>.env`. See [PostgreSQL's ignore rules](../../../apps/pgsql/.gitignore).
 - [ ] **New stack** — Check that `make -C apps/<service>/docker help` lists the supported commands.
 - [ ] **New stack** — Add the app to the explicit loop in [docker_check_config.yml](../../../.github/workflows/docker_check_config.yml).
 - [ ] **Apps using the shared Makefile** — Run `make -C apps/<service>/docker check-config` for each affected app.
