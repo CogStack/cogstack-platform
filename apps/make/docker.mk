@@ -2,9 +2,8 @@ SHELL := /usr/bin/env bash
 .SHELLFLAGS := -o pipefail -c
 .DEFAULT_GOAL := help
 
-# Set app options before including this file. The app's general env path takes
-# precedence over the platform override, then falls back to the shared default.
-GENERAL_ENV_FILE := $(or $(APP_GENERAL_ENV_FILE),$(COGSTACK_GENERAL_ENV_FILE),../../../deployment/env/general.env)
+# All apps share the same general settings.
+GENERAL_ENV_FILE := $(or $(COGSTACK_GENERAL_ENV_FILE),../../../deployment/env/general.env)
 
 # Load the app's settings last so they can override shared defaults.
 COMPOSE_DEFAULT := docker compose \

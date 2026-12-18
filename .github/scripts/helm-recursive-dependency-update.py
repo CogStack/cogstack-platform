@@ -4,8 +4,8 @@
 This script aims to recursively update the dependencies of all the charts, and ensure that all the subcharts get vendored into the parent chart.
 When we publish a chart to dockerhub, we want to ensure that all the subcharts are included
 
-For example, ce-helm depends on medcat-trainer-helm. The published ce-helm
-archive includes charts/medcat-trainer-helm.tgz. The same packaging rule
+For example, ce-helm depends on medcat-trainer. The published ce-helm
+archive includes charts/medcat-trainer.tgz. The same packaging rule
 applies when a local dependency has subcharts of its own.
 
 The complex part is that we are using the file:// path to depend on the subchart. This means we need to run `helm dependency update` in that folder specifically before we can reference it in the parent chart.

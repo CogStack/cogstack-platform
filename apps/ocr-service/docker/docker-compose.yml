@@ -3,5 +3,5 @@ name: ocr-service
 include:
   - path: docker-compose.base.yml
     env_file:
-      - ${OCR_SERVICE_ENV_FILE_PATH_GENERAL:-${COGSTACK_GENERAL_ENV_FILE:-../../../deployment/env/general.env}}
-      - ${OCR_SERVICE_ENV_FILE_PATH_CONFIG_FULL_OCR:-../env/ocr_service.env}
+      - ${COGSTACK_GENERAL_ENV_FILE:-../../../deployment/env/general.env}
+      - ${COGSTACK_OCR_SERVICE_ENV_FILE:-../env/ocr-service.env}

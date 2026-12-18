@@ -55,7 +55,7 @@ pip install -r requirements.txt
 pip install -r requirements-dev.txt
 
 # 3) Start service in debug/development mode
-# (loads defaults from ./env/ocr_service.env)
+# (loads defaults from ./env/ocr-service.env)
 bash start_service_debug.sh
 ```
 
@@ -86,9 +86,17 @@ Docker (prebuilt image) — `cd docker && make start` or `docker compose up -d`.
 
 Docker (local build/dev) — `cd docker && make start-dev-build`.
 
-Console/debug: `bash start_service_debug.sh` (loads `env/ocr_service.env`)
+Console/debug: `bash start_service_debug.sh` (loads `env/ocr-service.env`)
 
-Console/production: `bash export_env_vars.sh` then `bash start_service_production.sh`
+For a local production run, load the settings in the same shell.
+
+```bash
+set -a
+source ../../deployment/env/general.env
+source env/ocr-service.env
+set +a
+bash start_service_production.sh
+```
 
 ## Makefile commands (docker)
 
@@ -100,7 +108,8 @@ cd docker
 make <target>
 ```
 
-Compose targets load `deployment/env/general.env` and `env/ocr_service.env`.
+Compose loads `deployment/env/general.env` and `env/ocr-service.env`. The text-only container also loads `env/ocr-service-text-only.env`.
+Override these paths with `COGSTACK_GENERAL_ENV_FILE`, `COGSTACK_OCR_SERVICE_ENV_FILE` and `COGSTACK_OCR_SERVICE_TEXT_ONLY_ENV_FILE`.
 The default entry point includes the base configuration. The Makefile applies
 the dev and prod overlays over that base. Run `make help` for the full list of commands.
 
@@ -121,8 +130,7 @@ Available targets:
 - `make logs-text` - tail logs for `ocr-service-text-only`.
 - `make logs-text-dev` - tail logs for `ocr-service-text-only-dev`.
 - `make health-check` - call both `/api/health` endpoints and print JSON output.
-- `make load-env` - load/export env vars from `../export_env_vars.sh`.
-- `make show-env` - print sorted `OCR*` environment variables currently loaded.
+- `make show-env` - show the image and ports.
 
 Default and production use the Compose project name `ocr-service`.
 Development uses `ocr-service-dev`. If an earlier deployment used the generic

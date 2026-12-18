@@ -92,7 +92,7 @@ jobs:
         run: |
           cd docker
           docker compose --env-file ../../../deployment/env/general.env \
-            --env-file ../env/ocr_service.env \
+            --env-file ../env/ocr-service.env \
             -f docker-compose.base.yml -f docker-compose.dev.yml logs --no-color
 
       - name: Teardown

@@ -7,7 +7,7 @@ A Helm chart to deploy CogStack OCR Service
 ## Installation
 
 ```sh
-helm install ocr-service oci://registry-1.docker.io/cogstacksystems/ocr-service-helm
+helm install ocr-service oci://registry-1.docker.io/cogstacksystems/ocr-service
 ```
 
 ## Usage

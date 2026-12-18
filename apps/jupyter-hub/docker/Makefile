@@ -1,19 +1,17 @@
 APP_NAME := JupyterHub
-APP_GENERAL_ENV_FILE := $(JUPYTERHUB_ENV_FILE_PATH_GENERAL)
-COMPOSE_ENV_FILE := $(or $(JUPYTERHUB_ENV_FILE_PATH_CONFIG),../env/jupyter.env)
+COMPOSE_ENV_FILE := $(or $(COGSTACK_JUPYTER_HUB_ENV_FILE),../env/jupyter-hub.env)
 COMPOSE_MODES := dev prod
 LOG_FLAGS := --tail 10000
 ENABLE_DOWN := yes
-EXTRA_TARGETS := load-env show-env health-check jupyter-generate-cookie-secret \
+EXTRA_TARGETS := show-env health-check jupyter-generate-cookie-secret \
 	start-dev-build stop-all delete-prod delete-dev delete-all
 
 include ../../make/docker.mk
 
-load-env: ## Load environment variables for this recipe
-	set -a; source ../export_env_vars.sh || exit $$?; echo "Environment variables loaded."
-
-show-env: ## Print JupyterHub environment variables
-	@$(COMPOSE_DEFAULT) config --environment | grep -E '^JUPYTER' | sort
+show-env: ## Show JupyterHub images and network settings
+	@$(COMPOSE_DEFAULT) config --environment | grep \
+		-e '^JUPYTER_HUB_DOCKER_IMAGE=' -e '^JUPYTER_HUB_SINGLEUSER_DOCKER_NOTEBOOK_IMAGE=' \
+		-e '^JUPYTERHUB_INTERNAL_PORT=' -e '^COGSTACK_DOCKER_NETWORK=' | sort
 
 health-check: ## Probe JupyterHub through NGINX
 	@port="$$($(COMPOSE_DEFAULT) config --environment | sed -n 's/^JUPYTERHUB_INTERNAL_PORT=//p')" || exit $$?; \

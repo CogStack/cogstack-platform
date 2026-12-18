@@ -3,9 +3,6 @@ set -eo pipefail
 
 service=${1:?Set a chart name}
 env_file="./env/$service.env"
-if [[ "$service" == jupyter-hub ]]; then
-    env_file=./env/jupyter.env
-fi
 
 set -a
 if [[ "$service" == nginx || "$service" == opensearch-dashboards ]]; then
@@ -13,7 +10,7 @@ if [[ "$service" == nginx || "$service" == opensearch-dashboards ]]; then
 fi
 if [ "$service" = nginx ]; then
     . ./env/opensearch-dashboards.env
-    . ./env/ocr_service.env
+    . ./env/ocr-service.env
     : "${NGINX_DOCKER_CPU_MIN:=1}" "${NGINX_DOCKER_CPU_MAX:=1}" "${NGINX_DOCKER_RAM:=512Mi}"
     if [ -f "$env_file" ] && [ -f ./env/nifi.env ]; then . ./env/nifi.env; fi
     [ -f "$env_file" ] || env_file=./env/nifi.env

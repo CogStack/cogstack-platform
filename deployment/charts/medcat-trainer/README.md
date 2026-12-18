@@ -14,7 +14,7 @@ The chart uses the Docker Official Images for PostgreSQL, Solr, and ZooKeeper.
 ## Installation
 
 ```sh
-helm install my-medcat-trainer oci://registry-1.docker.io/cogstacksystems/medcat-trainer-helm
+helm install my-medcat-trainer oci://registry-1.docker.io/cogstacksystems/medcat-trainer
 ```
 
 For a platform install, set `MCTRAINER_BOOTSTRAP_ADMIN_PASSWORD` and optionally

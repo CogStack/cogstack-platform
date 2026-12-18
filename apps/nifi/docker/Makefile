@@ -2,7 +2,7 @@ APP_NAME := NiFi
 COMPOSE_ENV_FILE := $(or $(COGSTACK_NIFI_ENV_FILE),../env/nifi.env)
 COMPOSE_MODES := dev prod
 TLS_FILES := root/root-ca.pem nifi/nifi-{keystore,truststore}.jks nginx/tls.{crt,key}
-EXTRA_TARGETS := load-env show-env build-image start-dev-build stop-all \
+EXTRA_TARGETS := show-env build-image start-dev-build stop-all \
 	delete-prod delete-dev delete-all delete-dev-volumes delete-dev-images
 
 include ../../make/docker.mk
@@ -25,11 +25,10 @@ check-tls-dev:
 check-tls-prod:
 	@$(call CHECK_TLS_FILES,$(COMPOSE_PROD))
 
-load-env: ## Load variables from export_env_vars.sh in a subshell
-	@source ./export_env_vars.sh
-
-show-env: ## Print sorted Compose environment variables
-	@$(COMPOSE_DEFAULT) config --environment | sort
+show-env: ## Show NiFi images and ports
+	@$(COMPOSE_DEFAULT) config --environment | grep -E \
+		-e '^NIFI_(IMAGE|NGINX_IMAGE|LOCAL_DOCKER_IMAGE)=' \
+		-e '^NIFI_(INTERNAL_PORT|INTERNAL_PORT_NGINX|OUTPUT_PORT)=' | sort
 
 build-image: ## Build the local NiFi image without starting services
 	@$(COMPOSE_DEV) build nifi

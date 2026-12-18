@@ -31,8 +31,7 @@ The previous version of the jupyter notebook provided a simple but common enviro
 
 ## Usage & configuration
 
-ENV variables are located in: [env/jupyter.env](./env/jupyter.env) and the repository-wide [deployment/env/general.env](../../deployment/env/general.env).\
-Please check the ENV file for additional information, every variable is commented and described.
+Compose loads [general.env](../../deployment/env/general.env) and [jupyter-hub.env](env/jupyter-hub.env). Override their paths with `COGSTACK_GENERAL_ENV_FILE` and `COGSTACK_JUPYTER_HUB_ENV_FILE`.
 
 ## Python packages installed
 
@@ -51,28 +50,9 @@ For local access at `https://jupyter.localhost:8888`, include `DNS:jupyter.local
 
 To use a custom certificate bundle, export `SECURITY_DIR` as the absolute path to the parent of `certificates/` before starting the service. Compose mounts both files read-only into NGINX and fails if either is missing.
 
-### Cookie Secret Management
+### Cookie secret
 
-The Docker Compose deployment requires a secure cookie secret file with restrictive permissions.
-To keep the repository clean and avoid permission-related issues, the cookie secret file is ignored by Git and generated locally as needed.
-
-### File Location
-
-    ```bash
-    config/jupyterhub_cookie_secret
-    ```
-
-This file is intentionally listed in `.gitignore`, so it is never tracked or committed.
-
-### Generating a New Cookie Secret
-
-From the repository root:
-
-```bash
-make -C apps/jupyter-hub/docker jupyter-generate-cookie-secret
-```
-
-This creates or replaces `apps/jupyter-hub/config/jupyterhub_cookie_secret` with a hex-encoded 32-byte secret and owner-only read and write permissions (`0600`). When rotating the secret for a running deployment, recreate the Hub container to pick up the replaced file. Existing login cookies will be invalidated.
+Run `make -C apps/jupyter-hub/docker jupyter-generate-cookie-secret` before first use or to replace the previously committed secret. Recreate the Hub after rotation. Existing sessions will expire.
 
 ## Setting up your own hub
 
@@ -95,16 +75,13 @@ docker/
 - **Prod:** `make start-prod` → uses base + prod overrides
 - **Stop:** `make stop`, `make stop-dev`, or `make stop-prod`
 - **Remove containers:** `make down`, `make down-dev`, or `make down-prod`
-- **Load envs:** `make load-env`
-- **Show envs:** `make show-env`
+- **Show images and networking:** `make show-env`
 - **Show logs:** `make logs`, `make logs-dev` - dev container
 - **Health check:** `make health-check`
 - **Stop all containers:** `make stop-all` (use `make down-all` to remove them)
 
 Run `make help` from the `docker/` directory for all [Makefile commands](./docker/Makefile).
 
-The default Compose configuration and Makefile load the shared
-`deployment/env/general.env` and app-specific `env/jupyter.env`.
 Default and production use the project name `jupyter-hub`; development uses
 `jupyter-hub-dev`. The existing development volume names are retained.
 If an earlier deployment used the generic `docker` project, stop and remove
@@ -173,14 +150,14 @@ JupyterHub can be configured to authenticate users via OAuth2/OIDC using Keycloa
 
 1. **Enable OIDC Authentication**
 
-   Set the following in [env/jupyter.env](./env/jupyter.env):
+   Set the following in [env/jupyter-hub.env](./env/jupyter-hub.env):
    ```bash
    JUPYTERHUB_DOCKER_ENABLE_OIDC_AUTH="true"
    ```
 
 2. **Configure OAuth Client Settings**
 
-   The following environment variables must be configured in [env/jupyter.env](./env/jupyter.env):
+   The following environment variables must be configured in [env/jupyter-hub.env](./env/jupyter-hub.env):
 
    | Variable | Description | Example |
    |----------|-------------|---------|
@@ -236,24 +213,18 @@ This separation allows JupyterHub to communicate with Keycloak via Docker networ
 - Check that the client secret is correctly copied from Keycloak
 - Ensure the Keycloak groups mapper is configured and users are assigned to groups
 - Review JupyterHub logs: `make logs` or `docker logs cogstack-jupyter-hub-dev`
-- Set `JUPYTERHUB_LOG_LEVEL="DEBUG"` in jupyter.env for detailed authentication logs
+- Set `JUPYTERHUB_LOG_LEVEL="DEBUG"` in jupyter-hub.env for detailed authentication logs
 
 ## Enabling GPU support
 
 Pre-requisites (for Linux and Windows): - for Linux, you need to install the nvidia-docker2 package / nvidia toolkit package that adds gpu spport for docker, official documentation here - this also needs to be done for Windows machines, please read the the documentation for WSL2 [here](https://docs.nvidia.com/cuda/wsl-user-guide/index.html).
 
-In [env/jupyter.env](./env/jupyter.env):
-
-    - change `JUPYTERHUB_DOCKER_ENABLE_GPU_SUPPORT` from `false` to `true`.
-    - change `JUPYTERHUB_JUPYTER_HUB_SINGLEUSER_DOCKER_NOTEBOOK_IMAGE` from `cogstacksystems/jupyter-singleuser:latest` to `cogstacksystems/jupyter-singleuser-gpu:latest`.
-    - in the main repo folder, execute the following command in terminal: `source env/jupyter.env`, then `docker compose up -d`.
-
-*Use any release version you want instead of `latest` as necessary.
+In [jupyter-hub.env](env/jupyter-hub.env), enable `JUPYTERHUB_DOCKER_ENABLE_GPU_SUPPORT` and set `JUPYTER_HUB_SINGLEUSER_DOCKER_NOTEBOOK_IMAGE` to `cogstacksystems/jupyter-singleuser-gpu:latest`. Run `make -C apps/jupyter-hub/docker start` from the repository root.
 
 ## User resource limits
 
 Users can have their resources limited (currently only CPU + RAM), there is a default `USER` and `ADMIN` role, future work will add more configurable roles.\
-Change the corresponding variables in [env/jupyter.env](./env/jupyter.env):
+Change the corresponding variables in [env/jupyter-hub.env](./env/jupyter-hub.env):
 
     *   General user resource cap per container, default 2 cores, 2GB ram:
         - `JUPYTER_HUB_SINGLEUSER_RESOURCE_ALLOCATION_USER_CPU_LIMIT`="2"

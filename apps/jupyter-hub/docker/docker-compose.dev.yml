@@ -2,9 +2,13 @@ name: jupyter-hub-dev
 
 services:
   cogstack-jupyter-hub:
+    image: cogstacksystems/jupyter-hub:local
+    pull_policy: build
     build:
       context: ../
       dockerfile: Dockerfile_hub
+      args:
+        CPU_ARCHITECTURE:
     container_name: cogstack-jupyter-hub-dev
     environment:
       JUPYTER_HUB_DOCKER_CONTAINER_NAME: cogstack-jupyter-hub-dev

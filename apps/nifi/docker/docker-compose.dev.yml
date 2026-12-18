@@ -31,10 +31,6 @@ services:
     pull_policy: build
     build: ../../nginx
 
-networks:
-  cognet:
-    name: ${COGSTACK_DOCKER_NETWORK:-cogstack-net}
-
 # Retain existing development repositories and flow configuration.
 volumes:
   nifi-vol-conf:

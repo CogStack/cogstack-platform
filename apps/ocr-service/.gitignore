@@ -63,6 +63,9 @@ env/*.local
 **/*.env
 !*.env.template
 !**/*.env.template
+!/env/
+!/env/ocr-service.env
+!/env/ocr-service-text-only.env
 
 # log files
 /log/*

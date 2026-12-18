@@ -1,5 +1,1 @@
 name: pgsql-dev
-
-networks:
-  cognet:
-    name: ${COGSTACK_DOCKER_NETWORK:-cogstack-net}

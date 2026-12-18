@@ -3,5 +3,5 @@ name: jupyter-hub
 include:
   - path: docker-compose.base.yml
     env_file:
-      - ${JUPYTERHUB_ENV_FILE_PATH_GENERAL:-${COGSTACK_GENERAL_ENV_FILE:-../../../deployment/env/general.env}}
-      - ${JUPYTERHUB_ENV_FILE_PATH_CONFIG:-../env/jupyter.env}
+      - ${COGSTACK_GENERAL_ENV_FILE:-../../../deployment/env/general.env}
+      - ${COGSTACK_JUPYTER_HUB_ENV_FILE:-../env/jupyter-hub.env}

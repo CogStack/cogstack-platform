@@ -105,7 +105,7 @@ http://{{ include "anoncat-service.service-name" . }}:{{ include "anoncat-servic
 {{- end -}}
 
 {{- define "ocr-service.service-name" -}}
-{{ include "ocr-service-helm.fullname" (dict "Values" .Values "Chart" (dict "Name" "ocr-service") "Release" .Release ) }}
+{{ include "ocr-service.fullname" (dict "Values" .Values "Chart" (dict "Name" "ocr-service") "Release" .Release ) }}
 {{- end -}}
 
 {{- define "ocr-service.port" -}}

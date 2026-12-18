@@ -6,7 +6,7 @@ x-nifi-logging-common: &nifi-logging-common
 
 services:
   nifi:
-    image: ${NIFI_IMAGE:-cogstacksystems/nifi:latest}
+    image: ${NIFI_IMAGE:?Load ../env/nifi.env}
     hostname: nifi
     restart: unless-stopped
     shm_size: ${NIFI_DOCKER_SHM_SIZE:-1g}
@@ -74,7 +74,7 @@ services:
     logging: *nifi-logging-common
 
   nifi-nginx:
-    image: ${NIFI_NGINX_IMAGE:-cogstacksystems/nginx:latest}
+    image: ${NIFI_NGINX_IMAGE:?Load ../env/nifi.env}
     restart: always
     shm_size: ${NGINX_SHM_SIZE:-512mb}
     environment:

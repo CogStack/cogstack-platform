@@ -3,14 +3,14 @@ set -euo pipefail
 
 
 # set default config values
-if [[ -f ./env/ocr_service.env ]]; then
+if [[ -f ./env/ocr-service.env ]]; then
   set -a
-  echo "Reading env vars from ./env/ocr_service.env"
+  echo "Reading env vars from ./env/ocr-service.env"
   # shellcheck disable=SC1091
-  source ./env/ocr_service.env
+  source ./env/ocr-service.env
   set +a
 else
-  echo "Env file ./env/ocr_service.env not found. Using built-in defaults."
+  echo "Env file ./env/ocr-service.env not found. Using built-in defaults."
 fi
 
 export OCR_SERVICE_HOST="${OCR_SERVICE_HOST:-0.0.0.0}"

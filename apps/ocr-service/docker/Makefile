@@ -1,18 +1,15 @@
 APP_NAME := OCR Service
-APP_GENERAL_ENV_FILE := $(OCR_SERVICE_ENV_FILE_PATH_GENERAL)
-COMPOSE_ENV_FILE := $(or $(OCR_SERVICE_ENV_FILE_PATH_CONFIG_FULL_OCR),../env/ocr_service.env)
+COMPOSE_ENV_FILE := $(or $(COGSTACK_OCR_SERVICE_ENV_FILE),../env/ocr-service.env)
 COMPOSE_MODES := dev prod
 LOG_FLAGS := --tail 10000
 ENABLE_DOWN := yes
-EXTRA_TARGETS := load-env show-env health-check build start-dev-build stop-all logs-text logs-text-dev
+EXTRA_TARGETS := show-env health-check build start-dev-build stop-all logs-text logs-text-dev
 
 include ../../make/docker.mk
 
-load-env: ## Load environment variables for this recipe
-	set -a; source ../export_env_vars.sh || exit $$?; echo "Environment variables loaded."
-
-show-env: ## Print OCR Service environment variables
-	@$(COMPOSE_DEFAULT) config --environment | grep -E '^OCR' | sort
+show-env: ## Show the OCR Service image and ports
+	@$(COMPOSE_DEFAULT) config --environment | grep -E \
+		'^OCR_SERVICE_(DOCKER_IMAGE|PORT|EXTERNAL_PORT|TEXT_ONLY_EXTERNAL_PORT)=' | sort
 
 health-check: ## Probe both OCR Service health endpoints
 	@ports="$$($(COMPOSE_DEFAULT) config --format json | jq -er '[.services["ocr-service"].ports[0].published, .services["ocr-service-text-only"].ports[0].published] | @tsv')" || exit $$?; \
