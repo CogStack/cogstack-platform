@@ -1,0 +1,46 @@
+name: shell_check
+
+on:
+  push:
+    branches: ['**']
+    paths: &paths
+      - '**/*.sh'
+      - '.github/workflows/shell_check.yml'
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  shell:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check shell syntax and ShellCheck errors
+        shell: bash
+        run: |
+          git ls-files -z -- '*.sh' | while IFS= read -r -d '' file; do
+            case "$(head -n 1 -- "$file")" in
+              '#!'*Rscript*) continue ;;
+              '#!'*/sh|'#!'*' sh') interpreter="sh" ;;
+              *) interpreter="bash" ;;
+            esac
+            "$interpreter" -n -- "$file"
+            shellcheck --severity=error --shell="$interpreter" -- "$file"
+          done
+
+      - name: Check permissions on directly invoked scripts
+        shell: bash
+        run: |
+          scripts=(
+            .github/scripts/gke/{cluster-up,deploy,pr-status,reap,setup-gcp,smoke-test,teardown}.sh
+            apps/jupyter-hub/scripts/generate_cookie_secret.sh
+            apps/ocr-service/start_service_production.sh
+            deployment/scripts/security/create_{root_ca_cert,nginx_certs,nifi_certs}.sh
+            deployment/scripts/security/create_opensearch_{client_admin_certs,node_cert}.sh
+          )
+          for file in "${scripts[@]}"; do
+            [[ -x "$file" ]] || { echo "::error file=$file::Missing executable bit"; exit 1; }
+          done
