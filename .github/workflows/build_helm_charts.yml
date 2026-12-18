@@ -108,17 +108,15 @@ jobs:
               for key, value in outputs.items():
                   print(f"{key}={value}", file=output)
 
-      - name: Update nested chart dependencies
-        env:
-          CHART: ${{ steps.charts.outputs.chart }}
-        run: ../../.github/scripts/helm-recursive-dependency-update.py "${CHART:-.}"
-
-      - name: Lint selected charts
+      - name: Build dependencies and lint selected charts
         if: steps.charts.outputs.lint != ''
         working-directory: .
         env:
           CHARTS: ${{ steps.charts.outputs.lint }}
-        run: ct lint --config .github/linters/ct.yaml --charts "$CHARTS"
+        run: |
+          IFS=, read -r -a charts <<< "$CHARTS"
+          .github/scripts/helm-recursive-dependency-update.py "${charts[@]}"
+          ct lint --config .github/linters/ct.yaml --charts "$CHARTS"
 
       - name: Create kind cluster
         if: steps.charts.outputs.install != ''

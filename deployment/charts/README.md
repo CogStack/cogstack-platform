@@ -56,6 +56,9 @@ installation. [HAPI FHIR chart](hapi-fhir/README.md)
 
 ## Chart development
 
+CI uses `Chart.lock` when present. After changing dependencies, run
+`helm dependency update deployment/charts/<service>` and commit the updated lockfile.
+
 ```bash
 helm lint deployment/charts/nifi deployment/charts/nginx
 helm template cogstack-nifi deployment/charts/nifi --namespace cogstack

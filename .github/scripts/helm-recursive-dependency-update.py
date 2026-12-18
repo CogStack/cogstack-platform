@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Update Helm dependencies from deployment/charts, optionally for selected charts.
+"""Build Helm dependencies from deployment/charts, optionally for selected charts.
 
 Helm does not update nested file:// sources when packaging a parent chart.
-Update each local dependency first so its own subcharts are included.
+Build each local dependency first so its own subcharts are included.
 """
 
 from __future__ import annotations
@@ -12,6 +12,7 @@ import subprocess
 import sys
 from graphlib import CycleError, TopologicalSorter
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import yaml
 
@@ -75,24 +76,23 @@ def file_dependency_dirs(chart_dir: Path, dependencies: list[dict]) -> set[Path]
     return resolved
 
 
-def dependency_graph(roots: list[Path]) -> tuple[dict[Path, set[Path]], set[Path]]:
+def dependency_graph(
+    roots: list[Path],
+) -> tuple[dict[Path, set[Path]], dict[Path, list[dict]]]:
     """Read each chart once, including local dependencies outside the selected roots."""
     pending = discover_chart_dirs(roots)
     graph: dict[Path, set[Path]] = {}
-    needs_update: set[Path] = set()
+    dependencies: dict[Path, list[dict]] = {}
     while pending:
         chart = pending.pop()
-        dependencies = chart_dependencies(chart)
-        # Remote dependencies need a Helm update but have no local chart to visit.
-        if dependencies:
-            needs_update.add(chart)
-        graph[chart] = file_dependency_dirs(chart, dependencies)
+        dependencies[chart] = chart_dependencies(chart)
+        graph[chart] = file_dependency_dirs(chart, dependencies[chart])
         pending.update(graph[chart] - graph.keys())
-    return graph, needs_update
+    return graph, dependencies
 
 
 def topological_sort(graph: dict[Path, set[Path]]) -> list[Path]:
-    """Update dependencies before their parents, preserving stable order for ties."""
+    """Build dependencies before their parents, preserving stable order for ties."""
     charts = sorted(graph, key=str)
     sorter: TopologicalSorter[Path] = TopologicalSorter()
     # Register every chart first so a reference cannot change its position.
@@ -109,12 +109,30 @@ def topological_sort(graph: dict[Path, set[Path]]) -> list[Path]:
         ) from exc
 
 
-def helm_dependency_update(chart_dir: Path) -> None:
-    print(f"Updating dependencies for {chart_dir}")
-    subprocess.run(
-        ["helm", "dependency", "update", str(chart_dir)],
-        check=True,
-    )
+def build_dependencies(chart_dir: Path, dependencies: list[dict]) -> None:
+    """Use Chart.lock when present. Helm resolves versions when no lock exists."""
+    print(f"Building dependencies for {chart_dir}")
+    command = ["helm", "dependency", "build", str(chart_dir)]
+
+    # Helm 3 requires registered HTTP repositories for locked builds. Give it
+    # just this chart's repositories without changing the user's Helm settings.
+    urls = {dep.get("repository") or "" for dep in dependencies}
+    repositories = [
+        {"name": f"repo-{i}", "url": url}
+        for i, url in enumerate(sorted(urls))
+        if url.startswith(("https://", "http://"))
+    ]
+    if not repositories or not (chart_dir / "Chart.lock").is_file():
+        subprocess.run(command, check=True)
+        return
+
+    with TemporaryDirectory() as tmp:
+        config = Path(tmp) / "repositories.yaml"
+        config.write_text(
+            yaml.safe_dump({"repositories": repositories}), encoding="utf-8"
+        )
+        command.extend(["--repository-config", str(config), "--repository-cache", tmp])
+        subprocess.run(command, check=True)
 
 
 def main() -> int:
@@ -122,18 +140,18 @@ def main() -> int:
     cwd = Path.cwd()
 
     roots = [cwd / name for name in args.charts] or [cwd]
-    graph, needs_update = dependency_graph(roots)
+    graph, dependencies = dependency_graph(roots)
     ordered = topological_sort(graph)
 
-    print("Dependency update order:")
+    print("Dependency build order:")
     for chart_dir in ordered:
         rel = chart_dir.relative_to(cwd) if chart_dir.is_relative_to(cwd) else chart_dir
-        marker = "" if chart_dir in needs_update else " (no dependencies, skip)"
+        marker = "" if dependencies[chart_dir] else " (no dependencies, skip)"
         print(f"  - {rel}{marker}")
 
     for chart_dir in ordered:
-        if chart_dir in needs_update:
-            helm_dependency_update(chart_dir)
+        if dependencies[chart_dir]:
+            build_dependencies(chart_dir, dependencies[chart_dir])
 
     return 0
 
