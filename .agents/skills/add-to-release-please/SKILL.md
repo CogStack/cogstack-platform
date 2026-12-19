@@ -116,6 +116,8 @@ Missing local tags or a version in `Chart.yaml` alone cannot establish release h
 
 ## 4. Check publish workflows
 
+**Docker images** — For [multi-architecture builds](../../../.github/workflows/docker_build_multiarch.yml), check `on.push.tags` and `manifest-tags` in the app's caller. `arch-only-tags` adds tags only to individual architectures. Check the release component separately from the image name, e.g. `cogstack-jupyter-hub-v1.2.3` publishes `jupyter-hub`.
+
 **Standard Helm charts** — [build_helm_charts.yml](../../../.github/workflows/build_helm_charts.yml) discovers `deployment/charts/*/Chart.yaml` and matches `helm-charts/*-v*.*.*`. Leave `release_packages.yml` unchanged and skip creating a new workflow.
 
 **Other packages** — Search for the old and new tag prefixes across workflows. An old prefix might use a slash, as in `cogstack-cohorter/v*`.
