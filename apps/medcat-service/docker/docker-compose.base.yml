@@ -1,0 +1,42 @@
+x-medcat: &medcat
+  image: ${MEDCAT_SERVICE_DOCKER_IMAGE:?Load ../env/medcat-service.env}
+  restart: unless-stopped
+  shm_size: ${DOCKER_SHM_SIZE:-1g}
+  env_file: ../env/medcat-service.env
+  volumes:
+    - ../models:/cat/models/custom
+  healthcheck:
+    test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:${MEDCAT_SERVICE_PORT}/api/health/ready')"]
+    interval: 10s
+    timeout: 5s
+    start_period: 2m
+    retries: 6
+
+services:
+  medcat-service:
+    <<: *medcat
+    environment:
+      SERVER_PORT: ${MEDCAT_SERVICE_PORT}
+      APP_MEDCAT_MODEL_PACK: ${MEDCAT_SERVICE_MODEL_PACK}
+    ports:
+      - "127.0.0.1:${MEDCAT_SERVICE_EXTERNAL_PORT}:${MEDCAT_SERVICE_PORT}"
+    networks:
+      cognet:
+        aliases: [cogstack-medcat-service-production, nlp-medcat-service-production]
+
+  medcat-service-deid:
+    <<: *medcat
+    environment:
+      SERVER_PORT: ${MEDCAT_SERVICE_PORT}
+      APP_MEDCAT_MODEL_PACK: ${MEDCAT_SERVICE_DEID_MODEL_PACK}
+      MEDCAT_DEID_MODE: "True"
+      MEDCAT_DEID_REDACT: "True"
+    ports:
+      - "127.0.0.1:${MEDCAT_SERVICE_DEID_EXTERNAL_PORT}:${MEDCAT_SERVICE_PORT}"
+    networks:
+      cognet:
+        aliases: [cogstack-medcat-service-production-deid, nlp-medcat-service-production-deid]
+
+networks:
+  cognet:
+    name: ${COGSTACK_DOCKER_NETWORK:-cogstack-net}
