@@ -1,17 +1,17 @@
-{{- include "medcat-trainer-helm.validateTracing" . -}}
+{{- include "medcat-trainer.validateTracing" . -}}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ include "medcat-trainer-helm.fullname" . }}
+  name: {{ include "medcat-trainer.fullname" . }}
   labels:
-    {{- include "medcat-trainer-helm.labels" . | nindent 4 }}
+    {{- include "medcat-trainer.labels" . | nindent 4 }}
 spec:
   {{- if not .Values.autoscaling.enabled }}
   replicas: {{ .Values.replicaCount }}
   {{- end }}
   selector:
     matchLabels:
-      {{- include "medcat-trainer-helm.selectorLabels" . | nindent 6 }}
+      {{- include "medcat-trainer.selectorLabels" . | nindent 6 }}
   strategy: {{ toYaml .Values.updateStrategy | nindent 4 }}
   template:
     metadata:
@@ -23,7 +23,7 @@ spec:
         checksum/medcat-trainer-env-configmap: {{ include (print $.Template.BasePath "/medcat-trainer-env-configmap.yaml") . | sha256sum }}
         checksum/medcat-trainer-secret: {{ include (print $.Template.BasePath "/medcat-trainer-secret.yaml") . | sha256sum }}
       labels:
-        {{- include "medcat-trainer-helm.labels" . | nindent 8 }}
+        {{- include "medcat-trainer.labels" . | nindent 8 }}
         {{- with .Values.podLabels }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
@@ -32,7 +32,7 @@ spec:
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      serviceAccountName: {{ include "medcat-trainer-helm.serviceAccountName" . }}
+      serviceAccountName: {{ include "medcat-trainer.serviceAccountName" . }}
       {{- with .Values.podSecurityContext }}
       securityContext:
         {{- toYaml . | nindent 8 }}
@@ -59,9 +59,9 @@ spec:
             - /etc/supervisord.conf
           envFrom:
             - configMapRef:
-                name: {{ include "medcat-trainer-helm.fullname" . }}-env
+                name: {{ include "medcat-trainer.fullname" . }}-env
             - secretRef:
-                name: {{ include "medcat-trainer-helm.fullname" . }}-secret
+                name: {{ include "medcat-trainer.fullname" . }}-secret
           env:
           {{- range $key, $value := .Values.envValueFrom }}
           - name: {{ $key | quote }}
@@ -72,7 +72,7 @@ spec:
           - name: K8S_CONTAINER_NAME
             value: medcat-trainer
           - name: OTEL_RESOURCE_ATTRIBUTES  
-            value: {{ include "medcat-trainer-helm.tracingResourceAttributesCsv" . }}
+            value: {{ include "medcat-trainer.tracingResourceAttributesCsv" . }}
           {{- end }}
           {{- with .Values.livenessProbe }}
           livenessProbe:
@@ -127,14 +127,14 @@ spec:
               value: /etc/nginx/templates/medcat-trainer
             - name: MEDCAT_LISTEN_PORT
               value: {{ .Values.service.port | quote }}
-            {{- $solrHost := include "medcat-trainer-helm.solrHost" . }}
+            {{- $solrHost := include "medcat-trainer.solrHost" . }}
             {{- if not (or (contains "." $solrHost) (contains ":" $solrHost)) }}
             {{- $solrHost = printf "%s.%s.svc.%s" $solrHost .Release.Namespace (.Values.clusterDomain | default "cluster.local") }}
             {{- end }}
             - name: MEDCAT_SOLR_HOST
               value: {{ $solrHost | quote }}
             - name: MEDCAT_SOLR_PORT
-              value: {{ include "medcat-trainer-helm.solrPort" . | quote }}
+              value: {{ include "medcat-trainer.solrPort" . | quote }}
             # Keep the loopback health listener off the service port.
             - name: NGINX_HEALTH_PORT
               value: {{ ternary "8081" "8080" (eq (int .Values.service.port) 8080) | quote }}
@@ -165,29 +165,29 @@ spec:
       volumes:
         - name: medcat-trainer-config
           configMap:
-            name: {{ include "medcat-trainer-helm.fullname" . }}-config
+            name: {{ include "medcat-trainer.fullname" . }}-config
         {{- if and .Values.provisioning .Values.provisioning.enabled }}
         - name: medcat-trainer-provisioning-config
           configMap:
           {{- if .Values.provisioning.existingConfigMap.name }}
             name: {{ .Values.provisioning.existingConfigMap.name }}
           {{- else }}
-            name: {{ include "medcat-trainer-helm.fullname" . }}-provisioning
+            name: {{ include "medcat-trainer.fullname" . }}-provisioning
           {{- end }}
         {{- end }}
         - name: api-media
           persistentVolumeClaim:
-            claimName: {{ include "medcat-trainer-helm.fullname" . }}-api-media
+            claimName: {{ include "medcat-trainer.fullname" . }}-api-media
         - name: api-static
           persistentVolumeClaim:
-            claimName:  {{ include "medcat-trainer-helm.fullname" . }}-api-static
+            claimName:  {{ include "medcat-trainer.fullname" . }}-api-static
         {{- if eq .Values.DB_ENGINE "sqlite3" }}
         - name: api-db
           persistentVolumeClaim:
-            claimName:  {{ include "medcat-trainer-helm.fullname" . }}-api-db
+            claimName:  {{ include "medcat-trainer.fullname" . }}-api-db
         - name: api-db-backup
           persistentVolumeClaim:
-            claimName: {{ include "medcat-trainer-helm.fullname" . }}-api-db-backup
+            claimName: {{ include "medcat-trainer.fullname" . }}-api-db-backup
         {{- end }}
         {{- with .Values.volumes }}
         {{- toYaml . | nindent 8 }}

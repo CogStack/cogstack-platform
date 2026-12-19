@@ -2,14 +2,14 @@
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
-  name: {{ include "medcat-trainer-helm.fullname" . }}
+  name: {{ include "medcat-trainer.fullname" . }}
   labels:
-    {{- include "medcat-trainer-helm.labels" . | nindent 4 }}
+    {{- include "medcat-trainer.labels" . | nindent 4 }}
 spec:
   scaleTargetRef:
     apiVersion: apps/v1
     kind: Deployment
-    name: {{ include "medcat-trainer-helm.fullname" . }}
+    name: {{ include "medcat-trainer.fullname" . }}
   minReplicas: {{ .Values.autoscaling.minReplicas }}
   maxReplicas: {{ .Values.autoscaling.maxReplicas }}
   metrics:

@@ -1,0 +1,89 @@
+# Default compose yml file - MedCAT Trainer services.
+#
+# Interpolation variables come from deployment/env/general.env and
+# env/medcat-trainer.env, loaded by docker-compose.yml or the Makefile.
+
+services:
+  medcattrainer:
+    image: ${MEDCAT_TRAINER_DOCKER_IMAGE:?Load ../env/medcat-trainer.env}
+    restart: unless-stopped
+    env_file:
+      - ../env/medcat-trainer.env
+    environment:
+      MCT_VERSION: ${MCT_VERSION:-v3.9.0}
+    command: /usr/bin/supervisord -c /etc/supervisord.conf
+    volumes:
+      - medcat-api-media:/home/api/media
+      - medcat-api-static:/home/api/static
+      - medcat-api-db:/home/api/db
+      - medcat-api-db-backup:/home/api/db-backup
+      - type: bind
+        source: ../supervisord.conf
+        target: /etc/supervisord.conf
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ../configs/base.txt
+        target: /home/configs/base.txt
+        read_only: true
+        bind:
+          create_host_path: false
+    networks: [cognet]
+
+  medcat-trainer-nginx:
+    extends:
+      file: ../../nginx/docker/docker-compose.proxy.yml
+      service: nginx
+    restart: always
+    shm_size: ${NGINX_SHM_SIZE:-512mb}
+    environment:
+      NGINX_ENVSUBST_TEMPLATE_DIR: /etc/nginx/templates/medcat-trainer
+      MEDCAT_UPSTREAM_HOST: ${MEDCAT_UPSTREAM_HOST:-medcattrainer}
+      MEDCAT_UPSTREAM_PORT: ${MEDCAT_UPSTREAM_PORT:-8000}
+      MEDCAT_SOLR_HOST: ${MEDCAT_SOLR_HOST:-solr}
+      MEDCAT_SOLR_PORT: ${MEDCAT_SOLR_PORT:-8983}
+      MEDCAT_LISTEN_PORT: ${MEDCAT_LISTEN_PORT:-8001}
+    stop_grace_period: 90s
+    deploy:
+      resources:
+        limits:
+          cpus: "${NGINX_DOCKER_CPU_MAX:-1}"
+          memory: "${NGINX_DOCKER_RAM:-1g}"
+        reservations:
+          cpus: "${NGINX_DOCKER_CPU_MIN:-1}"
+          memory: "${NGINX_DOCKER_RAM:-1g}"
+    volumes:
+      - medcat-api-media:/home/api/media
+      - medcat-api-static:/home/api/static
+    ports:
+      - "${MCTRAINER_PORT:-8001}:${MEDCAT_LISTEN_PORT:-8001}"
+    networks: [cognet]
+
+  solr:
+    image: ${SOLR_DOCKER_IMAGE:-solr:9.9.0}
+    restart: unless-stopped
+    ports:
+      - "${SOLR_PORT:-8983}:8983"
+    volumes:
+      - medcat-solr-data:/var/solr
+    command:
+      - -cloud
+    networks: [cognet]
+
+volumes:
+  medcat-api-media:
+    name: "${VOLUME_PREFIX:-deploy_}medcat-api-media"
+  medcat-api-static:
+    name: "${VOLUME_PREFIX:-deploy_}medcat-api-static"
+  medcat-api-db:
+    name: "${VOLUME_PREFIX:-deploy_}medcat-api-db"
+  medcat-api-db-backup:
+    name: "${VOLUME_PREFIX:-deploy_}medcat-api-db-backup"
+  medcat-solr-data:
+    name: "${VOLUME_PREFIX:-deploy_}medcat-solr-data"
+
+networks:
+  cognet:
+    name: ${COGSTACK_DOCKER_NETWORK:-cogstack-net}
+    external: true

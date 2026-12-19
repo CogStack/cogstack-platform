@@ -2,7 +2,7 @@ name: helm_smoke_pgsql_samples
 
 on:
   push:
-    branches: ['**']
+    branches: [main]
     paths: &paths
       - 'apps/pgsql/**'
       - 'deployment/charts/pgsql/**'
@@ -16,6 +16,10 @@ on:
   pull_request:
     paths: *paths
   workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read

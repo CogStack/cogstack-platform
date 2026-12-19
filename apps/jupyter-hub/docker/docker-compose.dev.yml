@@ -1,32 +1,29 @@
+name: jupyter-hub-dev
+
 services:
-  cogstack-jupyter-hub-dev:
-    extends:
-      file: docker-compose.base.yml
-      service: cogstack-jupyter-hub
+  cogstack-jupyter-hub:
+    image: cogstacksystems/jupyter-hub:local
+    pull_policy: build
     build:
       context: ../
       dockerfile: Dockerfile_hub
+      args:
+        CPU_ARCHITECTURE:
     container_name: cogstack-jupyter-hub-dev
     environment:
       JUPYTER_HUB_DOCKER_CONTAINER_NAME: cogstack-jupyter-hub-dev
-    networks:
-      - cognet
 
-  cogstack-jupyter-hub-dev-nginx:
+  cogstack-jupyter-hub-nginx:
     extends:
-      file: docker-compose.base.yml
-      service: cogstack-jupyter-hub-nginx
+      file: ../../nginx/docker/docker-compose.proxy.yml
+      service: nginx-local
     environment:
-      JUPYTERHUB_UPSTREAM_HOST: cogstack-jupyter-hub-dev
+      NGINX_JUPYTER_UPSTREAM: cogstack-jupyter-hub-dev:8000
 
+# Retain the existing dev volumes when moving to a named Compose project.
 volumes:
   jupyter-hub-vol:
-    driver: local
+    name: "${JUPYTER_HUB_DEV_VOLUME_PREFIX:-docker_}jupyter-hub-vol"
   jupyter-hub-shared-scratch:
-    driver: local
-
-networks:
-  cognet:
-    name: cogstack-net
-
+    name: "${JUPYTER_HUB_DEV_VOLUME_PREFIX:-docker_}jupyter-hub-shared-scratch"
 

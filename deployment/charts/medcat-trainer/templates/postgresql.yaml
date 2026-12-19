@@ -1,7 +1,7 @@
 {{- if .Values.postgresql.enabled }}
 {{- $postgresql := .Values.postgresql }}
-{{- $name := include "medcat-trainer-helm.postgresqlName" . }}
-{{- $selector := include "medcat-trainer-helm.dependencySelector" (dict "name" "postgresql" "component" "primary" "release" .Release.Name) }}
+{{- $name := include "medcat-trainer.postgresqlName" . }}
+{{- $selector := include "medcat-trainer.dependencySelector" (dict "name" "postgresql" "component" "primary" "release" .Release.Name) }}
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -70,7 +70,7 @@ spec:
             - name: {{ $name }}
               valueFrom:
                 secretKeyRef:
-                  name: {{ include "medcat-trainer-helm.fullname" $ }}-secret
+                  name: {{ include "medcat-trainer.fullname" $ }}-secret
                   key: {{ $key }}
             {{- end }}
           args:
@@ -85,5 +85,5 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /var/lib/postgresql/data
-  volumeClaimTemplates: {{ include "medcat-trainer-helm.dependencyClaim" $postgresql.primary.persistence | nindent 4 }}
+  volumeClaimTemplates: {{ include "medcat-trainer.dependencyClaim" $postgresql.primary.persistence | nindent 4 }}
 {{- end }}

@@ -1,4 +1,7 @@
 name: nifi
 
 include:
-  - docker-compose.base.yml
+  - path: docker-compose.base.yml
+    env_file:
+      - ${COGSTACK_GENERAL_ENV_FILE:-../../../deployment/env/general.env}
+      - ${COGSTACK_NIFI_ENV_FILE:-../env/nifi.env}

@@ -1,9 +1,9 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: {{ include "medcat-trainer-helm.fullname" . }}-config
+  name: {{ include "medcat-trainer.fullname" . }}-config
   labels:
-    {{- include "medcat-trainer-helm.labels" . | nindent 4 }}
+    {{- include "medcat-trainer.labels" . | nindent 4 }}
     app.kubernetes.io/component: medcat-trainer
 data:
   # This is mounted in the path for MEDCAT_CONFIG_FILE in the backend. Default to /home/configs/base.txt

@@ -1,16 +1,20 @@
 services:
   cogstack-jupyter-hub:
-    image: cogstacksystems/jupyter-hub:${JUPYTER_HUB_IMAGE_RELEASE_VERSION:-latest}
+    image: ${JUPYTER_HUB_DOCKER_IMAGE:?Load ../env/jupyter-hub.env}
     container_name: cogstack-jupyter-hub
     restart: always
     environment:
-      - http_proxy=$HTTP_PROXY
-      - https_proxy=$HTTPS_PROXY
-      - no_proxy=$NO_PROXY
-      - JUPYTERHUB_INTERNAL_PROXY_API_PORT=${JUPYTERHUB_INTERNAL_PROXY_API_PORT:-8887}
+      http_proxy: ${HTTP_PROXY:-}
+      https_proxy: ${HTTPS_PROXY:-}
+      no_proxy: ${NO_PROXY:-${no_proxy:-}}
+      COGSTACK_DOCKER_NETWORK: &hub-network ${COGSTACK_DOCKER_NETWORK:-cogstack-net}
+      # Hub 2.6.2 reads the previous variable when spawning notebooks.
+      JUPYTER_HUB_DOCKER_NETWORK_NAME: *hub-network
+      JUPYTER_HUB_SINGLEUSER_DOCKER_NOTEBOOK_IMAGE: ${JUPYTER_HUB_SINGLEUSER_DOCKER_NOTEBOOK_IMAGE}
+      JUPYTERHUB_INTERNAL_PROXY_API_PORT: ${JUPYTERHUB_INTERNAL_PROXY_API_PORT:-8887}
     env_file:
-      - ${JUPYTERHUB_ENV_FILE_PATH_GENERAL:-../env/general.env}
-      - ${JUPYTERHUB_ENV_FILE_PATH_CONFIG:-../env/jupyter.env}
+      - ${COGSTACK_GENERAL_ENV_FILE:-../../../deployment/env/general.env}
+      - ${COGSTACK_JUPYTER_HUB_ENV_FILE:-../env/jupyter-hub.env}
     user: "root"
     volumes:
       - jupyter-hub-shared-scratch:/home/jovyan/scratch
@@ -55,31 +59,25 @@ services:
       - ${NIFI_HOST_NAME:-test-5:0.0.0.0}
 
   cogstack-jupyter-hub-nginx:
-    image: nginx:1.31.9@sha256:84f7876d21d154885f99554d7ae325d8c2213f9169726ea7ab60642f2573a787
+    extends:
+      file: ../../nginx/docker/docker-compose.proxy.yml
+      service: nginx
     restart: always
     environment:
-      JUPYTERHUB_UPSTREAM_HOST: cogstack-jupyter-hub
+      NGINX_ENVSUBST_TEMPLATE_DIR: /etc/nginx/templates/jupyterhub
     ports:
-      - "${JUPYTERHUB_INTERNAL_PORT:-8888}:443"
+      - "${JUPYTERHUB_INTERNAL_PORT:-8888}:8443"
     volumes:
-      - type: bind
-        source: ../../nginx/profiles/jupyterhub/nginx.conf.template
-        target: /etc/nginx/templates/default.conf.template
-        read_only: true
-        bind:
-          create_host_path: false
-      - type: bind
+      - &tls
+        type: bind
         source: ${SECURITY_DIR:-../../../deployment/security}/certificates/nginx/tls.crt
         target: /certificates/tls.crt
         read_only: true
         bind:
           create_host_path: false
-      - type: bind
+      - <<: *tls
         source: ${SECURITY_DIR:-../../../deployment/security}/certificates/nginx/tls.key
         target: /certificates/tls.key
-        read_only: true
-        bind:
-          create_host_path: false
     networks:
       - cognet
 
@@ -90,3 +88,7 @@ volumes:
   jupyter-hub-shared-scratch:
     name: "${VOLUME_PREFIX:-deploy_}jupyter-hub-shared-scratch"
     driver: local
+
+networks:
+  cognet:
+    name: *hub-network

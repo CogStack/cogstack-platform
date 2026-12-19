@@ -20,7 +20,7 @@
     "packages": {
         "deployment/charts/medcat-trainer": {
             "release-type": "helm",
-            "component": "helm-charts/medcat-trainer-helm",
+            "component": "helm-charts/medcat-trainer",
             "changelog-path": "CHANGELOG.md",
             "bump-minor-pre-major": false,
             "bump-patch-for-minor-pre-major": false,
@@ -100,7 +100,7 @@
         },
         "deployment/charts/jupyter-hub": {
             "release-type": "helm",
-            "component": "helm-charts/jupyterhub-helm",
+            "component": "helm-charts/jupyter-hub",
             "changelog-path": "CHANGELOG.md",
             "bump-minor-pre-major": false,
             "bump-patch-for-minor-pre-major": false,
@@ -116,8 +116,7 @@
         },
         "deployment/charts/ocr-service": {
             "release-type": "helm",
-            "component": "helm-charts/ocr-service-helm",
-            "initial-version": "0.1.0",
+            "component": "helm-charts/ocr-service",
             "changelog-path": "CHANGELOG.md",
             "bump-minor-pre-major": false,
             "bump-patch-for-minor-pre-major": false,

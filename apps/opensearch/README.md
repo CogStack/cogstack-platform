@@ -19,10 +19,10 @@ to create `nifi`, `cogstack_pipeline`, or `cogstack_user`, respectively.
 Run from the repository root on a fresh deployment.
 
 ```bash
-docker compose -f apps/opensearch/docker/docker-compose.yml up -d
+make -C apps/opensearch/docker start
 bash apps/opensearch/security/bootstrap.sh \
   docker compose -f apps/opensearch/docker/docker-compose.yml exec -T opensearch
-docker compose -f apps/opensearch-dashboards/docker/docker-compose.yml up -d
+make -C apps/opensearch-dashboards/docker start
 ```
 
 The bootstrap hashes the supplied passwords and applies the shared policy in
@@ -33,15 +33,15 @@ Dashboards listens at `https://localhost:5601/dashboards/`.
 Compose uses `.kibana` for saved objects to match the bundled Security role.
 Set `OPENSEARCHDASHBOARDS_INDEX` when your Security configuration uses another index.
 
-For dev, run this from each app's `docker/` directory, starting with OpenSearch.
-Use `opensearch-dashboards.env` for Dashboards.
+For dev, start OpenSearch first, then Dashboards, from the repository root.
+Each app's Makefile loads its own env files.
 
 ```bash
-docker compose --env-file ../env/opensearch.env \
-  -f docker-compose.base.yml -f docker-compose.dev.yml up -d
+make -C apps/opensearch/docker start-dev
+make -C apps/opensearch-dashboards/docker start-dev
 ```
 
-Dev uses the bundled Security users and a separate network. The corresponding
+Dev uses the bundled Security users and joins the shared `cogstack-net` network. The corresponding
 `docker-compose.prod.yml` overlay joins an existing `cogstack-net`. OpenSearch
 stores indexes and Security state in `opensearch_data` or `opensearch-dev_data`,
 which survive `docker compose down`.

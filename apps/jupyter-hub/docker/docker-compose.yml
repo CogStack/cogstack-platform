@@ -1,17 +1,7 @@
-services:
-  cogstack-jupyter-hub:
-    extends:
-      file: docker-compose.base.yml
-      service: cogstack-jupyter-hub
-    networks:
-      - cognet
+name: jupyter-hub
 
-  cogstack-jupyter-hub-nginx:
-    extends:
-      file: docker-compose.base.yml
-      service: cogstack-jupyter-hub-nginx
-
-networks:
-  cognet:
-    name: cogstack-net
-    driver: bridge
+include:
+  - path: docker-compose.base.yml
+    env_file:
+      - ${COGSTACK_GENERAL_ENV_FILE:-../../../deployment/env/general.env}
+      - ${COGSTACK_JUPYTER_HUB_ENV_FILE:-../env/jupyter-hub.env}
