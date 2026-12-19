@@ -7,6 +7,7 @@ on:
       - 'apps/pgsql/**'
       - 'deployment/charts/pgsql/**'
       - 'deployment/env/pgsql.env'
+      - 'deployment/env/authentication.env'
       - 'deployment/env/general.env'
       - 'deployment/Makefile'
       - 'deployment/make/**'
@@ -56,15 +57,14 @@ jobs:
             docker cp apps/pgsql/pgsamples "${KIND_CLUSTER}-control-plane:/pgsamples"
           fi
 
-          source deployment/env/general.env
-          make -C deployment setup-k3s-namespace
-          kubectl -n "$KUBE_NAMESPACE" create secret generic pgsql-auth \
-            --from-literal=POSTGRES_INGEST_USER=pgsql_smoke \
-            --from-literal=POSTGRES_INGEST_PASSWORD="$(openssl rand -hex 16)"
+          source deployment/env/authentication.env
+          kubectl create secret generic pgsql-auth \
+            --from-literal=POSTGRES_INGEST_USER="$POSTGRES_INGEST_USER" \
+            --from-literal=POSTGRES_INGEST_PASSWORD="$POSTGRES_INGEST_PASSWORD"
           make -C deployment helm-values pgsql
           make -C deployment install pgsql HELM_TIMEOUT=5m
 
-          kubectl -n "$KUBE_NAMESPACE" exec -i cogstack-databank-pgsql-0 -- \
+          kubectl exec -i cogstack-databank-pgsql-0 -- \
             sh -s -- "$POSTGRES_SAMPLES_INGEST" < .github/scripts/helper_smoke_pgsql_samples.sh
 
       - name: Show Kubernetes diagnostics on failure

@@ -5,6 +5,9 @@ inputs:
   cluster-name:
     description: Name of the Kind cluster
     required: true
+  nginx:
+    description: Generate and load the NGINX TLS certificate
+    default: 'false'
 
 runs:
   using: composite
@@ -15,3 +18,24 @@ runs:
     - uses: helm/kind-action@v1.15.2
       with:
         cluster_name: ${{ inputs.cluster-name }}
+    - name: Use the platform namespace
+      shell: bash
+      run: |
+        source deployment/env/general.env
+        make -C deployment setup-k3s-namespace
+        kubectl config set-context --current --namespace="$KUBE_NAMESPACE"
+
+    - uses: actions/setup-java@v6
+      if: inputs.nginx == 'true'
+      with:
+        distribution: temurin
+        java-version: '21'
+
+    - name: Issue and load the gateway certificate
+      if: inputs.nginx == 'true'
+      shell: bash
+      run: |
+        SECURITY_DIR=$(mktemp -d "$RUNNER_TEMP/helm-smoke.XXXXXX")
+        export SECURITY_DIR
+        echo "SECURITY_DIR=$SECURITY_DIR" >> "$GITHUB_ENV"
+        make -C deployment -j1 certs-root certs-nginx k3s-load-certs-nginx
