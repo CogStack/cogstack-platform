@@ -1,9 +1,11 @@
 # NiFi and Py4J type stubs are maintained source files.
 !typings/**/*.pyi
 
-# Keep deployment env files private.
+# Only track the service defaults.
 !/env/
 /env/*
+!/env/nifi.env
+/docker/.env
 
 # Mutable host configuration and processor state.
 conf/flow.json.gz

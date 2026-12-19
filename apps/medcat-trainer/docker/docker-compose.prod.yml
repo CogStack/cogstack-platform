@@ -1,0 +1,16 @@
+# Prod compose overlay - stable container names for the MedCAT Trainer
+# services. Combine with docker-compose.base.yml (or the docker-compose.yml
+# entry file).
+
+name: medcat-trainer
+
+services:
+  medcattrainer:
+    container_name: medcattrainer
+    hostname: medcat
+
+  medcat-trainer-nginx:
+    container_name: medcat-trainer-nginx
+
+  solr:
+    container_name: mct_solr

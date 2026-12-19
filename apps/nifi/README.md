@@ -11,10 +11,8 @@ production configurations use `cogstacksystems/nifi` and `cogstacksystems/nginx`
 
 ### Environment files
 
-Edit `apps/nifi/env/nifi.env` directly. For a new checkout, create it with the
-settings below. This file also supplies NiFi and NGINX settings when rendering
-Helm values. For Docker, create `apps/nifi/env/general.env` for shared settings.
-It can be empty. Both files are Git-ignored.
+Compose loads `deployment/env/general.env` and `apps/nifi/env/nifi.env`.
+The [NGINX gateway](../nginx/README.md) has its own settings.
 
 ```dotenv
 NIFI_DOCKER_CPU_MIN=1
@@ -38,6 +36,11 @@ The dev Make targets take their sample store passwords and login from
 [`authentication.env`](../../deployment/env/authentication.env).
 Set your own values in `nifi.env` to override the samples.
 
+The local NiFi build reads `NIFI_UID` and `NIFI_GID` from `nifi.env`. To match
+the owner of bind-mounted files, export those IDs before running
+`make start-dev-build`. NGINX uses its own image defaults (`1000:1000`)
+and needs read access to its TLS files.
+
 Preserve `NIFI_SENSITIVE_PROPS_KEY` with the flow configuration so NiFi can
 decrypt saved sensitive properties. For a non-local deployment, set
 `NIFI_WEB_PROXY_HOST` to the browser-facing host and port. If you change
@@ -49,15 +52,12 @@ for additional settings.
 ### TLS certificates
 
 Compose uses `deployment/security/certificates/` by default. To select a bundle,
-set `SECURITY_DIR` in `apps/nifi/env/general.env` to the absolute path of the
-directory containing `certificates/`.
+export `SECURITY_DIR` as the absolute path of the directory containing
+`certificates/` before running the Make targets.
 
 ```dotenv
 SECURITY_DIR=/path/to/cogstack_platform/deployment/security
 ```
-
-The Make targets load this file before running Compose. For direct Compose
-commands, source `./export_env_vars.sh` from `apps/nifi/docker/` first.
 
 For a fresh local bundle, configure the store passwords in
 [`certificates.env`](../../deployment/env/certificates.env) and run the
@@ -90,12 +90,16 @@ Run these commands from `apps/nifi/docker/`:
 | `make check-config` | Resolve and validate all three Compose configurations using the env files. |
 | `make start` | Use `docker-compose.yml` to start published images with a Compose-managed `cogstack-net`. |
 | `make start-dev` | Start NiFi and NGINX with the dev settings. |
-| `make start-dev-build` | Apply `docker-compose.dev.yml` over the base, build both images locally, mount editable NiFi resources and dev data, and use `nifi-dev-net`. |
+| `make start-dev-build` | Apply `docker-compose.dev.yml` over the base, build both images locally, mount editable NiFi resources and dev data, and join the shared `cogstack-net` network. |
 | `make start-prod` | Apply `docker-compose.prod.yml` over the base and start published images on an existing `cogstack-net`. |
 
-Default and prod use Compose project `nifi` and share its named volumes. Dev uses
-separate volumes by default. To pin the published images, set `NIFI_IMAGE` and
-`NIFI_NGINX_IMAGE` to specific tags or digests. Compose automatically loads a
+Default and prod use Compose project `nifi` and share its named volumes. Dev
+uses project `nifi-dev` and retains the existing `docker_` development volume
+names. If an earlier dev deployment used the generic project name, stop and
+remove its containers using the previous Compose configuration before starting
+the new project. Preserve the named volumes. Set `NIFI_DEV_VOLUME_PREFIX` to
+your previous volume prefix if you used a custom project name.
+To pin NiFi, set `NIFI_IMAGE` to a specific tag or digest. Compose automatically loads a
 local `docker-compose.override.yml` with the default entry point. For dev or
 prod, pass additional overrides as the last `-f` argument when running Compose
 directly.
@@ -105,13 +109,29 @@ Startup runs in the background. With the example settings and working TLS, open
 and logs from the same directory:
 
 ```bash
-source ./export_env_vars.sh
 docker compose ps
 docker compose logs --tail=100 nifi nifi-nginx
 ```
 
-For dev or prod, add `-f docker-compose.base.yml -f docker-compose.dev.yml` or
-`-f docker-compose.base.yml -f docker-compose.prod.yml` after `docker compose`.
+For direct Compose commands with the dev overlay, pass the same files as Make.
+Exported shell variables take precedence.
+
+```bash
+docker compose \
+  --env-file "${COGSTACK_GENERAL_ENV_FILE:-../../../deployment/env/general.env}" \
+  --env-file ../../../deployment/env/certificates.env \
+  --env-file ../../../deployment/env/authentication.env \
+  --env-file "${COGSTACK_NIFI_ENV_FILE:-../env/nifi.env}" \
+  -f docker-compose.base.yml -f docker-compose.dev.yml config --quiet
+```
+
+For production, omit the certificate and authentication sample files and use
+`docker-compose.prod.yml` in place of `docker-compose.dev.yml`.
+
+To export the default settings into Bash or Zsh, run `source ./export_env_vars.sh`.
+This optional helper uses Docker Compose and `jq` to read `general.env` followed
+by `nifi.env`. Existing shell exports take precedence.
+
 NiFi checks its local HTTPS API and NGINX checks the upstream path to NiFi. Dev
 also publishes NiFi directly on port `8082` by default. Its host data directory
 is `apps/nifi/data/` unless overridden by `NIFI_DATA_PATH`, and processors see
@@ -122,8 +142,8 @@ host data.
 
 The base configuration keeps seven named volumes for configuration, state,
 logs, and the database, FlowFile, content, and provenance repositories. Use
-`make stop-dev`, `make stop-prod`, or `docker compose stop` for the
-default stack after sourcing the env files. `make delete-dev` removes the
+`make stop`, `make stop-dev`, or `make stop-prod` for the corresponding stack.
+`make delete-dev` removes the
 **dev** containers and preserves their volumes. `make delete-all` stops and
 removes the NiFi and NGINX containers across the default, dev, and prod stacks.
 `make delete-dev-volumes` also deletes the dev volumes, including saved flows

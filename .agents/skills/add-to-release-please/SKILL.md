@@ -1,163 +1,141 @@
 ---
 name: add-to-release-please
 description: >-
-  Register a package in release-please by updating release-please-config.json
-  and .release-please-manifest.json, and aligning publish workflows to the new
-  tag prefix. Use when adding an app, Helm chart, or package to release-please,
-  onboarding a new release path, when the user mentions release-please config
-  or manifest, or when a Python/uv package needs uv.lock kept in sync for
-  --locked installs.
+  Register apps, libraries and Helm charts with release-please in CogStack.
+  Use when adding or updating a release path in release-please-config.json
+  or .release-please-manifest.json, aligning publish workflows with release
+  tags, or keeping uv.lock in sync with release version bumps.
 ---
 
 # Add to release-please
 
-Register a package so release-please can version it, write changelogs, and create tags/releases.
+## 1. Identify the package
 
-## When to Use
+- Use the existing repository-relative directory as the key in both [release-please-config.json](../../../release-please-config.json) and [.release-please-manifest.json](../../../.release-please-manifest.json).
+- Check both files for an existing entry before adding one.
+- Treat an app and its Helm chart as separate packages. Register only the requested paths.
+- Use the package's `component` to form tags as `<component>-v<version>`.
 
-- Adding an app, library, or Helm chart to release-please
-- Onboarding a new release path in this monorepo
-- Updating release-please config or manifest for a new package
+| Package key | Component | Example tag |
+| --- | --- | --- |
+| `apps/ocr-service` | `ocr-service` | `ocr-service-v1.2.0` |
+| `deployment/charts/ocr-service` | `helm-charts/ocr-service` | `helm-charts/ocr-service-v0.4.0` |
 
-## Instructions
+## 2. Configure the release
 
-### 1. Work out the path
+Add or update the entry under `packages` in `release-please-config.json`. Match the file's four-space indentation.
 
-Work out the path to use, or ask the user what path to use.
+| Package layout | `release-type` | Version to update |
+| --- | --- | --- |
+| `pyproject.toml` at the package root | `python` | `project.version` |
+| `package.json` at the package root | `node` | `version` |
+| Helm chart with `Chart.yaml` | `helm` | Chart `version` |
+| No single root version file, including a nested API and frontend | `simple` | Changelog by default. Use `extra-files` for nested versions. |
 
-The path is the package key in both config files (repo-relative directory). Confirm it exists and is not already in `release-please-config.json`.
-
-| Kind | Path examples |
-|---|---|
-| App | `apps/cogstack-cohorter` |
-| Helm chart | `deployment/charts/medcat-service-helm` |
-
-Helm charts in this repo are directories under `deployment/charts/<chart>/` with a `Chart.yaml`. The package key is that directory. See [Helm charts](#helm-charts) before editing.
-
-### 2. Update `release-please-config.json`
-
-Update `release-please-config.json` with the path. Work out the release-type. It's probably `python`, `helm`, `node`, or `simple`.
-
-Add under `packages`. Match the file's 4-space indent.
+Use the existing `apps/cohorter` entry as a base for new packages. Set the key, `release-type` and `component` for the target package. Release-please creates `CHANGELOG.md` on the first release.
 
 ```json
-"<path>": {
-    "release-type": "<python|node|helm|simple>",
-    "component": "<tag-prefix>",
-    "changelog-path": "CHANGELOG.md",
-    "bump-minor-pre-major": false,
-    "bump-patch-for-minor-pre-major": false,
-    "draft": false,
-    "prerelease": false
+{
+    "apps/cohorter": {
+        "release-type": "simple",
+        "component": "cohorter",
+        "changelog-path": "CHANGELOG.md",
+        "bump-minor-pre-major": false,
+        "bump-patch-for-minor-pre-major": false,
+        "draft": false,
+        "prerelease": false
+    }
 }
 ```
 
-**`release-type`:**
-
-| Type | When | Bumps |
-|---|---|---|
-| `python` | Root `pyproject.toml` | `$.project.version` |
-| `node` | Root `package.json` | `version` |
-| `helm` | Chart dir with `Chart.yaml` | `version` |
-| `simple` | No single root version file, or nested API + frontend | CHANGELOG only; use `extra-files` for nested bumps |
-
-`component` is the git tag prefix: `{component}-v{version}` (e.g. `cohorter-v0.7.0`). Helm charts retain `helm-charts/<chart>` as their component, independently of their package path under `deployment/charts/`, so the tag remains `helm-charts/<chart>-v<version>`.
-
-**`extra-files`** (paths relative to the package directory) — e.g. python API + node frontend under `simple`:
-
-```json
-"extra-files": [
-    {
-        "type": "toml",
-        "path": "api/pyproject.toml",
-        "jsonpath": "$.project.version"
-    },
-    {
-        "type": "json",
-        "path": "frontend/package.json",
-        "jsonpath": "$.version"
-    }
-]
-```
-
-### Python projects with `uv.lock` (and `uv … --locked`)
-
-`release-type: python` updates `pyproject.toml` only. `uv` also records the local project in `uv.lock` as a virtual package (`source = { virtual = "." }`). Installs that use `uv sync --locked` / `uv pip install --locked` (or Docker builds that copy the lockfile and pass `--locked`) fail if that lock entry’s version does not match `pyproject.toml`.
-
-When the package directory has a `uv.lock`, add an `extra-files` entry so release-please bumps the lockfile too. Use `@.name.value` (not `@.name`): release-please’s TOML parser wraps scalars in tagged objects, so a plain name filter matches nothing.
-
-`<project-name>` is the `[project].name` from `pyproject.toml` (for example `cogstack-jupyter-hub`):
-
-```json
-"extra-files": [
-    {
-        "type": "toml",
-        "path": "uv.lock",
-        "jsonpath": "$.package[?(@.name.value=='<project-name>')].version"
-    }
-]
-```
-
-This is sourced from [release-please#2561](https://github.com/googleapis/release-please/issues/2561)
-
 ### Helm charts
 
-Copy an existing chart entry such as `deployment/charts/medcat-service-helm`. Charts here always use `release-type` `helm`, `component` `helm-charts/<chart>`, and these changelog sections. Do not add `extra-files`.
+- Use `deployment/charts/<service>` as the package key.
+- Match the `name` in `Chart.yaml` to the service directory exactly, as in the [OCR chart](../../../deployment/charts/ocr-service/Chart.yaml). Do not append `-helm`.
+- Set `component` to `helm-charts/<service>` so the workflow can select the chart by name.
+- Copy `changelog-sections` from the `deployment/charts/nginx` entry. Keep `feat`, `fix`, `build`, `refactor` and `revert` in that order.
+- Omit `extra-files`.
 
-`<chart>` is the directory name (for example `ocr-service-helm`). It must match `name` in `Chart.yaml`, and the chart directory must sit directly under `deployment/charts/`.
+### Nested versions
+
+For a `simple` package with multiple version files, add the relevant entries to `extra-files`. Resolve each path relative to the package directory.
 
 ```json
-"deployment/charts/<chart>": {
-    "release-type": "helm",
-    "component": "helm-charts/<chart>",
-    "changelog-path": "CHANGELOG.md",
-    "bump-minor-pre-major": false,
-    "bump-patch-for-minor-pre-major": false,
-    "draft": false,
-    "prerelease": false,
-    "changelog-sections": [
-        { "type": "feat", "section": "Features" },
-        { "type": "fix", "section": "Bug Fixes" },
-        { "type": "build", "section": "Dependencies" },
-        { "type": "refactor", "section": "Code Refactoring" },
-        { "type": "revert", "section": "Reverts" }
+{
+    "extra-files": [
+        {
+            "type": "toml",
+            "path": "api/pyproject.toml",
+            "jsonpath": "$.project.version"
+        },
+        {
+            "type": "json",
+            "path": "frontend/package.json",
+            "jsonpath": "$.version"
+        }
     ]
 }
 ```
 
-`.github/workflows/build_helm_charts.yml` already discovers every `deployment/charts/*/Chart.yaml` and publishes tags matching `helm-charts/*-v*.*.*`. Do not add a workflow or edit `release_packages.yml` for a chart that fits this layout. Release-please writes `CHANGELOG.md` on the first release.
+### Python projects with `uv.lock`
 
-### 3. Update `.release-please-manifest.json`
+A Python release bumps `pyproject.toml`. A stale local project version in `uv.lock` can break `uv sync --locked` and Docker builds that enforce the lockfile.
 
-Update `.release-please-manifest.json` by finding the most recent version based on the tags in git.
+1. Read `[project].name` from `pyproject.toml`.
+2. Locate the matching local project in `uv.lock`.
+3. Create or update the following entry in `extra-files`, replacing `<project-name>` with that name. For [JupyterHub](../../../apps/jupyter-hub/pyproject.toml), use `cogstack-jupyter-hub`.
 
-The manifest value is the **last released** version. The next tag is a bump from that version (`0.1.0` plus a `feat` commit becomes `0.2.0`).
-
-1. `git tag -l '*<name>*' | sort -V`
-2. Take the highest semver; strip the prefix (`helm-charts/medcat-service-helm-v0.6.0` → `0.6.0`)
-3. If the user states a version, confirm it against git tags
-4. If tags exist, add `"<path>": "<version>"` (same path key as in the config)
-5. If there are no tags, the package has never been released. Set the manifest to `0.0.0` and set `initial-version` on the package to the first tag you want (for example `"initial-version": "0.1.0"`). `0.0.0` is not treated as a prior release, so the first release is `initial-version` rather than a bump. Without `initial-version`, that first release defaults to `1.0.0`. Do not copy `Chart.yaml` `version` into the manifest for an unreleased chart.
-
-### 4. Update GitHub workflows if the tag format changes
-
-Skip this step for a Helm chart registered as in [Helm charts](#helm-charts). The shared chart workflow already matches `helm-charts/*-v*.*.*`.
-
-For other packages, release-please tags are `{component}-v{version}`. If workflows still match an old prefix that uses a forward slash (e.g. `cogstack-cohorter/v*`):
-
-1. `on.push.tags` → `{component}-v*`
-2. Version strip / docker metadata patterns → after `{component}-v`
-3. Attach artifacts to the release-please GitHub Release (do not create a draft release)
-
-```bash
-rg -n '<old-prefix>|tags:' .github/workflows/<package>*
+```json
+{
+    "type": "toml",
+    "path": "uv.lock",
+    "jsonpath": "$.package[?(@.name.value=='<project-name>')].version"
+}
 ```
 
-### Done when
+Keep `@.name.value` in the filter. The TOML parser wraps scalar values, so `@.name` alone matches nothing. See [release-please#2561](https://github.com/googleapis/release-please/issues/2561).
 
-- [ ] Path chosen (or confirmed with user)
-- [ ] `packages` entry in `release-please-config.json`
-- [ ] Helm charts use the path, `component`, and `changelog-sections` from [Helm charts](#helm-charts)
-- [ ] Python packages with `uv.lock` include the `uv.lock` `extra-files` entry from [Python projects with `uv.lock`](#python-projects-with-uvlock-and-uv--locked)
-- [ ] Manifest entry is the latest git tag, or `0.0.0` plus `initial-version` when the package has never been released
-- [ ] Workflows updated if the tag prefix changed, except Helm charts that already match `helm-charts/*-v*.*.*`
+## 3. Record the last released version
+
+1. Check local tags and the publishing remote. Replace `origin` below if it points to a fork.
+2. If a package or chart was renamed, also check the previous component's tags. A new prefix alone does not indicate a first release.
+3. Compare the highest released semantic version with the manifest, changelog and any user-supplied version.
+
+```bash
+git tag -l '<component>-v*' --sort=version:refname
+git ls-remote --tags --refs origin 'refs/tags/<component>-v*'
+```
+
+Missing local tags or a version in `Chart.yaml` alone cannot establish release history.
+
+| Evidence | Action |
+| --- | --- |
+| Verified prior release | Record only the version in `.release-please-manifest.json`, for example `0.3.0` for `helm-charts/nginx-v0.3.0`. |
+| Confirmed first release | Set the manifest entry to `0.0.0`. Set `initial-version` in the package config to the intended first version, for example `0.1.0`. |
+| History unavailable or conflicting | Preserve any existing manifest version. Flag the uncertainty and leave an unknown version unset. |
+
+## 4. Check publish workflows
+
+**Standard Helm charts** — [build_helm_charts.yml](../../../.github/workflows/build_helm_charts.yml) discovers `deployment/charts/*/Chart.yaml` and matches `helm-charts/*-v*.*.*`. Leave `release_packages.yml` unchanged and skip creating a new workflow.
+
+**Other packages** — Search for the old and new tag prefixes across workflows. An old prefix might use a slash, as in `cogstack-cohorter/v*`.
+
+```bash
+rg -n -F -e '<old-prefix>' -e '<component>-v' .github/workflows/
+```
+
+If a workflow still uses the old prefix, update the affected parts.
+
+- Match `<component>-v` in `on.push.tags` and any release filters. Preserve the existing version pattern, for example `ocr-service-v*.*.*`.
+- Extract the version after `<component>-v` in shell commands and Docker metadata patterns.
+- Attach any artifacts to the GitHub release created by release-please. Avoid creating a separate draft release.
+
+## Verify the registration
+
+- [ ] Both JSON files parse and use the same package key.
+- [ ] The manifest reflects a verified release or confirmed first-release settings.
+- [ ] For Helm, the directory and chart name both equal `<service>` and the component is `helm-charts/<service>`.
+- [ ] Helm changelog sections match the other charts.
+- [ ] For Python with `uv.lock`, the `extra-files` filter targets the local project's version.
+- [ ] For each publish workflow, test a sample tag against its trigger and verify the extracted version.
+- [ ] For Helm, verify the sample tag selects exactly one `Chart.yaml` by name.

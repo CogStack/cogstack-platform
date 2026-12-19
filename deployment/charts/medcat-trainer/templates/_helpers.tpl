@@ -1,8 +1,8 @@
 {{/*
-Expand the name of the chart.
+Keep existing standalone selectors and PVC names. CE sets its original nameOverride.
 */}}
-{{- define "medcat-trainer-helm.name" -}}
-{{- default .Chart.Name .Values.nameOverride | trunc 63 | trimSuffix "-" }}
+{{- define "medcat-trainer.name" -}}
+{{- default "medcat-trainer-helm" .Values.nameOverride | trunc 63 | trimSuffix "-" }}
 {{- end }}
 
 {{/*
@@ -10,11 +10,11 @@ Create a default fully qualified app name.
 We truncate at 63 chars because some Kubernetes name fields are limited to this (by the DNS naming spec).
 If release name contains chart name it will be used as a full name.
 */}}
-{{- define "medcat-trainer-helm.fullname" -}}
+{{- define "medcat-trainer.fullname" -}}
 {{- if .Values.fullnameOverride }}
 {{- .Values.fullnameOverride | trunc 63 | trimSuffix "-" }}
 {{- else }}
-{{- $name := default .Chart.Name .Values.nameOverride }}
+{{- $name := include "medcat-trainer.name" . }}
 {{- if contains $name .Release.Name }}
 {{- .Release.Name | trunc 63 | trimSuffix "-" }}
 {{- else }}
@@ -24,7 +24,7 @@ If release name contains chart name it will be used as a full name.
 {{- end }}
 
 {{/* Name the client Service using the short Trainer name. */}}
-{{- define "medcat-trainer-helm.serviceName" -}}
+{{- define "medcat-trainer.serviceName" -}}
 {{- $name := default "medcat-trainer" .Values.nameOverride -}}
 {{- $releaseName := .Release.Name -}}
 {{- if not (contains $name $releaseName) -}}
@@ -36,16 +36,16 @@ If release name contains chart name it will be used as a full name.
 {{/*
 Create chart name and version as used by the chart label.
 */}}
-{{- define "medcat-trainer-helm.chart" -}}
+{{- define "medcat-trainer.chart" -}}
 {{- printf "%s-%s" .Chart.Name .Chart.Version | replace "+" "_" | trunc 63 | trimSuffix "-" }}
 {{- end }}
 
 {{/*
 Common labels
 */}}
-{{- define "medcat-trainer-helm.labels" -}}
-helm.sh/chart: {{ include "medcat-trainer-helm.chart" . }}
-{{ include "medcat-trainer-helm.selectorLabels" . }}
+{{- define "medcat-trainer.labels" -}}
+helm.sh/chart: {{ include "medcat-trainer.chart" . }}
+{{ include "medcat-trainer.selectorLabels" . }}
 {{- if .Chart.AppVersion }}
 app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
 {{- end }}
@@ -56,17 +56,17 @@ app.kubernetes.io/part-of: cogstack
 {{/*
 Selector labels
 */}}
-{{- define "medcat-trainer-helm.selectorLabels" -}}
-app.kubernetes.io/name: {{ include "medcat-trainer-helm.name" . }}
+{{- define "medcat-trainer.selectorLabels" -}}
+app.kubernetes.io/name: {{ include "medcat-trainer.name" . }}
 app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
 
 {{/*
 Create the name of the service account to use
 */}}
-{{- define "medcat-trainer-helm.serviceAccountName" -}}
+{{- define "medcat-trainer.serviceAccountName" -}}
 {{- if .Values.serviceAccount.create }}
-{{- default (include "medcat-trainer-helm.fullname" .) .Values.serviceAccount.name }}
+{{- default (include "medcat-trainer.fullname" .) .Values.serviceAccount.name }}
 {{- else }}
 {{- default "default" .Values.serviceAccount.name }}
 {{- end }}
@@ -79,29 +79,29 @@ Create the name of the service account to use
 {{- /*
 Return Solr host: either user-supplied or constructed from release name
 */ -}}
-{{- define "medcat-trainer-helm.solrHost" -}}
-{{- .Values.solrHost | default (include "medcat-trainer-helm.solrName" .) -}}
+{{- define "medcat-trainer.solrHost" -}}
+{{- .Values.solrHost | default (include "medcat-trainer.solrName" .) -}}
 {{- end -}}
 
-{{- define "medcat-trainer-helm.solrName" -}}
+{{- define "medcat-trainer.solrName" -}}
 {{- .Values.solr.fullnameOverride | default (printf "%s-solr" .Release.Name) | trunc 63 | trimSuffix "-" -}}
 {{- end -}}
 
-{{- define "medcat-trainer-helm.zookeeperName" -}}
+{{- define "medcat-trainer.zookeeperName" -}}
 {{- .Values.solr.zookeeper.fullnameOverride | default (printf "%s-zookeeper" .Release.Name) | trunc 63 | trimSuffix "-" -}}
 {{- end -}}
 
-{{- define "medcat-trainer-helm.postgresqlName" -}}
+{{- define "medcat-trainer.postgresqlName" -}}
 {{- .Values.postgresql.fullnameOverride | default (printf "%s-postgresql" .Release.Name) | trunc 63 | trimSuffix "-" -}}
 {{- end -}}
 
-{{- define "medcat-trainer-helm.dependencySelector" -}}
+{{- define "medcat-trainer.dependencySelector" -}}
 app.kubernetes.io/name: {{ .name }}
 app.kubernetes.io/instance: {{ .release }}
 app.kubernetes.io/component: {{ .component }}
 {{- end -}}
 
-{{- define "medcat-trainer-helm.dependencyClaim" -}}
+{{- define "medcat-trainer.dependencyClaim" -}}
 - metadata:
     name: data
   spec:
@@ -118,7 +118,7 @@ app.kubernetes.io/component: {{ .component }}
 {{- /*
 Return Solr port: either user-supplied or default from values
 */ -}}
-{{- define "medcat-trainer-helm.solrPort" -}}
+{{- define "medcat-trainer.solrPort" -}}
 {{- if .Values.solrPort }}
 {{- .Values.solrPort }}
 {{- else }}
@@ -129,7 +129,7 @@ Return Solr port: either user-supplied or default from values
 {{/*
 Validate tracing.otlp: when otlp.enabled is true, at least one of grpc.enabled or http.enabled must be true.
 */}}
-{{- define "medcat-trainer-helm.validateTracing" -}}
+{{- define "medcat-trainer.validateTracing" -}}
 {{- if and .Values.tracing .Values.tracing.otlp (eq .Values.tracing.otlp.enabled true) -}}
 {{- if not (or (index .Values.tracing.otlp.grpc "enabled") (index .Values.tracing.otlp.http "enabled")) -}}
 {{- fail "tracing.otlp.enabled is true but neither tracing.otlp.grpc.enabled nor tracing.otlp.http.enabled is true. Enable at least one of tracing.otlp.grpc.enabled or tracing.otlp.http.enabled." -}}
@@ -141,7 +141,7 @@ Validate tracing.otlp: when otlp.enabled is true, at least one of grpc.enabled o
 Convert tracing.resourceAttributes (object) to OTEL CSV format: key1=value1,key2=value2,...
 Values in the map are templated (e.g. "{{ .Release.Name }}") so they are evaluated at render time.
 */}}
-{{- define "medcat-trainer-helm.tracingResourceAttributesCsv" -}}
+{{- define "medcat-trainer.tracingResourceAttributesCsv" -}}
 {{- $root := . -}}
 {{- $parts := list -}}
 {{- range $name, $value := .Values.tracing.resourceAttributes -}}

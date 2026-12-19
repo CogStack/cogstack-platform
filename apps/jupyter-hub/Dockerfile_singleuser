@@ -3,9 +3,6 @@ FROM jupyterhub/singleuser:6.2.0
 ARG HTTP_PROXY
 ARG HTTPS_PROXY
 ARG NO_PROXY
-ARG http_proxy
-ARG https_proxy
-ARG no_proxy
 
 # set to "true" for the GPU build
 ARG GPU_BUILD=false
@@ -21,9 +18,6 @@ ENV DEBIAN_FRONTEND=noninteractive
 ENV DEBIAN_PRIORITY=critical
 
 ARG CPU_ARCHITECTURE
-ENV CPU_ARCHITECTURE=${CPU_ARCHITECTURE}
-
-ENV NVIDIA_DRIVER_VERSION=510
 
 # nvidia-container-runtime
 ENV NVIDIA_VISIBLE_DEVICES=all
@@ -245,11 +239,8 @@ RUN cp -r /srv/jupyterhub/medcat-scripts /home/jovyan/work/medcat-scripts
 COPY ./scripts/r_kernel_install.sh /srv/jupyterhub/
 RUN Rscript /srv/jupyterhub/r_kernel_install.sh
 
-# create jupyterhub shared folder
-RUN mkdir -p /home/jovyan/scratch
-RUN chmod -R 777 /home/jovyan/scratch
-RUN chmod g+s /home/jovyan/scratch
-RUN chmod 0777 /home/jovyan/scratch
+# Shared scratch is writable by all notebook users and preserves the directory group.
+RUN mkdir -p /home/jovyan/scratch && chmod 2777 /home/jovyan/scratch
 
 # copy scripts and config files
 COPY config/jupyter_server_config.py /usr/local/etc/jupyter/

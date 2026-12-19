@@ -39,10 +39,10 @@ medcat-service:
   # tag: "1.3.0"
 
 ocr-service:
-  # -- Enable MedCAT service deployment.
+  # -- Enable OCR service deployment.
   enabled: true
-  # -- Number of MedCAT service replicas.
-  replicasCount: 1
+  # -- Number of OCR service replicas.
+  replicaCount: 1
   # image:
   # -- OCR service image repository.
   # repository: cogstacksystems/ocr-service
@@ -50,6 +50,7 @@ ocr-service:
   # tag: "latest"
 
 medcat-trainer:
+  nameOverride: medcat-trainer
   # -- Enable MedCAT Trainer deployment.
   enabled: true
   # image:
@@ -99,11 +100,6 @@ cogstack-jupyterhub:
   enabled: true
   jupyterhub:
     hub:
-      image:
-        # -- JupyterHub hub image name.
-        name: cogstacksystems/jupyter-hub
-        # -- JupyterHub hub image tag.
-        tag: "2.2.2"
       config:
         JupyterHub:
           # -- Authenticator class used by JupyterHub (dummy authenticator for demo/non-prod).
@@ -119,10 +115,6 @@ cogstack-jupyterhub:
           password: "SuperSecret"
     singleuser:
       image:
-        # -- JupyterHub singleuser image name.
-        name: cogstacksystems/jupyter-singleuser
-        # -- JupyterHub singleuser image tag.
-        tag: "2.2.2"
         # -- JupyterHub singleuser image pull policy.
         pullPolicy: IfNotPresent
       extraEnv:

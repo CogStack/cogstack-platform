@@ -23,8 +23,10 @@ venv
 
 # env files with passwords or local paths
 **.env
+!/env/
+!/env/jupyter-hub.env
 
-config/jupyterhub_cookie_secret
+config/jupyterhub_cookie_secret*
 
 # cert files
 security**

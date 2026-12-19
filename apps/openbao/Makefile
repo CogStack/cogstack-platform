@@ -1,12 +1,14 @@
-OPENBAO_HOST_PORT ?= 8201
-OPENBAO_TLS_DIR ?= $(CURDIR)/local-server/tls
+SHELL := /usr/bin/env bash
+.SHELLFLAGS := -o pipefail -c
+.DEFAULT_GOAL := help
 
-.PHONY: start-openbao start-openbao-dev
+.PHONY: help start-openbao start-openbao-dev
+
+help: ## List OpenBao Docker commands
+	@$(MAKE) --no-print-directory -C docker help
 
 start-openbao: ## Start the persistent OpenBao server
-	OPENBAO_HOST_PORT="$(OPENBAO_HOST_PORT)" OPENBAO_TLS_DIR="$(OPENBAO_TLS_DIR)" \
-		docker compose --project-name openbao-server --env-file env/openbao.env \
-		-f docker/docker-compose.base.yml -f docker/docker-compose.server.yml up -d
+	@$(MAKE) --no-print-directory -C docker start-prod
 
 start-openbao-dev: ## Start the in-memory OpenBao server
-	docker compose -f docker/docker-compose.yml up -d
+	@$(MAKE) --no-print-directory -C docker start-dev

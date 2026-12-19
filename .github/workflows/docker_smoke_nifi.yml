@@ -2,12 +2,14 @@ name: docker_smoke_nifi
 
 on:
   push:
-    branches: ['**']
+    branches: [main]
     paths: &paths
       - 'apps/nifi/**'
       - 'apps/nginx/**'
       - 'deployment/Makefile'
       - 'deployment/make/**'
+      - 'deployment/env/authentication.env'
+      - 'deployment/env/general.env'
       - 'deployment/scripts/security/**'
       - 'deployment/security/templates/**'
       - '.github/scripts/smoke_nifi_login.sh'
@@ -19,8 +21,8 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -37,12 +39,9 @@ jobs:
     timeout-minutes: 45
     env:
       COMPOSE_PROJECT_NAME: nifi-smoke-${{ github.run_id }}-${{ github.run_attempt }}
-      COGSTACK_GENERAL_ENV_FILE: /dev/null
-      COGSTACK_NIFI_ENV_FILE: /dev/null
       NIFI_DOCKER_CPU_MIN: '1'
       NIFI_DOCKER_CPU_MAX: '2'
       NIFI_DOCKER_RAM: 4g
-      SINGLE_USER_CREDENTIALS_USERNAME: smoke
 
     steps:
       - uses: actions/checkout@v7
@@ -55,12 +54,16 @@ jobs:
 
       - name: Start NiFi and verify login
         run: |
+          source ../../../deployment/env/authentication.env
+          export SINGLE_USER_CREDENTIALS_USERNAME="${NIFI_SINGLE_USER_CREDENTIALS_USERNAME:?}"
+          export SINGLE_USER_CREDENTIALS_PASSWORD="${NIFI_SINGLE_USER_CREDENTIALS_PASSWORD:?}"
+          export NIFI_SENSITIVE_PROPS_KEY
+          printf '::add-mask::%s\n' "$SINGLE_USER_CREDENTIALS_PASSWORD" "${NIFI_SENSITIVE_PROPS_KEY:?}"
+
           SECURITY_DIR=$(mktemp -d "$RUNNER_TEMP/nifi-smoke.XXXXXX")
           printf 'SECURITY_DIR=%s\n' "$SECURITY_DIR" >> "$GITHUB_ENV"
           password="$(openssl rand -hex 16)"
-          NIFI_SENSITIVE_PROPS_KEY=$(openssl rand -hex 16)
-          export SECURITY_DIR NIFI_SENSITIVE_PROPS_KEY
-          export KEYSTORE_PASSWORD="$password" TRUSTSTORE_PASSWORD="$password" SINGLE_USER_CREDENTIALS_PASSWORD="$password"
+          export SECURITY_DIR KEYSTORE_PASSWORD="$password" TRUSTSTORE_PASSWORD="$password"
           ROOT_CERTIFICATE_KEYSTORE_PASSWORD="$password" make -C ../../../deployment -j1 certs-root certs-nifi certs-nginx
           # The published containers run as UID/GID 1000.
           sudo chown 1000:1000 "$SECURITY_DIR"/certificates/{nifi/nifi-keystore.jks,nginx/tls.key}

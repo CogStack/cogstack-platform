@@ -2,7 +2,7 @@ name: helm_smoke_medcat_trainer
 
 on:
   push:
-    branches: ['**']
+    branches: [main]
     paths: &paths
       - 'deployment/charts/medcat-trainer/**'
       - 'deployment/charts/nginx/**'
@@ -12,12 +12,16 @@ on:
     paths: *paths
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
 jobs:
   smoke:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 25
     env:
       CHART: deployment/charts/medcat-trainer

@@ -1,5 +1,4 @@
 !/env/
 /env/*
-!/env/general.env
 !/env/nginx.env
 /docker/.env

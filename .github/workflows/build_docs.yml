@@ -4,15 +4,23 @@ name: build_docs
 
 on:
   push:
-    branches:
-      - "**"
+    branches: [main]
     tags:
       - "docs-v*.*.*"
-    paths:
+    paths: &paths
       - "docs/**"
+      # MkDocs imports these files through docs/scripts/copy_files_from_repo.py.
+      - "deployment/charts/*/README.md"
+      - "deployment/charts/jupyter-hub/examples/*.ipynb"
       - ".github/workflows/build_docs.yml"
+  pull_request:
+    paths: *paths
   release:
     types: [published]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -22,7 +30,8 @@ defaults:
     working-directory: ./docs
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - name: Install uv for Python 3.13

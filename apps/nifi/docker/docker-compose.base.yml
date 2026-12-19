@@ -6,12 +6,12 @@ x-nifi-logging-common: &nifi-logging-common
 
 services:
   nifi:
-    image: ${NIFI_IMAGE:-cogstacksystems/nifi:latest}
+    image: ${NIFI_IMAGE:?Load ../env/nifi.env}
     hostname: nifi
     restart: unless-stopped
     shm_size: ${NIFI_DOCKER_SHM_SIZE:-1g}
     env_file:
-      - "${COGSTACK_GENERAL_ENV_FILE:-../env/general.env}"
+      - "${COGSTACK_GENERAL_ENV_FILE:-../../../deployment/env/general.env}"
       - "${COGSTACK_NIFI_ENV_FILE:-../env/nifi.env}"
     environment:
       # Apache's native startup settings; existing deployment env names remain supported.
@@ -74,10 +74,13 @@ services:
     logging: *nifi-logging-common
 
   nifi-nginx:
-    image: ${NIFI_NGINX_IMAGE:-cogstacksystems/nginx:latest}
+    extends:
+      file: ../../nginx/docker/docker-compose.proxy.yml
+      service: nginx
     restart: always
     shm_size: ${NGINX_SHM_SIZE:-512mb}
     environment:
+      NGINX_ENVSUBST_TEMPLATE_DIR: /etc/nginx/templates/nifi
       NIFI_INTERNAL_PORT_NGINX: ${NIFI_INTERNAL_PORT_NGINX:-8443}
       NIFI_WEB_PROXY_PORT: ${NIFI_WEB_PROXY_PORT:-${NIFI_INTERNAL_PORT_NGINX:-8443}}
       NIFI_INTERNAL_PORT: ${NIFI_INTERNAL_PORT:-8443}
@@ -87,9 +90,6 @@ services:
       NGINX_TLS_CERTIFICATE: /certificates/nginx/tls.crt
       NGINX_TLS_CERTIFICATE_KEY: /certificates/nginx/tls.key
     stop_grace_period: 90s
-    read_only: true
-    tmpfs:
-      - /tmp:mode=1777
     deploy:
       resources:
         limits:
@@ -129,4 +129,4 @@ volumes:
 
 networks:
   cognet:
-    name: cogstack-net
+    name: ${COGSTACK_DOCKER_NETWORK:-cogstack-net}
