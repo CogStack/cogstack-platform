@@ -43,7 +43,7 @@ Windows: run inside WSL (preferably Ubuntu). Native Windows paths are not mainta
 
 ## Development quick start
 
-Run these commands from the repository root:
+Run these commands from `apps/ocr-service/`.
 
 ```bash
 # 1) Create and activate a virtual environment
@@ -79,6 +79,20 @@ mypy .
 # Tests
 python3 -m unittest discover -s ocr_service/tests -p 'test_*.py'
 ```
+
+## Running CI checks locally
+
+From `apps/ocr-service/`, build the Docker test image and run the same checks as GitHub Actions.
+The test stage uses the service's Python environment, Tesseract and LibreOffice.
+
+```bash
+docker build --target test -t cogstack-ocr:test .
+docker run --rm cogstack-ocr:test python -m mypy .
+docker run --rm --init cogstack-ocr:test
+```
+
+The last command runs all tests under `ocr_service/tests/`. A build without
+`--target` produces the production image and excludes test fixtures and development tools.
 
 ## Starting the service
 
