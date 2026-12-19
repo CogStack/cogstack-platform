@@ -14,7 +14,7 @@ on:
       - 'deployment/scripts/security/**'
       - 'deployment/scripts/utils/discover_public_ips.sh'
       - 'deployment/security/templates/**'
-      - '.github/scripts/smoke_nifi_login.sh'
+      - '.github/scripts/helper_smoke_nifi_login.sh'
       - '.github/workflows/docker_smoke_nifi.yml'
       - '!**/*.md'
       - '!**/README*'
@@ -78,7 +78,7 @@ jobs:
                 NIFI_WEB_PROXY_HOST: 127.0.0.1:8443
                 NIFI_SENSITIVE_PROPS_KEY: ${NIFI_SENSITIVE_PROPS_KEY}
           YAML
-          bash ../../../.github/scripts/smoke_nifi_login.sh https://127.0.0.1:8443
+          bash ../../../.github/scripts/helper_smoke_nifi_login.sh https://127.0.0.1:8443
 
       - name: Dump container logs
         if: failure()

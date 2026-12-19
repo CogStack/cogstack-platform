@@ -12,7 +12,7 @@ on:
       - "apps/opensearch/security/**"
       - "apps/pgsql/docker/init/**"
       - ".github/linters/ct.yaml"
-      - ".github/scripts/helm-recursive-dependency-update.py"
+      - ".github/scripts/helper_helm_build_dependencies.py"
       - ".github/workflows/build_helm_charts.yml"
   pull_request:
     paths: *paths
@@ -134,7 +134,7 @@ jobs:
           CHARTS: ${{ steps.charts.outputs.lint }}
         run: |
           IFS=, read -r -a charts <<< "$CHARTS"
-          .github/scripts/helm-recursive-dependency-update.py "${charts[@]}"
+          .github/scripts/helper_helm_build_dependencies.py "${charts[@]}"
           ct lint --config .github/linters/ct.yaml --charts "$CHARTS"
 
       - name: Create kind cluster
@@ -182,7 +182,7 @@ jobs:
 
       - name: Package the tagged chart
         run: |
-          ../../.github/scripts/helm-recursive-dependency-update.py "$CHART"
+          ../../.github/scripts/helper_helm_build_dependencies.py "$CHART"
           helm package "./$CHART" --version "$VERSION"
 
       - name: Push the chart to Docker Hub OCI

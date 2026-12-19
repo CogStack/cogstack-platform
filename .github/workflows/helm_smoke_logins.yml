@@ -20,8 +20,8 @@ on:
       - 'deployment/security/templates/**'
       - 'apps/opensearch/**'
       - '.github/actions/setup-helm-smoke/**'
-      - '.github/scripts/helm_smoke_diagnostics.sh'
-      - '.github/scripts/smoke_nifi_login.sh'
+      - '.github/scripts/helper_smoke_helm_diagnostics.sh'
+      - '.github/scripts/helper_smoke_nifi_login.sh'
       - '.github/workflows/helm_smoke_logins.yml'
   pull_request:
     paths: *paths
@@ -133,7 +133,7 @@ jobs:
           api=https://127.0.0.1:8443/nifi-api/flow/current-user
           [[ $("${request[@]}" -o /dev/null -w '%{http_code}' "$api") == 401 ]]
           SINGLE_USER_CREDENTIALS_PASSWORD="$SMOKE_PASSWORD" \
-            bash .github/scripts/smoke_nifi_login.sh https://127.0.0.1:8443
+            bash .github/scripts/helper_smoke_nifi_login.sh https://127.0.0.1:8443
 
       - name: OpenSearch and Dashboards through NGINX
         if: matrix.stack == 'opensearch'
@@ -153,4 +153,4 @@ jobs:
 
       - name: Show Kubernetes diagnostics on failure
         if: failure() && steps.cluster.outcome == 'success'
-        run: bash .github/scripts/helm_smoke_diagnostics.sh
+        run: bash .github/scripts/helper_smoke_helm_diagnostics.sh

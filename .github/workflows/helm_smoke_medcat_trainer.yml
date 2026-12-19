@@ -8,7 +8,7 @@ on:
       - 'deployment/charts/nginx/**'
       - 'apps/nginx/**'
       - '.github/actions/setup-helm-smoke/**'
-      - '.github/scripts/helm_smoke_diagnostics.sh'
+      - '.github/scripts/helper_smoke_helm_diagnostics.sh'
       - '.github/workflows/helm_smoke_medcat_trainer.yml'
   pull_request:
     paths: *paths
@@ -83,4 +83,4 @@ jobs:
 
       - name: Show Kubernetes diagnostics on failure
         if: failure() && steps.cluster.outcome == 'success'
-        run: bash .github/scripts/helm_smoke_diagnostics.sh "$NAMESPACE"
+        run: bash .github/scripts/helper_smoke_helm_diagnostics.sh "$NAMESPACE"

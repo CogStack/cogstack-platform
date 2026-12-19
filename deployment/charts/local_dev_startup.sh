@@ -9,7 +9,7 @@ export KUBECONFIG="$HOME/.kube/config-${HOSTNAME}"
 
 # Prepare both releases and their nested dependencies before starting the cluster.
 helm repo add opensearch https://opensearch-project.github.io/helm-charts/
-../../.github/scripts/helm-recursive-dependency-update.py medcat-service ce
+../../.github/scripts/helper_helm_build_dependencies.py medcat-service ce
 
 minikube start -p "$profile" --cni=calico --cpus=no-limit --memory=no-limit
 minikube addons enable metrics-server -p "$profile"

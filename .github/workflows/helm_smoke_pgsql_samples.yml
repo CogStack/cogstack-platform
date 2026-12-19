@@ -13,7 +13,7 @@ on:
       - 'deployment/scripts/utils/helm_install.sh'
       - 'deployment/scripts/utils/render_helm_values.sh'
       - '.github/actions/setup-helm-smoke/**'
-      - '.github/scripts/helm_smoke_diagnostics.sh'
+      - '.github/scripts/helper_smoke_helm_diagnostics.sh'
       - '.github/scripts/helper_smoke_pgsql_samples.sh'
       - '.github/workflows/helm_smoke_pgsql_samples.yml'
   pull_request:
@@ -69,4 +69,4 @@ jobs:
 
       - name: Show Kubernetes diagnostics on failure
         if: failure() && steps.cluster.outcome == 'success'
-        run: bash .github/scripts/helm_smoke_diagnostics.sh
+        run: bash .github/scripts/helper_smoke_helm_diagnostics.sh
