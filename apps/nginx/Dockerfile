@@ -3,6 +3,9 @@ FROM nginx:1.31.9@sha256:84f7876d21d154885f99554d7ae325d8c2213f9169726ea7ab60642
 ARG NGINX_UID=1000
 ARG NGINX_GID=1000
 
+RUN [ "$NGINX_UID" -gt 0 ] && [ "$NGINX_GID" -gt 0 ] || \
+    { echo "NGINX_UID and NGINX_GID must be positive integers" >&2; exit 1; }
+
 COPY nginx.conf /etc/nginx/nginx.conf
 COPY profiles/ /etc/nginx/templates/
 COPY LICENSE /usr/share/doc/cogstack-nginx/LICENSE
@@ -24,6 +27,7 @@ ENV HOME=/tmp \
     NGINX_TLS_CERTIFICATE=/certificates/nifi/nifi.pem \
     NGINX_TLS_CERTIFICATE_KEY=/certificates/nifi/nifi.key \
     NGINX_UPSTREAM_CA=/certificates/root/root-ca.pem \
+    NGINX_JUPYTER_UPSTREAM=cogstack-jupyter-hub:8000 \
     MEDCAT_LISTEN_PORT=8001 \
     MEDCAT_SERVER_NAME=_ \
     MEDCAT_UPSTREAM_HOST=127.0.0.1 \

@@ -125,7 +125,6 @@ plugins:
   - macros
   - gen-files:
       scripts:
-        - scripts/gen_helm_readme.py
         - scripts/copy_files_from_repo.py
   - termynal
   - mkdocs-jupyter:

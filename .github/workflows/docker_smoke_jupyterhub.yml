@@ -7,20 +7,21 @@ on:
   push:
     branches: [main]
     tags: ['cogstack-jupyter-hub-v*.*.*']
-    paths:
+    paths: &paths
       - "apps/jupyter-hub/**"
-      - "apps/nginx/profiles/jupyterhub/nginx.conf.template"
+      - "apps/nginx/Dockerfile"
+      - "apps/nginx/docker/docker-compose.proxy.yml"
+      - "apps/nginx/nginx.conf"
+      - "apps/nginx/profiles/jupyterhub/**"
+      - "deployment/env/authentication.env"
       - ".github/workflows/docker_smoke_jupyterhub.yml"
   pull_request:
-    paths:
-      - "apps/jupyter-hub/**"
-      - "apps/nginx/profiles/jupyterhub/nginx.conf.template"
-      - ".github/workflows/docker_smoke_jupyterhub.yml"
+    paths: *paths
   workflow_dispatch:
 
 concurrency:
-  group: docker-smoke-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 defaults:
   run:
@@ -30,6 +31,9 @@ jobs:
   smoke:
     runs-on: ubuntu-26.04
     timeout-minutes: 35
+    env:
+      EXTRA_ENV_FILES: --env-file ../../../deployment/env/authentication.env
+      JUPYTERHUB_INTERNAL_PORT: "8888"
 
     steps:
       - name: Checkout repository
@@ -49,34 +53,17 @@ jobs:
           openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days 1 \
             -subj /CN=jupyter.localhost -addext 'subjectAltName=DNS:jupyter.localhost' \
             -keyout "$cert_dir/tls.key" -out "$cert_dir/tls.crt"
+          # The shared NGINX image runs as uid 1000. Keep the test key private.
+          chmod 644 "$cert_dir/tls.crt"
+          sudo chown 1000 "$cert_dir/tls.key"
           make -C docker jupyter-generate-cookie-secret
 
-      - name: Build hub image for smoke test
+      - name: Build the development stack and check Hub health
         shell: bash
         run: |
           set -euo pipefail
-          set -a
-          source env/general.env
-          source env/jupyter.env
-          set +a
-
-          docker build \
-            --file Dockerfile_hub \
-            --build-arg CPU_ARCHITECTURE="${CPU_ARCHITECTURE:-amd64}" \
-            --build-arg GPU_BUILD=false \
-            --tag "cogstacksystems/jupyter-hub:${JUPYTER_HUB_IMAGE_RELEASE_VERSION:-latest}" \
-            .
-
-      - name: Start stack and run smoke health check
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd docker
-          make start
-          set -a
-          source ../export_env_vars.sh >/dev/null 2>&1
-          set +a
-          port=${JUPYTERHUB_INTERNAL_PORT:-8888}
+          make -C docker start-dev-build
+          port=$JUPYTERHUB_INTERNAL_PORT
           HUB_URL="https://jupyter.localhost:$port/hub/health"
           request=(curl --noproxy '*' --resolve "jupyter.localhost:$port:127.0.0.1"
             --cacert "$SECURITY_DIR/certificates/nginx/tls.crt" --max-time 10)
@@ -102,14 +89,12 @@ jobs:
           set -euo pipefail
           mkdir -p /tmp/docker-smoke
           cd docker
-
-          set -a
-          source ../export_env_vars.sh >/dev/null 2>&1 || true
-          set +a
-
-          docker compose -f docker-compose.base.yml -f docker-compose.yml ps \
+          compose=(docker compose --env-file ../../../deployment/env/general.env
+            --env-file ../../../deployment/env/authentication.env
+            --env-file ../env/jupyter-hub.env -f docker-compose.base.yml -f docker-compose.dev.yml)
+          "${compose[@]}" ps \
             > /tmp/docker-smoke/compose-ps.txt 2>&1 || true
-          docker compose -f docker-compose.base.yml -f docker-compose.yml logs --no-color \
+          "${compose[@]}" logs --no-color \
             > /tmp/docker-smoke/compose-logs.txt 2>&1 || true
 
       - name: Upload docker diagnostics
@@ -124,5 +109,4 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cd docker
-          make stop-all || true
+          make -C docker down-dev || true

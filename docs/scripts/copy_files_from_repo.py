@@ -1,56 +1,35 @@
-from __future__ import annotations
-
-"""
-mkdocs-gen-files generator for static CogStack AI assets.
-
-This script copies configured notebook files from the repository into the
-MkDocs build output (relative to `docs_dir`).
-
-Configuration:
-`COPY_SPECS` is a list of dicts with:
-- `sourceFilePath`: path to the repo file to copy
-- `outputFilePath`: path (relative to MkDocs' `docs_dir`) to write into
-"""
+"""Copy Helm chart READMEs and JupyterHub tutorials into the MkDocs build."""
 
 from pathlib import Path
 
 import mkdocs_gen_files  # type: ignore[import-not-found]
 
-
 REPO_ROOT = Path(__file__).resolve().parents[2]
+CHARTS = REPO_ROOT / "deployment" / "charts"
+NOTEBOOKS = {
+    "medcat-service-tutorial.ipynb": "platform/cogstack-ai",
+    "medcat-opensearch-e2e.ipynb": "cogstack-ce/tutorial",
+    "ocr-service-tutorial.ipynb": "data-engineering",
+}
 
-# Add more entries here to copy additional static files into documentation.
-COPY_SPECS = [
-    {
-        "sourceFilePath": "deployment/charts/jupyter-hub/examples/medcat-service-tutorial.ipynb",
-        "outputFilePath": "platform/cogstack-ai/medcat-service-tutorial.ipynb",
-    },
-    {
-        "sourceFilePath": "deployment/charts/jupyter-hub/examples/medcat-opensearch-e2e.ipynb",
-        "outputFilePath": "cogstack-ce/tutorial/medcat-opensearch-e2e.ipynb",
-    },
-    {
-        "sourceFilePath": "deployment/charts/jupyter-hub/examples/ocr-service-tutorial.ipynb",
-        "outputFilePath": "data-engineering/ocr-service-tutorial.ipynb",
-    },
-]
+
+def copy_file(source: Path, destination: str) -> None:
+    """Preserve the original file contents in the MkDocs virtual filesystem."""
+    with mkdocs_gen_files.open(destination, "wb") as output:
+        output.write(source.read_bytes())
 
 
 def main() -> None:
-    """Copy configured files into the MkDocs virtual filesystem."""
-    for spec in COPY_SPECS:
-        source_rel = spec["sourceFilePath"]
-        output_rel = spec["outputFilePath"]
+    for readme in sorted(CHARTS.glob("*/README.md")):
+        if not readme.is_file():
+            continue
+        destination = f"platform/deployment/helm/charts/{readme.parent.name}.md"
+        copy_file(readme, destination)
+        mkdocs_gen_files.set_edit_path(destination, readme.relative_to(REPO_ROOT))
 
-        source_path = REPO_ROOT / source_rel
-        if not source_path.is_file():
-            raise FileNotFoundError(f"Source file not found: {source_path}")
-
-        output_path = Path(output_rel)
-
-        # Write bytes so formats like .ipynb are preserved exactly.
-        with mkdocs_gen_files.open(output_path.as_posix(), "wb") as f:
-            f.write(source_path.read_bytes())
+    examples = CHARTS / "jupyter-hub" / "examples"
+    for filename, directory in NOTEBOOKS.items():
+        copy_file(examples / filename, f"{directory}/{filename}")
 
 
 main()

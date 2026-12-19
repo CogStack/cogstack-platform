@@ -11,7 +11,7 @@ kind: Service
 metadata:
   name: {{ $serviceName }}
   labels:
-    {{- include "cogstack-jupyterhub-helm.labels" . | nindent 4 }}
+    {{- include "jupyter-hub.labels" . | nindent 4 }}
 spec:
   type: ExternalName
   externalName: {{ printf "%s.%s.svc.%s" $proxyName .Release.Namespace .Values.clusterDomain | quote }}

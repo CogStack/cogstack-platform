@@ -38,7 +38,7 @@ These are some values that are likely to need customization for your deployment:
 | `anoncat-service.env.DEID_REDACT` | `false` | Redaction behaviour for de-identification. |
 | `medcat-trainer.env.CSRF_TRUSTED_ORIGINS` | `"http://localhost:8080"` | CSRF trusted origins for MedCAT Trainer frontend (set correct value for your deployment, this default works for port forwarding). |
 
-Subcharts (MedCAT service, AnonCAT service, MedCAT Trainer) support additional options; see their respective charts under `../medcat-service` and `../medcat-trainer`. Pass them under the same keys as in this chart’s `values.yaml` (e.g. `medcat-service.*`, `anoncat-service.*`, `medcat-trainer-helm.*`).
+Subcharts (MedCAT service, AnonCAT service, MedCAT Trainer) support additional options; see their respective charts under `../medcat-service` and `../medcat-trainer`. Pass them under the same keys as in this chart’s `values.yaml` (e.g. `medcat-service.*`, `anoncat-service.*`, `medcat-trainer.*`).
 
 Example override file:
 
@@ -64,8 +64,9 @@ helm install cogstack . -f my-values.yaml --namespace cogstack --create-namespac
 The chart uses local subcharts via relative paths:
 
 - `medcat-service-helm` (as `medcat-service` and `anoncat-service`)
-- `medcat-trainer-helm`
-- `jupyterhub-helm` (as `cogstack-jupyterhub`)
+- `medcat-trainer`
+- `jupyter-hub` (as `cogstack-jupyterhub`)
+- `ocr-service`
 
 ## Uninstall
 
@@ -83,11 +84,11 @@ kubectl delete namespace cogstack
 
 | Repository | Name | Version |
 |------------|------|---------|
-| file://../jupyter-hub | cogstack-jupyterhub(jupyterhub-helm) | >=0.0.1 |
+| file://../jupyter-hub | cogstack-jupyterhub(jupyter-hub) | >=0.0.1 |
 | file://../medcat-service | medcat-service(medcat-service-helm) | >=0.0.1 |
 | file://../medcat-service | anoncat-service(medcat-service-helm) | >=0.0.1 |
-| file://../medcat-trainer | medcat-trainer(medcat-trainer-helm) | >=0.0.1 |
-| file://../ocr-service | ocr-service(ocr-service-helm) | >=0.0.1 |
+| file://../medcat-trainer | medcat-trainer | >=0.0.1 |
+| file://../ocr-service | ocr-service | >=0.0.1 |
 | https://opensearch-project.github.io/helm-charts/ | opensearch | 3.5.0 |
 | https://opensearch-project.github.io/helm-charts/ | opensearch-dashboards | 3.5.0 |
 
@@ -105,8 +106,6 @@ kubectl delete namespace cogstack
 | cogstack-jupyterhub.jupyterhub.hub.config.Authenticator.admin_users[0] | string | `"admin"` | Admin user entry for the dummy authenticator. |
 | cogstack-jupyterhub.jupyterhub.hub.config.DummyAuthenticator.password | string | `"SuperSecret"` | Password for the dummy authenticator (do not use in production). |
 | cogstack-jupyterhub.jupyterhub.hub.config.JupyterHub.authenticator_class | string | `"dummy"` | Authenticator class used by JupyterHub (dummy authenticator for demo/non-prod). |
-| cogstack-jupyterhub.jupyterhub.hub.image.name | string | `"cogstacksystems/jupyter-hub"` | JupyterHub hub image name. |
-| cogstack-jupyterhub.jupyterhub.hub.image.tag | string | `"2.2.2"` | JupyterHub hub image tag. |
 | cogstack-jupyterhub.jupyterhub.singleuser.extraEnv.ANONCAT_SERVICE_URL.name | string | `"ANONCAT_SERVICE_URL"` |  |
 | cogstack-jupyterhub.jupyterhub.singleuser.extraEnv.ANONCAT_SERVICE_URL.valueFrom.configMapKeyRef.key | string | `"ANONCAT_SERVICE_URL"` |  |
 | cogstack-jupyterhub.jupyterhub.singleuser.extraEnv.ANONCAT_SERVICE_URL.valueFrom.configMapKeyRef.name | string | `"cogstack-ce-helm-jupyterhub-config"` |  |
@@ -115,21 +114,20 @@ kubectl delete namespace cogstack
 | cogstack-jupyterhub.jupyterhub.singleuser.extraEnv.OCR_SERVICE_URL.name | string | `"OCR_SERVICE_URL"` |  |
 | cogstack-jupyterhub.jupyterhub.singleuser.extraEnv.OCR_SERVICE_URL.valueFrom.configMapKeyRef.key | string | `"OCR_SERVICE_URL"` |  |
 | cogstack-jupyterhub.jupyterhub.singleuser.extraEnv.OCR_SERVICE_URL.valueFrom.configMapKeyRef.name | string | `"cogstack-ce-helm-jupyterhub-config"` |  |
-| cogstack-jupyterhub.jupyterhub.singleuser.image.name | string | `"cogstacksystems/jupyter-singleuser"` | JupyterHub singleuser image name. |
 | cogstack-jupyterhub.jupyterhub.singleuser.image.pullPolicy | string | `"IfNotPresent"` | JupyterHub singleuser image pull policy. |
-| cogstack-jupyterhub.jupyterhub.singleuser.image.tag | string | `"2.2.2"` | JupyterHub singleuser image tag. |
 | fullnameOverride | string | `""` | Fully override the chart fullname. |
 | imagePullSecrets | list | `[]` | This is for the secrets for pulling an image from a private repository more information can be found here: https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/ |
 | medcat-service.enabled | bool | `true` | Enable MedCAT service deployment. |
 | medcat-service.replicasCount | int | `1` | Number of MedCAT service replicas. |
 | medcat-trainer.enabled | bool | `true` | Enable MedCAT Trainer deployment. |
 | medcat-trainer.env.CSRF_TRUSTED_ORIGINS | string | `"http://localhost:8080"` | CSRF trusted origins for the MedCAT Trainer frontend (set for your deployment/port-forward). |
+| medcat-trainer.nameOverride | string | `"medcat-trainer"` | Preserve CE resource names. |
 | medcat-trainer.provisioning | object | `{"enabled":true,"existingConfigMap":{"name":"cogstack-ce-helm-example-trainer-provisioining"}}` | MedCAT Trainer image tag (can be a digest-pinned tag). tag: 3.9.0 |
 | medcat-trainer.provisioning.enabled | bool | `true` | Enable provisioning of projects and models on startup. |
 | medcat-trainer.provisioning.existingConfigMap.name | string | `"cogstack-ce-helm-example-trainer-provisioining"` | Existing ConfigMap name containing the provisioning configuration. |
 | nameOverride | string | `""` | This is to override the chart name. |
-| ocr-service.enabled | bool | `true` | Enable MedCAT service deployment. |
-| ocr-service.replicasCount | int | `1` | Number of MedCAT service replicas. |
+| ocr-service.enabled | bool | `true` | Enable OCR service deployment. |
+| ocr-service.replicaCount | int | `1` | Number of OCR service replicas. |
 | opensearch-dashboards.enabled | bool | `true` | Deploy an opensearch-dashboards instance |
 | opensearch.enabled | bool | `true` | Deploy an opensearch cluster |
 | opensearch.extraEnvs | list | Sets the initial admin password for OpenSearch | Extra environment variables to pass to OpenSearch. |

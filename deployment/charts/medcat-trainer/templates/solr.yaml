@@ -1,8 +1,8 @@
 {{- $solr := .Values.solr }}
-{{- $name := include "medcat-trainer-helm.solrName" . }}
+{{- $name := include "medcat-trainer.solrName" . }}
 {{- $port := $solr.service.ports.http }}
-{{- $zookeeper := include "medcat-trainer-helm.zookeeperName" . }}
-{{- $selector := include "medcat-trainer-helm.dependencySelector" (dict "name" "solr" "component" "solr" "release" .Release.Name) }}
+{{- $zookeeper := include "medcat-trainer.zookeeperName" . }}
+{{- $selector := include "medcat-trainer.dependencySelector" (dict "name" "solr" "component" "solr" "release" .Release.Name) }}
 {{- $zkHosts := list }}
 {{- range $index := until (int $solr.zookeeper.replicaCount) }}
   {{- $zkHosts = append $zkHosts (printf "%s-%d.%s-headless.%s.svc.%s:2181" $zookeeper $index $zookeeper $.Release.Namespace $.Values.clusterDomain) }}
@@ -103,4 +103,4 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /var/solr
-  volumeClaimTemplates: {{ include "medcat-trainer-helm.dependencyClaim" $solr.persistence | nindent 4 }}
+  volumeClaimTemplates: {{ include "medcat-trainer.dependencyClaim" $solr.persistence | nindent 4 }}

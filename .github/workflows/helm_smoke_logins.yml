@@ -2,7 +2,7 @@ name: helm_smoke_logins
 
 on:
   push:
-    branches: ['**']
+    branches: [main]
     paths: &paths
       - 'deployment/charts/nifi/**'
       - 'deployment/charts/nginx/**'
@@ -29,6 +29,10 @@ on:
         type: string
         required: true
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
@@ -39,7 +43,7 @@ defaults:
 jobs:
   smoke:
     name: Helm smoke (${{ matrix.stack }})
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 35
     strategy:
       fail-fast: false

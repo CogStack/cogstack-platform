@@ -2,10 +2,10 @@
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:
-  name: {{ include "cogstack-jupyterhub-helm.fullname" . }}-hub
+  name: {{ include "jupyter-hub.fullname" . }}-hub
   namespace: {{ .Release.Namespace }}
   labels:
-    {{- include "cogstack-jupyterhub-helm.labels" . | nindent 4 }}
+    {{- include "jupyter-hub.labels" . | nindent 4 }}
     {{- with .Values.serviceMonitor.labels }}
       {{- toYaml . | nindent 4 }}
     {{- end }}

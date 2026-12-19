@@ -6,7 +6,7 @@ allowedNodes: []
 
 image:
   repository: cogstacksystems/nifi
-  tag: "nifi_chart_updates"
+  tag: "2.5.0"
   pullPolicy: Always
 
 

@@ -3,7 +3,8 @@
 __pycache__
 venv
 venv-test
-# skip the custom envs
-#envs
+env/
+*.env
+config/jupyterhub_cookie_secret*
 # skip the models directory
 models

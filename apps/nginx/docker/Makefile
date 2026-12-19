@@ -1,12 +1,5 @@
-.DEFAULT_GOAL := check-config
+APP_NAME := NGINX
+COMPOSE_ENV_FILE := ../env/nginx.env
+UP_FLAGS := --wait
 
-.PHONY: start stop check-config
-
-start:
-	docker compose up -d --wait
-
-stop:
-	docker compose stop
-
-check-config:
-	docker compose config --quiet
+include ../../make/docker.mk

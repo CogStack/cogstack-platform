@@ -60,8 +60,8 @@ the `cogstack-nginx` Deployment after loading the Secret to use the new certific
 | `env/general.env` | `KUBE_NAMESPACE` (default `cogstack`), `CLUSTER_DOMAIN`, and optional `COGSTACK_PUBLIC_IP` for NAT or an external load balancer. |
 | `env/certificates.env` | `SECURITY_DIR`, `NGINX_TLS_SANS`, and certificate store passwords. |
 | `env/authentication.env` | NiFi login, OpenSearch account passwords, and `JUPYTERHUB_DUMMY_AUTH_PASSWORD` for the JupyterHub demo login. |
-| `env/nifi.env` | `NIFI_UID`, `NIFI_GID`, `NIFI_DOCKER_*` resources, `NIFI_INTERNAL_PORT_NGINX`, `NIFI_K3S_WHITELIST`, `NIFI_K3S_STORAGE_CLASS`, and `NIFI_K3S_*_VOLUME_SIZE`. [NiFi storage settings](charts/nifi/README.md#persistent-configuration-and-data) |
-| `env/nginx.env` (optional) | `NGINX_DOCKER_*` resource overrides. |
+| `env/nifi.env` | `NIFI_UID`, `NIFI_GID`, `NIFI_DOCKER_*` resources, `NIFI_INTERNAL_PORT`, `NIFI_K3S_WHITELIST`, `NIFI_K3S_STORAGE_CLASS`, and `NIFI_K3S_*_VOLUME_SIZE`. [NiFi storage settings](charts/nifi/README.md#persistent-configuration-and-data) |
+| `env/nginx.env` | Gateway listener (`NGINX_GATEWAY_PORT`), public hostnames and `NGINX_DOCKER_*` resources. |
 | `env/opensearch.env` | `OPENSEARCH_K3S_REPLICA_COUNT`, `OPENSEARCH_K3S_BLACKLIST`, `OPENSEARCH_K3S_VOLUME_SIZE`, `OPENSEARCH_K3S_STORAGE_CLASS`, `OPENSEARCH_DOCKER_*` resources, and `OPENSEARCH_LOG_LEVEL`. |
 | `env/opensearch-dashboards.env` | `OPENSEARCH_DASHBOARDS_DOCKER_*` resources. |
 
@@ -108,15 +108,16 @@ from a read-only checkout.
 
 | Makefile command | Values for the selector |
 | --- | --- |
-| `make helm-values nginx` | `all` (default), `nifi`, `nginx`, `opensearch`, `opensearch-dashboards`, `jupyter-hub`, `pgsql` |
+| `make helm-values nginx` | `all` (default) or any chart with a `values.env.yaml` template |
 | `make k3s-load-certs nginx` | `all` (default), `nginx`, `opensearch` |
 | `make k3s-load-env opensearch` | `all` (default), `opensearch` |
 | `make k3s-load-auth nifi` | `all` (default), `nifi`, `opensearch`, `opensearch-dashboards` |
 
 ### Uninstall and clean up
 
-Use `make uninstall <chart-or-stack>` with one of the names in the install table
-or `jupyter-hub`. NiFi and OpenSearch PVCs are retained for
+Use `make uninstall <chart-or-stack>` with any named chart or stack accepted by
+`make install`. Uninstall requires an explicit name and excludes `all`.
+NiFi and OpenSearch PVCs are retained for
 reinstallation. To delete the OpenSearch data PVCs after uninstalling, run
 `make helm-delete-opensearch-volumes`.
 

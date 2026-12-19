@@ -2,9 +2,9 @@
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: {{ include "medcat-trainer-helm.fullname" . }}
+  name: {{ include "medcat-trainer.fullname" . }}
   labels:
-    {{- include "medcat-trainer-helm.labels" . | nindent 4 }}
+    {{- include "medcat-trainer.labels" . | nindent 4 }}
   {{- with .Values.ingress.annotations }}
   annotations:
     {{- toYaml . | nindent 4 }}
@@ -35,7 +35,7 @@ spec:
             {{- end }}
             backend:
               service:
-                name: {{ include "medcat-trainer-helm.serviceName" $ }}
+                name: {{ include "medcat-trainer.serviceName" $ }}
                 port:
                   number: {{ $.Values.service.port }}
           {{- end }}

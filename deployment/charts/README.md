@@ -56,6 +56,9 @@ installation. [HAPI FHIR chart](hapi-fhir/README.md)
 
 ## Chart development
 
+CI uses `Chart.lock` when present. After changing dependencies, run
+`helm dependency update deployment/charts/<service>` and commit the updated lockfile.
+
 ```bash
 helm lint deployment/charts/nifi deployment/charts/nginx
 helm template cogstack-nifi deployment/charts/nifi --namespace cogstack
@@ -66,14 +69,17 @@ See each chart's README for the ConfigMaps, Secrets and storage needed before
 installation. Run `make -C deployment helm-values <chart>` for a chart with
 `values.env.yaml` to render it into `values.yaml`. The renderer reads
 `deployment/env/<chart>.env` by default.
-JupyterHub reads `deployment/env/jupyter.env` for both image tags. NGINX reads
-`nifi.env` for its listener port and applies `nginx.env` when present. Docker
-memory sizes such as `2g` render as `2Gi`.
+NGINX reads backend ports from the service files and gateway settings from
+`nginx.env`. Docker memory sizes such as `2g` render as `2Gi`.
 
 ## Validation and releases
 
-The shared chart workflow discovers `deployment/charts/*/Chart.yaml` for
-validation and packaging. Release-please registers each chart by its directory
+The Helm docs pre-commit hook updates a chart's README only when the chart has
+its own `README.md.gotmpl`. Edit that template for generated READMEs.
+
+Pull requests and pushes to `main` validate changed charts. Only a release tag
+publishes a chart, selected by its `Chart.yaml` name.
+Release-please registers each chart by its directory
 and uses its configured component for release tags, such as
 `helm-charts/nifi-v0.1.0`. The migrated charts start at `0.1.0` for their
 first platform release.

@@ -55,7 +55,7 @@ pip install -r requirements.txt
 pip install -r requirements-dev.txt
 
 # 3) Start service in debug/development mode
-# (loads defaults from ./env/ocr_service.env)
+# (loads defaults from ./env/ocr-service.env)
 bash start_service_debug.sh
 ```
 
@@ -82,13 +82,21 @@ python3 -m unittest discover -s ocr_service/tests -p 'test_*.py'
 
 ## Starting the service
 
-Docker (prebuilt image): `cd docker && docker compose -f docker-compose.base.yml up -d` (or `docker-compose`)
+Docker (prebuilt image) — `cd docker && make start` or `docker compose up -d`.
 
-Docker (local build/dev): `cd docker && docker compose -f docker-compose.dev.yml up -d` (or `docker-compose`)
+Docker (local build/dev) — `cd docker && make start-dev-build`.
 
-Console/debug: `bash start_service_debug.sh` (loads `env/ocr_service.env`)
+Console/debug: `bash start_service_debug.sh` (loads `env/ocr-service.env`)
 
-Console/production: `bash export_env_vars.sh` then `bash start_service_production.sh`
+For a local production run, load the settings in the same shell.
+
+```bash
+set -a
+source ../../deployment/env/general.env
+source env/ocr-service.env
+set +a
+bash start_service_production.sh
+```
 
 ## Makefile commands (docker)
 
@@ -100,24 +108,35 @@ cd docker
 make <target>
 ```
 
-Before running compose commands, targets source `../export_env_vars.sh` automatically.
+Compose loads `deployment/env/general.env` and `env/ocr-service.env`. The text-only container also loads `env/ocr-service-text-only.env`.
+Override these paths with `COGSTACK_GENERAL_ENV_FILE`, `COGSTACK_OCR_SERVICE_ENV_FILE` and `COGSTACK_OCR_SERVICE_TEXT_ONLY_ENV_FILE`.
+The default entry point includes the base configuration. The Makefile applies
+the dev and prod overlays over that base. Run `make help` for the full list of commands.
 
 Available targets:
 
-- `make start-dev` - start local development stack (`docker-compose.dev.yml`).
+- `make check-config` - validate the default, dev and prod Compose configurations.
+- `make start-dev` - start the local development stack (base + dev overlay).
 - `make start-dev-build` - build and start local development stack.
-- `make start` - start base stack (`docker-compose.base.yml` + `docker-compose.yml`).
+- `make start` - start the default stack using `docker-compose.yml`.
 - `make start-prod` - start production-like stack (`docker-compose.base.yml` + `docker-compose.prod.yml`).
-- `make stop-dev` - stop and remove dev stack resources.
-- `make stop-prod` - stop and remove production-like stack resources.
-- `make stop-all` - stop and remove resources from all compose stacks.
-- `make logs` - tail logs for `ocr-service`.
-- `make logs-dev` - tail logs for `ocr-service-dev`.
+- `make stop` - stop the default stack.
+- `make stop-dev` - stop the development stack.
+- `make stop-prod` - stop the production stack.
+- `make stop-all` - stop all stacks.
+- `make down`, `make down-dev`, `make down-prod`, `make down-all` - stop and remove containers.
+- `make logs` - follow the default stack logs.
+- `make logs-dev` - follow the development stack logs.
+- `make logs-prod` - follow the production stack logs.
 - `make logs-text` - tail logs for `ocr-service-text-only`.
 - `make logs-text-dev` - tail logs for `ocr-service-text-only-dev`.
 - `make health-check` - call both `/api/health` endpoints and print JSON output.
-- `make load-env` - load/export env vars from `../export_env_vars.sh`.
-- `make show-env` - print sorted `OCR*` environment variables currently loaded.
+- `make show-env` - show the image and ports.
+
+Default and production use the Compose project name `ocr-service`.
+Development uses `ocr-service-dev`. If an earlier deployment used the generic
+`docker` project, remove its OCR containers with the previous Compose
+configuration before starting the new project.
 
 ## Docker images
 
