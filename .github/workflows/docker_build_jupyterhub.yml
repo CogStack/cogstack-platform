@@ -39,8 +39,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {arch: amd64, runner: ubuntu-22.04}
-          - {arch: arm64, runner: ubuntu-22.04-arm}
+          - {arch: amd64, runner: ubuntu-26.04}
+          - {arch: arm64, runner: ubuntu-26.04-arm}
 
     # GitHub skips empty matrix outputs, so each runner supplies its own digests.
     # Both runners calculate the same tags. Export them once from amd64.
@@ -124,7 +124,7 @@ jobs:
           push: *publish
 
   build-gpu:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 120
     steps:
       - *checkout
@@ -162,7 +162,7 @@ jobs:
   manifest:
     needs: build
     if: *publish
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
       - *buildx
