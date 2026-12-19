@@ -87,6 +87,7 @@ When refactoring a Compose stack, work from the app's Compose directory.
 
 - For published images, start with [NGINX](../../../.github/workflows/docker_build_nginx.yml). Keep triggers and tag rules in the caller. Reuse [docker_build_multiarch.yml](../../../.github/workflows/docker_build_multiarch.yml) for native builds and publishing. Include the shared workflow in the caller's path filters.
 - [JupyterHub](../../../.github/workflows/docker_build_jupyterhub.yml) groups the Hub and single-user CPU images so both finish on both architectures before either manifest publishes. Its AMD64-only GPU build runs separately.
+- Start Docker smoke tests with the app’s `docker/Makefile` targets. For TLS, reuse [setup-docker-smoke-certs](../../../.github/actions/setup-docker-smoke-certs/action.yml). Include the shared Makefile and certificate dependencies in the workflow’s path filters.
 - For Helm smoke tests, reuse [setup-helm-smoke](../../../.github/actions/setup-helm-smoke/action.yml) and the [diagnostics helper](../../../.github/scripts/helper_smoke_helm_diagnostics.sh). When moving a helper, check callers and path filters.
 
 ## Deployment layout

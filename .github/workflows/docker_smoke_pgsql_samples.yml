@@ -4,9 +4,16 @@ on:
   push:
     branches: [main]
     paths: &paths
+      - 'apps/make/docker.mk'
       - 'apps/pgsql/**'
+      - 'deployment/Makefile'
+      - 'deployment/make/**'
       - 'deployment/env/authentication.env'
+      - 'deployment/env/certificates.env'
       - 'deployment/env/general.env'
+      - 'deployment/scripts/security/**'
+      - 'deployment/security/templates/**'
+      - '.github/actions/setup-docker-smoke-certs/**'
       - '.github/scripts/helper_smoke_pgsql_samples.sh'
       - '.github/workflows/docker_smoke_pgsql_samples.yml'
   pull_request:
@@ -35,26 +42,20 @@ jobs:
     env:
       COMPOSE_PROJECT_NAME: pgsql-smoke-${{ github.run_id }}-${{ github.run_attempt }}
       COGSTACK_DOCKER_NETWORK: pgsql-smoke-${{ github.run_id }}-${{ github.run_attempt }}
-      POSTGRES_TLS: ''
       POSTGRES_SAMPLES_INGEST: ${{ matrix.ingest }}
     steps:
       - uses: actions/checkout@v7
 
-      - name: Load PostgreSQL credentials
-        run: |
-          # shellcheck source=../../../deployment/env/authentication.env
-          source "${POSTGRES_AUTH_FILE:-../../../deployment/env/authentication.env}"
-          # Compose reads the same file. Supply a temporary password only when it is empty.
-          if [[ -z "$POSTGRES_INGEST_PASSWORD" ]]; then
-            POSTGRES_INGEST_PASSWORD=$(openssl rand -hex 16)
-            printf 'POSTGRES_INGEST_PASSWORD=%s\n' "$POSTGRES_INGEST_PASSWORD" >> "$GITHUB_ENV"
-          fi
-          printf '::add-mask::%s\n' "$POSTGRES_INGEST_PASSWORD"
+      - uses: ./.github/actions/setup-docker-smoke-certs
+        with:
+          stack: pgsql
 
       - name: Verify the sample ingest flag
         run: |
-          docker compose up -d --wait --wait-timeout 180
-          docker compose exec -T cogstack-databank-pgsql sh -s -- "$POSTGRES_SAMPLES_INGEST" \
+          make start UP_FLAGS="--wait --wait-timeout 180"
+          docker compose exec -T -e PGHOST=cogstack-databank-pgsql \
+            -e PGSSLMODE=verify-full -e PGSSLROOTCERT=/run/pg-tls-input/root-ca.pem \
+            cogstack-databank-pgsql sh -s -- "$POSTGRES_SAMPLES_INGEST" \
             < "$GITHUB_WORKSPACE/.github/scripts/helper_smoke_pgsql_samples.sh"
 
       - name: Show PostgreSQL logs

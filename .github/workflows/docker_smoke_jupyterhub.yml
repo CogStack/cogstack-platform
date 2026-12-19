@@ -16,8 +16,15 @@ on:
       - "apps/nginx/docker/docker-compose.proxy.yml"
       - "apps/nginx/nginx.conf"
       - "apps/nginx/profiles/jupyterhub/**"
+      - "deployment/Makefile"
+      - "deployment/make/**"
       - "deployment/env/authentication.env"
+      - "deployment/env/certificates.env"
       - "deployment/env/general.env"
+      - "deployment/scripts/security/**"
+      - "deployment/scripts/utils/discover_public_ips.sh"
+      - "deployment/security/templates/**"
+      - ".github/actions/setup-docker-smoke-certs/**"
       - ".github/workflows/docker_smoke_jupyterhub.yml"
   pull_request:
     paths: *paths
@@ -45,22 +52,12 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Provision a test TLS certificate and cookie secret
-        shell: bash
-        run: |
-          set -euo pipefail
-          umask 077
-          SECURITY_DIR=$(mktemp -d "$RUNNER_TEMP/jupyterhub-smoke.XXXXXX")
-          printf 'SECURITY_DIR=%s\n' "$SECURITY_DIR" >> "$GITHUB_ENV"
-          cert_dir="$SECURITY_DIR/certificates/nginx"
-          mkdir -p "$cert_dir"
-          openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days 1 \
-            -subj /CN=jupyter.localhost -addext 'subjectAltName=DNS:jupyter.localhost' \
-            -keyout "$cert_dir/tls.key" -out "$cert_dir/tls.crt"
-          # The shared NGINX image runs as uid 1000. Keep the test key private.
-          chmod 644 "$cert_dir/tls.crt"
-          sudo chown 1000 "$cert_dir/tls.key"
-          make -C docker jupyter-generate-cookie-secret
+      - uses: ./.github/actions/setup-docker-smoke-certs
+        with:
+          stack: jupyterhub
+
+      - name: Generate the JupyterHub cookie secret
+        run: make -C docker jupyter-generate-cookie-secret
 
       - name: Build the development stack and check Hub health
         shell: bash
@@ -70,7 +67,7 @@ jobs:
           port=$JUPYTERHUB_INTERNAL_PORT
           HUB_URL="https://jupyter.localhost:$port/hub/health"
           request=(curl --noproxy '*' --resolve "jupyter.localhost:$port:127.0.0.1"
-            --cacert "$SECURITY_DIR/certificates/nginx/tls.crt" --max-time 10)
+            --cacert "$SECURITY_DIR/certificates/root/root-ca.pem" --max-time 10)
 
           for attempt in {1..24}; do
             code="$("${request[@]}" -sS -o /tmp/jupyterhub-health.html -w '%{http_code}' "$HUB_URL" || true)"
@@ -110,7 +107,4 @@ jobs:
 
       - name: Stop stack
         if: always()
-        shell: bash
-        run: |
-          set -euo pipefail
-          make -C docker down-dev || true
+        run: make -C docker down-dev || true

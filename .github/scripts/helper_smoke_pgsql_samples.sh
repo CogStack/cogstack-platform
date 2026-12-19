@@ -14,7 +14,7 @@ if [ "$POSTGRES_SAMPLES_INGEST" != "$expected" ]; then
     exit 1
 fi
 
-sample_mode_ok=$(PGPASSWORD="$POSTGRES_PASSWORD" psql -XwAt -h 127.0.0.1 \
+sample_mode_ok=$(PGPASSWORD="$POSTGRES_PASSWORD" psql -XwAt -h "${PGHOST:-127.0.0.1}" \
     -U "$POSTGRES_INGEST_USER" -d "$database" -v ON_ERROR_STOP=1 \
     -v load_samples="$expected" -v sample_db="$POSTGRES_SAMPLES_DB_NAME" <<'SQL'
 \if :load_samples
