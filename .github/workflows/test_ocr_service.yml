@@ -16,29 +16,25 @@ on:
     paths: *paths
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 defaults:
   run:
     working-directory: apps/ocr-service
 
 jobs:
-
   build:
     runs-on: ubuntu-24.04
-
-    strategy:
-      matrix:
-        python-version: ["3.14"]
-      max-parallel: 4
-
-    # Steps represent a sequence of tasks that will be executed as part of the job
+    timeout-minutes: 90
     steps:
-      - name: checkout repo
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v7
 
-      - name: Install Python ${{ matrix.python-version }}
+      - name: Set up Python
         uses: actions/setup-python@v7
         with:
-          python-version: ${{ matrix.python-version }}
+          python-version: "3.14"
           architecture: "x64"
           cache: 'pip'
           cache-dependency-path: apps/ocr-service/requirements*.txt
@@ -163,7 +159,7 @@ jobs:
             /usr/bin/python3 -m pip install --no-cache-dir --break-system-packages unoserver
           fi
 
-          python${{ matrix.python-version }} -m venv venv
+          python -m venv venv
           source venv/bin/activate
           python -m pip install --upgrade pip
 

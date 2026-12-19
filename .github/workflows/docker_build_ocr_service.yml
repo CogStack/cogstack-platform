@@ -22,15 +22,16 @@ permissions:
   contents: read
 
 concurrency:
-  # A manual build-only run must not cancel a publish on the same ref.
+  # Keep manual checks separate from runs publishing the same ref.
   group: >-
-    docker-cogstacksystems/ocr-service-${{ github.ref }}-${{
+    ${{ github.workflow }}-${{ github.ref }}-${{
       (github.event_name == 'push' || (inputs.publish && github.ref == 'refs/heads/main')) && 'publish' || 'check' }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
     runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
     strategy:
       matrix:
         include:
@@ -79,6 +80,7 @@ jobs:
     needs: build
     if: *publish
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: docker/setup-buildx-action@v4
       - *login
