@@ -7,6 +7,8 @@ on:
       - 'deployment/charts/medcat-trainer/**'
       - 'deployment/charts/nginx/**'
       - 'apps/nginx/**'
+      - '.github/actions/setup-helm-smoke/**'
+      - '.github/scripts/helm_smoke_diagnostics.sh'
       - '.github/workflows/helm_smoke_medcat_trainer.yml'
   pull_request:
     paths: *paths
@@ -24,18 +26,17 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 25
     env:
+      KIND_CLUSTER: medcat-trainer-smoke
       CHART: deployment/charts/medcat-trainer
       RELEASE: medcat-trainer-smoke
       NAMESPACE: medcat-trainer-smoke
       TRAINER_PORT: "8002"
     steps:
       - uses: actions/checkout@v7
-      - uses: azure/setup-helm@v5.1.0
+      - uses: ./.github/actions/setup-helm-smoke
+        id: cluster
         with:
-          version: v3.17.0
-      - uses: helm/kind-action@v1.15.2
-        with:
-          cluster_name: medcat-trainer-smoke
+          cluster-name: ${{ env.KIND_CLUSTER }}
 
       - name: Install MedCAT Trainer
         run: |
@@ -49,7 +50,7 @@ jobs:
       - name: Check Trainer through the HTTPS gateway
         run: |
           docker build -t cogstacksystems/nginx:smoke apps/nginx
-          kind load docker-image cogstacksystems/nginx:smoke --name medcat-trainer-smoke
+          kind load docker-image cogstacksystems/nginx:smoke --name "$KIND_CLUSTER"
           cert_dir=$(mktemp -d)
           openssl req -x509 -newkey rsa:2048 -nodes -days 1 \
             -subj '/CN=localhost' -addext 'subjectAltName=DNS:localhost' \
@@ -80,11 +81,6 @@ jobs:
           "${request[@]}" "https://localhost:8443$asset" -o /dev/null
           "${request[@]}" 'https://localhost:8443/api/health/ready/?format=json'
 
-      - name: Show workload status and logs on failure
-        if: failure()
-        run: |
-          kubectl -n "$NAMESPACE" get deploy,statefulset,pods,svc,pvc
-          kubectl -n "$NAMESPACE" get events --sort-by=.metadata.creationTimestamp
-          for pod in $(kubectl -n "$NAMESPACE" get pods -o name); do
-            kubectl -n "$NAMESPACE" logs "$pod" --all-containers --prefix --tail=100 || true
-          done
+      - name: Show Kubernetes diagnostics on failure
+        if: failure() && steps.cluster.outcome == 'success'
+        run: bash .github/scripts/helm_smoke_diagnostics.sh "$NAMESPACE"
