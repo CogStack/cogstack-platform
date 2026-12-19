@@ -23,14 +23,20 @@ on:
   pull_request:
     paths: *paths
   workflow_dispatch:
-  workflow_call:
     inputs:
-      stacks:
-        type: string
+      stack:
+        description: Login stack to test (nginx uses NiFi as its backend)
+        type: choice
         required: true
+        default: all
+        options:
+          - all
+          - nifi
+          - opensearch
+          - nginx
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}-${{ inputs.stack || 'all' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -48,7 +54,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        stack: ${{ fromJSON(inputs.stacks || '["nifi","opensearch"]') }}
+        # Both backends exercise NGINX, so the full run needs only two jobs.
+        stack: >-
+          ${{ fromJSON((!inputs.stack || inputs.stack == 'all')
+              && '["nifi","opensearch"]'
+              || format('[{0}]', toJSON(inputs.stack))) }}
     env:
       SINGLE_USER_CREDENTIALS_USERNAME: smoke
     steps:
