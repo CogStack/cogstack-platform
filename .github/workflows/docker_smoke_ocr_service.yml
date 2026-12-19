@@ -4,8 +4,10 @@ on:
   push:
     branches: [main]
     paths: &paths
+      - "apps/make/docker.mk"
       - "apps/ocr-service/**"
       - "deployment/env/authentication.env"
+      - "deployment/env/general.env"
       - ".github/workflows/test_ocr_service.yml"
       - ".github/workflows/docker_build_ocr_service.yml"
       - ".github/workflows/docker_smoke_ocr_service.yml"
@@ -60,8 +62,8 @@ jobs:
           set -euo pipefail
           response="$(curl -fsS -F file=@ocr_service/tests/resources/docs/generic/pat_id_1.txt \
             "http://localhost:$OCR_SERVICE_EXTERNAL_PORT/api/process")"
-          echo "$response" | grep -q '"text"' || { echo "Smoke test failed: missing text field"; exit 1; }
-          echo "$response" | grep -q "Bart Davidson" || { echo "Smoke test failed: expected substring not found"; exit 1; }
+          grep -q '"text"' <<< "$response" || { echo "Smoke test failed: missing text field"; exit 1; }
+          grep -q "Bart Davidson" <<< "$response" || { echo "Smoke test failed: expected substring not found"; exit 1; }
 
       - name: Logs on failure
         if: failure()

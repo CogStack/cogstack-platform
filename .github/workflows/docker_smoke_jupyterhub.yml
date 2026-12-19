@@ -9,11 +9,15 @@ on:
     tags: ['cogstack-jupyter-hub-v*.*.*']
     paths: &paths
       - "apps/jupyter-hub/**"
+      - "apps/make/docker.mk"
+      - "apps/nginx/.dockerignore"
       - "apps/nginx/Dockerfile"
+      - "apps/nginx/LICENSE"
       - "apps/nginx/docker/docker-compose.proxy.yml"
       - "apps/nginx/nginx.conf"
       - "apps/nginx/profiles/jupyterhub/**"
       - "deployment/env/authentication.env"
+      - "deployment/env/general.env"
       - ".github/workflows/docker_smoke_jupyterhub.yml"
   pull_request:
     paths: *paths

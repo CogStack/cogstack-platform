@@ -14,6 +14,7 @@ on:
       - 'deployment/env/authentication.env'
       - 'deployment/env/certificates.env'
       - 'deployment/env/general.env'
+      - 'deployment/env/opensearch.env'
       - 'deployment/scripts/security/**'
       - 'deployment/scripts/utils/**'
       - 'deployment/security/templates/**'
