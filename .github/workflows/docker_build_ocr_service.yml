@@ -30,6 +30,7 @@ jobs:
       app: ocr-service
       timeout-minutes: 60
       cache-scope: cogstack-ocr-service
+      tag-architectures: true
       manifest-tags: |
         type=raw,value=latest,enable={{is_default_branch}}
         type=match,pattern=ocr-service-v(\d+\.\d+\.\d+),group=1

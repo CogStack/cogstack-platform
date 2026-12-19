@@ -30,6 +30,7 @@ jobs:
       app: nifi
       timeout-minutes: 30
       expected-user: '1000:1000'
+      tag-architectures: true
       manifest-tags: |
         type=semver,pattern={{version}},match=^nifi-v(.*)$
         type=semver,pattern={{major}}.{{minor}},match=^nifi-v(.*)$

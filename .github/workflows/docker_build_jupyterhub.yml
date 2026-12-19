@@ -1,15 +1,13 @@
 name: docker_build_jupyterhub
 
-permissions:
-  contents: read
-
 on:
   push:
     branches: [main]
     tags: ['cogstack-jupyter-hub-v*.*.*']
     paths: &paths
-      - "apps/jupyter-hub/**"
-      - ".github/workflows/docker_build_jupyterhub.yml"
+      - 'apps/jupyter-hub/**'
+      - '.github/workflows/docker_build_jupyterhub.yml'
+      - '.github/workflows/docker_build_multiarch.yml'
   pull_request:
     paths: *paths
   workflow_dispatch:
@@ -19,175 +17,44 @@ on:
         type: boolean
         default: false
 
-concurrency:
-  # Keep manual checks separate from runs publishing the same ref.
-  group: >-
-    ${{ github.workflow }}-${{ github.ref }}-${{
-      (github.event_name == 'push' || (inputs.publish && github.ref == 'refs/heads/main')) && 'publish' || 'check' }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
-env:
-  HUB_IMAGE: cogstacksystems/jupyter-hub
-  SINGLEUSER_IMAGE: cogstacksystems/jupyter-singleuser
+permissions:
+  contents: read
 
 jobs:
+  # Wait for both CPU images on both platforms before publishing either manifest.
   build:
-    name: build-${{ matrix.arch }}
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 120
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {arch: amd64, runner: ubuntu-26.04}
-          - {arch: arm64, runner: ubuntu-26.04-arm}
-
-    # GitHub skips empty matrix outputs, so each runner supplies its own digests.
-    # Both runners calculate the same tags. Export them once from amd64.
-    outputs:
-      hub_amd64: ${{ matrix.arch == 'amd64' && steps.hub.outputs.digest || '' }}
-      hub_arm64: ${{ matrix.arch == 'arm64' && steps.hub.outputs.digest || '' }}
-      singleuser_amd64: ${{ matrix.arch == 'amd64' && steps.singleuser.outputs.digest || '' }}
-      singleuser_arm64: ${{ matrix.arch == 'arm64' && steps.singleuser.outputs.digest || '' }}
-      hub_tags: ${{ matrix.arch == 'amd64' && steps.meta_hub.outputs.tags || '' }}
-      singleuser_tags: ${{ matrix.arch == 'amd64' && steps.meta_singleuser.outputs.tags || '' }}
-
-    steps:
-      - &checkout
-        uses: actions/checkout@v7
-        with: { submodules: recursive, fetch-depth: 0 }
-      - &buildx
-        uses: docker/setup-buildx-action@v4
-      - &login
-        uses: docker/login-action@v4
-        if: &publish >-
-          ${{ github.repository == 'CogStack/cogstack-platform' &&
-              ((github.event_name == 'push' && !github.event.deleted) ||
-               (github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main')) }}
-        with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-
-      - name: Hub metadata
-        id: meta_hub
-        uses: docker/metadata-action@v6
-        with:
-          images: ${{ env.HUB_IMAGE }}
-          tags: &tags |
-            type=raw,value=latest,enable={{is_default_branch}}
-            type=ref,event=branch
-            type=ref,event=tag
-            type=ref,event=pr
-            type=sha,enable={{is_default_branch}}
-            type=match,pattern=cogstack-jupyter-hub-v(\d+\.\d+\.\d+),group=1
-          flavor: latest=false
-
-      - name: Singleuser metadata
-        id: meta_singleuser
-        uses: docker/metadata-action@v6
-        with:
-          images: ${{ env.SINGLEUSER_IMAGE }}
-          tags: *tags
-          flavor: latest=false
-
-      # Only the manifest job tags the CPU images, once both architectures are ready.
-      - name: Build hub
-        id: hub
-        uses: docker/build-push-action@v7
-        with:
-          context: apps/jupyter-hub
-          file: apps/jupyter-hub/Dockerfile_hub
-          platforms: linux/${{ matrix.arch }}
-          build-args: CPU_ARCHITECTURE=${{ matrix.arch }}
-          labels: ${{ steps.meta_hub.outputs.labels }}
-          cache-from: type=gha,scope=hub-${{ matrix.arch }}
-          cache-to: type=gha,mode=max,scope=hub-${{ matrix.arch }}
-          provenance: false
-          outputs: type=image,name=${{ env.HUB_IMAGE }},push-by-digest=true,name-canonical=true
-          push: *publish
-
-      - name: Build singleuser
-        id: singleuser
-        uses: docker/build-push-action@v7
-        with:
-          context: apps/jupyter-hub
-          file: apps/jupyter-hub/Dockerfile_singleuser
-          platforms: linux/${{ matrix.arch }}
-          build-args: |
-            CPU_ARCHITECTURE=${{ matrix.arch }}
-            GPU_BUILD=false
-          labels: ${{ steps.meta_singleuser.outputs.labels }}
-          cache-from: type=gha,scope=singleuser-${{ matrix.arch }}
-          cache-to: type=gha,mode=max,scope=singleuser-${{ matrix.arch }}
-          provenance: false
-          outputs: type=image,name=${{ env.SINGLEUSER_IMAGE }},push-by-digest=true,name-canonical=true
-          push: *publish
+    uses: ./.github/workflows/docker_build_multiarch.yml
+    with:
+      publish-on-dispatch: ${{ inputs.publish || false }}
+      app: jupyter-hub
+      timeout-minutes: 120
+      images: |
+        [
+          {"name":"jupyter-hub", "dockerfile":"Dockerfile_hub", "cache":"hub", "args":"CPU_ARCHITECTURE"},
+          {"name":"jupyter-singleuser", "dockerfile":"Dockerfile_singleuser", "cache":"singleuser", "args":"CPU_ARCHITECTURE\nGPU_BUILD=false"}
+        ]
+      manifest-tags: &tags |
+        type=raw,value=latest,enable={{is_default_branch}}
+        type=ref,event=branch
+        type=ref,event=tag
+        type=ref,event=pr
+        type=sha,enable={{is_default_branch}}
+        type=match,pattern=cogstack-jupyter-hub-v(\d+\.\d+\.\d+),group=1
+    secrets: &dockerhub
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
 
   build-gpu:
-    runs-on: ubuntu-26.04
-    timeout-minutes: 120
-    steps:
-      - *checkout
-      - *buildx
-      - name: GPU metadata
-        id: meta_gpu
-        uses: docker/metadata-action@v6
-        with:
-          images: cogstacksystems/jupyter-singleuser-gpu
-          tags: *tags
-          flavor: latest=false
-      - name: Free disk space
-        run: |
-          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
-          sudo apt-get clean
-          docker system prune -af --volumes || true
-
-      - *login
-      - name: Build singleuser GPU (amd64)
-        uses: docker/build-push-action@v7
-        with:
-          context: apps/jupyter-hub
-          file: apps/jupyter-hub/Dockerfile_singleuser
-          platforms: linux/amd64
-          build-args: |
-            CPU_ARCHITECTURE=amd64
-            GPU_BUILD=true
-          tags: ${{ steps.meta_gpu.outputs.tags }}
-          labels: ${{ steps.meta_gpu.outputs.labels }}
-          cache-from: type=gha,scope=singleuser-gpu-amd64
-          cache-to: type=gha,mode=max,scope=singleuser-gpu-amd64
-          provenance: false
-          push: *publish
-
-  manifest:
-    needs: build
-    if: *publish
-    runs-on: ubuntu-26.04
-    timeout-minutes: 10
-    steps:
-      - *buildx
-      - *login
-      - name: Publish hub manifest
-        shell: bash
-        env:
-          IMAGE: ${{ env.HUB_IMAGE }}
-          TAGS: ${{ needs.build.outputs.hub_tags }}
-          AMD64: ${{ needs.build.outputs.hub_amd64 }}
-          ARM64: ${{ needs.build.outputs.hub_arm64 }}
-        run: &create_manifest |
-          tags=()
-          while IFS= read -r tag; do
-            [[ -z "$tag" ]] || tags+=(--tag "$tag")
-          done <<< "${TAGS:?Missing image tags}"
-          docker buildx imagetools create "${tags[@]}" \
-            "$IMAGE@${AMD64:?Missing amd64 digest}" \
-            "$IMAGE@${ARM64:?Missing arm64 digest}"
-
-      - name: Publish singleuser manifest
-        shell: bash
-        env:
-          IMAGE: ${{ env.SINGLEUSER_IMAGE }}
-          TAGS: ${{ needs.build.outputs.singleuser_tags }}
-          AMD64: ${{ needs.build.outputs.singleuser_amd64 }}
-          ARM64: ${{ needs.build.outputs.singleuser_arm64 }}
-        run: *create_manifest
+    uses: ./.github/workflows/docker_build_multiarch.yml
+    with:
+      publish-on-dispatch: ${{ inputs.publish || false }}
+      app: jupyter-hub
+      timeout-minutes: 120
+      amd64-only: true
+      free-disk-space: true
+      images: |
+        [
+          {"name":"jupyter-singleuser-gpu", "dockerfile":"Dockerfile_singleuser", "cache":"singleuser-gpu", "args":"CPU_ARCHITECTURE\nGPU_BUILD=true"}
+        ]
+      manifest-tags: *tags
+    secrets: *dockerhub

@@ -4,18 +4,26 @@ on:
   workflow_call:
     inputs:
       app:
-        description: App directory under apps/ and image name under cogstacksystems/
+        description: Build context under apps/ and default image name under cogstacksystems/
         type: string
         required: true
+      images:
+        description: JSON array of image overrides (name, dockerfile, cache, args) built together
+        type: string
+        default: '[{}]'
       manifest-tags:
-        description: Docker metadata rules for the manifest and its amd64 and arm64 images
+        description: Docker metadata rules for the published images
         type: string
         required: true
+      tag-architectures:
+        description: Also publish tags suffixed with -amd64 and -arm64
+        type: boolean
+        default: false
       arch-only-tags:
         description: Additional metadata rules for individual architectures
         type: string
       cache-scope:
-        description: Build cache prefix (defaults to the app name)
+        description: Build cache prefix (defaults to the image name)
         type: string
       timeout-minutes:
         description: Build timeout for each architecture
@@ -24,6 +32,14 @@ on:
       expected-user:
         description: If set, run each image and check its UID:GID
         type: string
+      amd64-only:
+        description: Build and tag an AMD64 image directly without a manifest job
+        type: boolean
+        default: false
+      free-disk-space:
+        description: Remove unused SDKs before large builds
+        type: boolean
+        default: false
       publish-on-dispatch:
         description: Allow a manual run on main to publish to Docker Hub
         type: boolean
@@ -38,42 +54,49 @@ permissions:
   contents: read
 
 concurrency:
-  # Keep manual checks separate from runs publishing the same ref.
+  # JupyterHub runs its GPU and multi-architecture builds independently.
   group: >-
-    ${{ github.workflow }}-${{ github.ref }}-${{
+    ${{ github.workflow }}-${{ github.ref }}-${{ inputs.amd64-only && 'amd64' || 'multiarch' }}-${{
       (github.event_name == 'push' ||
        (inputs.publish-on-dispatch && github.ref == 'refs/heads/main')) && 'publish' || 'check' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  IMAGE: cogstacksystems/${{ inputs.app }}
+  PUBLISH: >-
+    ${{ github.repository == 'CogStack/cogstack-platform' &&
+        ((github.event_name == 'push' && !github.event.deleted) ||
+         (github.event_name == 'workflow_dispatch' && inputs.publish-on-dispatch &&
+          github.ref == 'refs/heads/main')) }}
 
 jobs:
   build:
-    runs-on: ${{ matrix.runner }}
+    name: Build ${{ matrix.image.name || inputs.app }} (${{ matrix.arch }})
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-26.04-arm' || 'ubuntu-26.04' }}
     timeout-minutes: ${{ inputs.timeout-minutes }}
     strategy:
+      fail-fast: false
       matrix:
-        include:
-          - {arch: amd64, runner: ubuntu-26.04}
-          - {arch: arm64, runner: ubuntu-26.04-arm}
+        image: ${{ fromJSON(inputs.images) }}
+        arch: ${{ fromJSON(inputs.amd64-only && '["amd64"]' || '["amd64","arm64"]') }}
     env:
-      CACHE_SCOPE: ${{ inputs.cache-scope || inputs.app }}-${{ matrix.arch }}
-    # GitHub merges non-empty matrix outputs, one digest per architecture.
+      IMAGE: &image cogstacksystems/${{ matrix.image.name || inputs.app }}
+      CACHE_SCOPE: ${{ matrix.image.cache || inputs.cache-scope || matrix.image.name || inputs.app }}-${{ matrix.arch }}
+      BY_DIGEST: ${{ !inputs.tag-architectures && !inputs.amd64-only }}
     outputs:
-      amd64: ${{ matrix.arch == 'amd64' && steps.build.outputs.digest || '' }}
-      arm64: ${{ matrix.arch == 'arm64' && steps.build.outputs.digest || '' }}
+      publish-manifest: ${{ env.PUBLISH == 'true' && !inputs.amd64-only }}
     steps:
       - uses: actions/checkout@v7
+      - name: Free disk space
+        if: inputs.free-disk-space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
+          sudo apt-get clean
+
       - &buildx
         uses: docker/setup-buildx-action@v4
       - &login
         uses: docker/login-action@v4
-        if: &publish >-
-          ${{ github.repository == 'CogStack/cogstack-platform' &&
-              ((github.event_name == 'push' && !github.event.deleted) ||
-               (github.event_name == 'workflow_dispatch' && inputs.publish-on-dispatch &&
-                github.ref == 'refs/heads/main')) }}
+        if: ${{ env.PUBLISH == 'true' }}
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
@@ -84,23 +107,28 @@ jobs:
           images: ${{ env.IMAGE }}
           flavor: |
             latest=false
-            suffix=-${{ matrix.arch }},onlatest=true
+            ${{ inputs.tag-architectures && format('suffix=-{0},onlatest=true', matrix.arch) || '' }}
           tags: |
             ${{ inputs.manifest-tags }}
             ${{ inputs.arch-only-tags }}
 
       - uses: docker/build-push-action@v7
         id: build
+        env:
+          CPU_ARCHITECTURE: ${{ matrix.arch }}
         with:
           context: apps/${{ inputs.app }}
+          file: apps/${{ inputs.app }}/${{ matrix.image.dockerfile || 'Dockerfile' }}
           platforms: linux/${{ matrix.arch }}
-          tags: ${{ steps.meta.outputs.tags }}
+          build-args: ${{ matrix.image.args }}
+          tags: ${{ env.BY_DIGEST != 'true' && steps.meta.outputs.tags || '' }}
+          outputs: ${{ env.BY_DIGEST == 'true' && env.PUBLISH == 'true' && format('type=image,name={0},push-by-digest=true,name-canonical=true', env.IMAGE) || '' }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=${{ env.CACHE_SCOPE }}
           cache-to: type=gha,scope=${{ env.CACHE_SCOPE }},mode=max
           provenance: false
           load: ${{ inputs.expected-user != '' }}
-          push: *publish
+          push: ${{ env.PUBLISH == 'true' }}
 
       - name: Check the image runs with the expected UID and GID
         if: inputs.expected-user != ''
@@ -114,14 +142,42 @@ jobs:
             exit 1
           fi
 
+      # Each image needs both digests from this run, even if another run moves its tags.
+      - name: Save platform digest
+        if: &save-digest ${{ env.PUBLISH == 'true' && !inputs.amd64-only }}
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+          ARCH: ${{ matrix.arch }}
+        run: printf '%s\n' "${DIGEST:?Missing image digest}" > "$RUNNER_TEMP/$ARCH"
+      - uses: actions/upload-artifact@v7
+        if: *save-digest
+        with:
+          name: digest-${{ matrix.image.name || inputs.app }}-${{ matrix.arch }}
+          path: ${{ runner.temp }}/${{ matrix.arch }}
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
+
   manifest:
+    name: Publish ${{ matrix.image.name || inputs.app }}
     needs: build
-    if: *publish
+    if: needs.build.outputs.publish-manifest == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ${{ fromJSON(inputs.images) }}
+    env:
+      IMAGE: *image
     steps:
       - *buildx
       - *login
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: digest-${{ matrix.image.name || inputs.app }}-*
+          path: digests
+          merge-multiple: true
       - uses: docker/metadata-action@v6
         id: meta
         with:
@@ -133,19 +189,18 @@ jobs:
         shell: bash
         env:
           TAGS: ${{ steps.meta.outputs.tags }}
-          AMD64: ${{ needs.build.outputs.amd64 }}
-          ARM64: ${{ needs.build.outputs.arm64 }}
         run: |
           tags=()
           while IFS= read -r tag; do
             [[ -z "$tag" ]] || tags+=(--tag "$tag")
           done <<< "${TAGS:?Missing manifest tags}"
 
-          # Use this run's digests even if another release has moved the tags.
+          amd64=$(<digests/amd64)
+          arm64=$(<digests/arm64)
           for attempt in {1..12}; do
             docker buildx imagetools create "${tags[@]}" \
-              "$IMAGE@${AMD64:?Missing amd64 digest}" \
-              "$IMAGE@${ARM64:?Missing arm64 digest}" && exit 0
+              "$IMAGE@${amd64:?Missing amd64 digest}" \
+              "$IMAGE@${arm64:?Missing arm64 digest}" && exit 0
             [[ "$attempt" -lt 12 ]] || exit 1
             sleep 5
           done
