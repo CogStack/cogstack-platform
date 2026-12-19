@@ -2,7 +2,7 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: {{ include "medcat-trainer-helm.solrName" $ | trunc 52 | trimSuffix "-" }}-collection
+  name: {{ include "medcat-trainer.solrName" $ | trunc 52 | trimSuffix "-" }}-collection
   annotations:
     helm.sh/hook: post-install,post-upgrade
     helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
@@ -25,7 +25,7 @@ spec:
             - name: SOLR_COLLECTION_REPLICAS
               value: {{ $.Values.solr.collectionReplicas | quote }}
             - name: SOLR_URL
-              value: http://{{ include "medcat-trainer-helm.solrName" $ }}:{{ $.Values.solr.service.ports.http }}/solr/admin/collections
+              value: http://{{ include "medcat-trainer.solrName" $ }}:{{ $.Values.solr.service.ports.http }}/solr/admin/collections
           command: [bash, -ec]
           args:
             - |

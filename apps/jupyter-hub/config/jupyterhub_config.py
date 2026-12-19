@@ -19,7 +19,7 @@ class LocalNativeAuthenticator(NativeAuthenticator, LocalAuthenticator):
 
 
 DOCKER_NOTEBOOK_IMAGE = os.getenv("JUPYTER_HUB_SINGLEUSER_DOCKER_NOTEBOOK_IMAGE",
-                                  "cogstacksystems:jupyterhub/singleuser:latest")
+                                  "cogstacksystems/jupyter-singleuser:latest")
 
 # JupyterHub requires a single-user instance of the Notebook server, so we
 # default to using the `start-singleuser.sh` script included in the
@@ -28,9 +28,8 @@ DOCKER_NOTEBOOK_IMAGE = os.getenv("JUPYTER_HUB_SINGLEUSER_DOCKER_NOTEBOOK_IMAGE"
 # using the JUPYTER_HUB_DOCKER_SPAWN_CMD environment variable.
 SPAWN_CMD = os.environ.get("JUPYTER_HUB_DOCKER_SPAWN_CMD", "start-singleuser.py")
 
-# Connect containers to this Docker network
-# IMPORTANT, THIS MUST MATCH THE NETWORK DECLARED in "services.yml", by default: "cogstack-net"
-NETWORK_NAME = os.environ.get("JUPYTER_HUB_DOCKER_NETWORK_NAME", "cogstack-net")
+# Compose passes the shared network to DockerSpawner.
+NETWORK_NAME = os.environ.get("COGSTACK_DOCKER_NETWORK", "cogstack-net")
 
 # The IP address or hostname of the JupyterHub container in the Docker network
 HUB_CONTAINER_IP_OR_NAME = os.environ.get("JUPYTER_HUB_DOCKER_CONTAINER_NAME", "cogstack-jupyter-hub")

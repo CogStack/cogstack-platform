@@ -28,9 +28,7 @@ helm upgrade --install cogstack-nifi ./deployment/charts/nifi \
   --namespace cogstack --create-namespace
 ```
 
-Pass deployment overrides with `-f /path/to/nifi-values.yaml`. The default image
-is `cogstacksystems/nifi:latest`; set `image.tag` to the image release
-required by the deployment.
+Set `image.tag` in your values file to override the NiFi release.
 
 Sign in at `/nifi/` through NGINX. API clients can obtain a bearer token at
 `/nifi-api/access/token`.

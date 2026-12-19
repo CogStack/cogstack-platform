@@ -1,3 +1,5 @@
+name: nifi-dev
+
 services:
   nifi:
     container_name: cogstack-nifi
@@ -9,8 +11,8 @@ services:
       args:
         NIFI_VERSION: ${NIFI_VERSION:-2.13.0}
         NIFI_BASE_IMAGE: # Use the Dockerfile default when unset.
-        NIFI_UID: ${COGSTACK_LOCAL_UID:-1000}
-        NIFI_GID: ${COGSTACK_LOCAL_GID:-1000}
+        NIFI_UID:
+        NIFI_GID:
     environment:
       NIFI_DATA_PATH: /data/
     volumes:
@@ -25,15 +27,23 @@ services:
 
   nifi-nginx:
     container_name: cogstack-nifi-nginx
-    image: cogstacksystems/nginx:local
-    pull_policy: build
-    build:
-      context: ../../nginx
-      dockerfile: Dockerfile
-      args:
-        NGINX_UID: ${COGSTACK_LOCAL_UID:-1000}
-        NGINX_GID: ${COGSTACK_LOCAL_GID:-1000}
+    extends:
+      file: ../../nginx/docker/docker-compose.proxy.yml
+      service: nginx-local
 
-networks:
-  cognet:
-    name: nifi-dev-net
+# Retain existing development repositories and flow configuration.
+volumes:
+  nifi-vol-conf:
+    name: "${NIFI_DEV_VOLUME_PREFIX:-docker_}nifi-vol-conf"
+  nifi-vol-logs:
+    name: "${NIFI_DEV_VOLUME_PREFIX:-docker_}nifi-vol-logs"
+  nifi-vol-provenance:
+    name: "${NIFI_DEV_VOLUME_PREFIX:-docker_}nifi-vol-provenance"
+  nifi-vol-database:
+    name: "${NIFI_DEV_VOLUME_PREFIX:-docker_}nifi-vol-database"
+  nifi-vol-flowfiles:
+    name: "${NIFI_DEV_VOLUME_PREFIX:-docker_}nifi-vol-flowfiles"
+  nifi-vol-content:
+    name: "${NIFI_DEV_VOLUME_PREFIX:-docker_}nifi-vol-content"
+  nifi-vol-state:
+    name: "${NIFI_DEV_VOLUME_PREFIX:-docker_}nifi-vol-state"

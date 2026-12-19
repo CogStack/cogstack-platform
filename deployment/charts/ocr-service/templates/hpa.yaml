@@ -2,14 +2,14 @@
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
-  name: {{ include "ocr-service-helm.fullname" . }}
+  name: {{ include "ocr-service.fullname" . }}
   labels:
-    {{- include "ocr-service-helm.labels" . | nindent 4 }}
+    {{- include "ocr-service.labels" . | nindent 4 }}
 spec:
   scaleTargetRef:
     apiVersion: apps/v1
     kind: Deployment
-    name: {{ include "ocr-service-helm.fullname" . }}
+    name: {{ include "ocr-service.fullname" . }}
   minReplicas: {{ .Values.autoscaling.minReplicas }}
   maxReplicas: {{ .Values.autoscaling.maxReplicas }}
   metrics:

@@ -4,4 +4,6 @@ include:
   - path:
       - docker-compose.base.yml
       - docker-compose.dev.yml
-    env_file: ../env/openbao.env
+    env_file:
+      - ${COGSTACK_GENERAL_ENV_FILE:-../../../deployment/env/general.env}
+      - ../env/openbao.env

@@ -2,7 +2,7 @@ name: docker_build_nifi
 
 on:
   push:
-    branches: ['**']
+    branches: [main]
     tags: ['nifi-v*.*.*']
     paths: &paths
       - 'apps/nifi/**'
@@ -11,32 +11,41 @@ on:
       - '!**/README*'
   pull_request:
     paths: *paths
-  release:
-    types: [published]
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish to Docker Hub (main only)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: docker-nifi-${{ github.ref }}
-  cancel-in-progress: true
+  # Keep manual checks separate from runs publishing the same ref.
+  group: >-
+    ${{ github.workflow }}-${{ github.ref }}-${{
+      (github.event_name == 'push' || (inputs.publish && github.ref == 'refs/heads/main')) && 'publish' || 'check' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
-    if: github.event_name != 'release' || startsWith(github.event.release.tag_name, 'nifi-v')
     runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
     strategy:
       matrix:
         include:
-          - {arch: amd64, runner: ubuntu-24.04}
-          - {arch: arm64, runner: ubuntu-24.04-arm}
+          - {arch: amd64, runner: ubuntu-26.04}
+          - {arch: arm64, runner: ubuntu-26.04-arm}
     steps:
       - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v4
       - &login
         uses: docker/login-action@v4
-        if: github.event_name != 'pull_request'
+        if: &publish >-
+          ${{ github.repository == 'CogStack/cogstack-platform' &&
+              ((github.event_name == 'push' && !github.event.deleted) ||
+               (github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main')) }}
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
@@ -52,21 +61,28 @@ jobs:
             type=ref,event=branch,enable=${{ github.event_name != 'pull_request' }}
             type=sha,format=short
       - uses: docker/build-push-action@v7
+        id: build
         with:
           context: apps/nifi
           file: apps/nifi/Dockerfile
           platforms: linux/${{ matrix.arch }}
-          push: ${{ github.event_name != 'pull_request' }}
+          load: true
+          push: *publish
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=nifi-${{ matrix.arch }}
           cache-to: type=gha,scope=nifi-${{ matrix.arch }},mode=max
           provenance: false
+      - name: Check NiFi runs as UID 1000 and GID 1000
+        run: |
+          docker run --rm --entrypoint sh "${{ steps.build.outputs.imageid }}" \
+            -c 'test "$(id -u):$(id -g)" = "1000:1000"'
 
   manifest:
     needs: build
-    if: github.event_name != 'pull_request'
-    runs-on: ubuntu-24.04
+    if: *publish
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
     steps:
       - uses: docker/setup-buildx-action@v4
       - *login

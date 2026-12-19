@@ -22,7 +22,7 @@ make -C apps/pgsql/docker start
 ```
 
 The default app joins `cogstack-net` and publishes the database at
-`127.0.0.1:5554`. `start-dev` joins `nifi-dev-net` and uses its own Compose
+`127.0.0.1:5554`. `start-dev` joins the same `cogstack-net` network and uses its own Compose
 volume. `start-prod` joins an existing `cogstack-net` and shares the default
 volume. The matching `stop`, `stop-dev` and `stop-prod` targets retain the data.
 

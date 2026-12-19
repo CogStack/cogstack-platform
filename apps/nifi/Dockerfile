@@ -167,6 +167,9 @@ RUN set -eu; \
 ARG NIFI_UID=1000
 ARG NIFI_GID=1000
 
+RUN [ "$NIFI_UID" -gt 0 ] && [ "$NIFI_GID" -gt 0 ] || \
+    { echo "NIFI_UID and NIFI_GID must be positive integers" >&2; exit 1; }
+
 # Establish the nifi Python package on the framework's import path.
 COPY --chown=${NIFI_UID}:${NIFI_GID} __init__.py ${NIFI_HOME}/python/framework/nifi/__init__.py
 

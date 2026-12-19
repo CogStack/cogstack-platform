@@ -1,0 +1,37 @@
+name: shell_check
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - '**/*.sh'
+      - '!.github/**'
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  shell:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check shell syntax and ShellCheck errors
+        shell: bash
+        run: |
+          git ls-files -z -- '*.sh' ':(exclude).github/**' | while IFS= read -r -d '' file; do
+            case "$(head -n 1 -- "$file")" in
+              '#!'*Rscript*) continue ;;
+              '#!'*/sh|'#!'*' sh') interpreter="sh" ;;
+              *) interpreter="bash" ;;
+            esac
+            "$interpreter" -n -- "$file"
+            shellcheck --severity=error --shell="$interpreter" -- "$file"
+          done

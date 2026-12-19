@@ -1,9 +1,19 @@
 repos:
-  - repo: https://github.com/norwoodj/helm-docs
-    rev: v1.14.2
+  - repo: local
     hooks:
       - id: helm-docs-container
-        files: deployment/charts/(.*)/values.yaml
+        name: Update templated Helm READMEs
+        language: docker_image
+        entry: --entrypoint /bin/sh jnorwood/helm-docs:v1.14.2 -ec
+        files: '^deployment/charts/[^/]+/(Chart\.yaml|values\.yaml|README\.md\.gotmpl)$'
+        exclude: '^deployment/charts/ce/'
+        require_serial: true
         args:
-          # Make the tool search for charts only under the `example-charts` directory
-          - --chart-search-root=deployment/charts
+          - |
+            # Only the changed chart may opt in. Never regenerate nested charts.
+            for file in "$@"; do dirname "$file"; done | sort -u |
+            while IFS= read -r chart; do
+              [ -f "$chart/Chart.yaml" ] && [ -f "$chart/README.md.gotmpl" ] || continue
+              (cd "$chart" && helm-docs --chart-to-generate=.)
+            done
+          - helm-docs
