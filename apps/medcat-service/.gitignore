@@ -1,0 +1,4 @@
+!/env/
+/env/*
+!/env/medcat-service.env
+/models/*

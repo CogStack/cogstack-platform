@@ -5,6 +5,7 @@
 !/env/authentication.env
 !/env/cohorter.env
 !/env/jupyter-hub.env
+!/env/medcat-service.env
 !/env/medcat-trainer.env
 !/env/nginx.env
 !/env/nifi.env
