@@ -5,18 +5,23 @@ on:
     branches: [main]
     tags:
       - "cohorter-v*.*.*" # e.g., cohorter-v1.2.3
-    paths:
+    paths: &paths
       - "apps/cohorter/**"
       - ".github/workflows/docker_build_cohorter.yml"
   pull_request:
-    paths:
-      - "apps/cohorter/**"
-      - ".github/workflows/docker_build_cohorter.yml"
+    paths: *paths
+
+concurrency:
+  # Serialize both images together on main. Each release tag has its own group.
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   docker-build-and-push:
+    name: Build ${{ matrix.name }}
     runs-on: ubuntu-26.04
-    if: github.event.pull_request.user.login != 'dependabot[bot]' && github.repository == 'CogStack/cogstack-platform'
+    timeout-minutes: 30
+    if: github.repository == 'CogStack/cogstack-platform' && !github.event.deleted
     permissions:
       contents: read
       packages: read
@@ -36,8 +41,11 @@ jobs:
     steps:
       - name: Checkout branch
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
-      - name: Login to DockerHub
+      - name: Log in to Docker Hub
+        if: &publish ${{ github.event_name == 'push' }}
         uses: docker/login-action@v4
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
@@ -54,11 +62,10 @@ jobs:
         uses: docker/metadata-action@v6
         with:
           images: ${{ matrix.image }}
+          # Release tags must not race main for latest.
+          flavor: latest=false
           tags: |
-            # latest tag on the default branch
             type=raw,value=latest,enable={{is_default_branch}}
-            # Include all default tags
-            type=schedule
             type=ref,event=branch
             type=ref,event=tag
             type=ref,event=pr
@@ -66,16 +73,14 @@ jobs:
             type=match,pattern=^cohorter-v(\d+\.\d+\.\d+)$,group=1
 
       - name: Build and push Docker image
-        id: push
         uses: docker/build-push-action@v7
         with:
           context: ${{ matrix.context }}
           file: ${{ matrix.dockerfile }}
           platforms: linux/amd64,linux/arm64
-          push: ${{ github.event_name != 'pull_request' }}
+          push: *publish
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=registry,ref=${{ matrix.image }}:buildcache
-          cache-to: type=registry,ref=${{ matrix.image }}:buildcache,mode=max
-          secrets: |
-            "npm_token=${{ github.token }}"
+          cache-from: type=gha,scope=cohorter-${{ matrix.name }}
+          cache-to: type=gha,scope=cohorter-${{ matrix.name }},mode=max
+          secrets: ${{ matrix.name == 'webapp' && format('npm_token={0}', github.token) || '' }}
