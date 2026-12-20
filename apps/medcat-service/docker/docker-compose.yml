@@ -1,0 +1,7 @@
+name: medcat-service
+
+include:
+  - path: docker-compose.base.yml
+    env_file:
+      - ${COGSTACK_GENERAL_ENV_FILE:-../../../deployment/env/general.env}
+      - ../env/medcat-service.env

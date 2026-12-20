@@ -1,0 +1,52 @@
+name: docker_smoke_medcat_service
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - 'apps/make/docker.mk'
+      - 'apps/medcat-service/**'
+      - 'deployment/env/general.env'
+      - '.github/workflows/docker_smoke_medcat_service.yml'
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+    working-directory: apps/medcat-service/docker
+
+jobs:
+  smoke:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Start both services and wait for readiness
+        run: make start
+
+      - name: Check concept extraction and de-identification
+        run: |
+          source ../env/medcat-service.env
+          payload='{"content":{"text":"John had been diagnosed with acute Kidney Failure the week before"}}'
+          curl -fsS --json "$payload" "http://127.0.0.1:$MEDCAT_SERVICE_EXTERNAL_PORT/api/process" |
+            jq -e 'any(.result.annotations[][]; .pretty_name == "Kidney Failure")'
+          curl -fsS --json "$payload" "http://127.0.0.1:$MEDCAT_SERVICE_DEID_EXTERNAL_PORT/api/process" |
+            jq -e '.result.text == "[****] had been diagnosed with acute Kidney Failure the week before"'
+
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose logs --no-color --tail 80
+
+      - name: Remove test containers
+        if: always()
+        run: docker compose down
