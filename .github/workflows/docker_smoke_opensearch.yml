@@ -4,14 +4,19 @@ on:
   push:
     branches: [main]
     paths: &paths
+      - 'apps/make/docker.mk'
       - 'apps/opensearch/**'
       - 'apps/opensearch-dashboards/**'
       - 'apps/nginx/**'
       - 'deployment/Makefile'
       - 'deployment/make/**'
       - 'deployment/env/authentication.env'
+      - 'deployment/env/certificates.env'
+      - 'deployment/env/general.env'
       - 'deployment/scripts/security/**'
+      - 'deployment/scripts/utils/discover_public_ips.sh'
       - 'deployment/security/templates/**'
+      - '.github/actions/setup-docker-smoke-certs/**'
       - '.github/workflows/docker_smoke_opensearch.yml'
   pull_request:
     paths: *paths
@@ -33,10 +38,9 @@ jobs:
       NGINX_GATEWAY_PUBLIC_PORT: "8443"
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
+      - uses: ./.github/actions/setup-docker-smoke-certs
         with:
-          distribution: temurin
-          java-version: '21'
+          stack: opensearch
 
       - name: Start the default stack and verify access
         shell: bash
@@ -48,21 +52,12 @@ jobs:
           export OS_ANALYST_PASSWORD="${OPENSEARCH_ANALYST_PASSWORD:?}"
           printf '::add-mask::%s\n' "$KIBANA_PASSWORD" "$OS_NIFI_PASSWORD" "$OS_ANALYST_PASSWORD"
 
-          SECURITY_DIR=$(mktemp -d "$RUNNER_TEMP/opensearch-smoke.XXXXXX")
-          export SECURITY_DIR
-          printf 'SECURITY_DIR=%s\nKIBANA_PASSWORD=%s\n' "$SECURITY_DIR" "$KIBANA_PASSWORD" >> "$GITHUB_ENV"
-          password=$(openssl rand -hex 16)
-          export ROOT_CERTIFICATE_KEYSTORE_PASSWORD="$password" OS_CERTIFICATE_PASSWORD="$password"
-          make -C deployment certs-root certs-opensearch certs-nginx
-          OPENSEARCH_DASHBOARDS_DNS_NAMES=localhost ./deployment/scripts/security/create_opensearch_client_admin_certs.sh --dashboards-only
-          certs="$SECURITY_DIR/certificates/opensearch"
-          sudo chown 1000:1000 "$certs"/{opensearch-shared.key,es_kibana_client.key}
-          sudo chown 1000:1000 "$SECURITY_DIR/certificates/nginx/tls.key"
+          echo "KIBANA_PASSWORD=$KIBANA_PASSWORD" >> "$GITHUB_ENV"
           request=(curl -sS --noproxy '*' --cacert "$SECURITY_DIR/certificates/root/root-ca.pem" --max-time 10)
 
-          search=(docker compose -p "opensearch-$SMOKE_PROJECT_SUFFIX" -f apps/opensearch/docker/docker-compose.yml)
-          "${search[@]}" up -d
-          bash apps/opensearch/security/bootstrap.sh "${search[@]}" exec -T opensearch
+          export COMPOSE_PROJECT_NAME="opensearch-$SMOKE_PROJECT_SUFFIX"
+          make -C apps/opensearch/docker start
+          bash apps/opensearch/security/bootstrap.sh docker compose -f apps/opensearch/docker/docker-compose.yml exec -T opensearch
 
           printf '%s\n' '{"index":{"_id":"smoke"}}' '{"ok":true}' |
             "${request[@]}" -f -u "nifi:$OS_NIFI_PASSWORD" -H 'Content-Type: application/x-ndjson' \
@@ -73,8 +68,8 @@ jobs:
             -X PUT --json '{"ok":false}' https://localhost:9200/nifi_smoke/_doc/smoke)
           [[ "$status" == 403 ]]
 
-          docker compose -p "opensearch-dashboards-$SMOKE_PROJECT_SUFFIX" -f apps/opensearch-dashboards/docker/docker-compose.yml up -d
-          docker compose -p "nginx-$SMOKE_PROJECT_SUFFIX" -f apps/nginx/docker/docker-compose.yml up -d --wait
+          COMPOSE_PROJECT_NAME="opensearch-dashboards-$SMOKE_PROJECT_SUFFIX" make -C apps/opensearch-dashboards/docker start
+          COMPOSE_PROJECT_NAME="nginx-$SMOKE_PROJECT_SUFFIX" make -C apps/nginx/docker start
           jq -n '{username: "cogstack_user", password: env.OS_ANALYST_PASSWORD}' |
             "${request[@]}" -f --retry 30 --retry-all-errors --retry-delay 3 -H 'osd-xsrf: smoke' \
               --json @- https://localhost:8443/dashboards/auth/login | jq -e '.username == "cogstack_user"'
@@ -86,7 +81,7 @@ jobs:
         env:
           SMOKE_JOB_STATUS: ${{ job.status }}
         run: |
-          [[ -n "${SECURITY_DIR:-}" ]] || exit 0
+          [[ -n "${KIBANA_PASSWORD:-}" ]] || exit 0
           for app in nginx opensearch-dashboards opensearch; do
             compose=(docker compose -p "$app-$SMOKE_PROJECT_SUFFIX" -f "apps/$app/docker/docker-compose.yml")
             if [[ "$SMOKE_JOB_STATUS" == failure ]]; then

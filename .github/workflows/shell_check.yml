@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths: &paths
       - '**/*.sh'
-      - '!.github/**'
+      - '.github/workflows/shell_check.yml'
   pull_request:
     paths: *paths
   workflow_dispatch:
@@ -26,7 +26,7 @@ jobs:
       - name: Check shell syntax and ShellCheck errors
         shell: bash
         run: |
-          git ls-files -z -- '*.sh' ':(exclude).github/**' | while IFS= read -r -d '' file; do
+          git ls-files -z -- '*.sh' | while IFS= read -r -d '' file; do
             case "$(head -n 1 -- "$file")" in
               '#!'*Rscript*) continue ;;
               '#!'*/sh|'#!'*' sh') interpreter="sh" ;;

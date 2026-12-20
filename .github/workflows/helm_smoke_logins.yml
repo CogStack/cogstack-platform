@@ -14,23 +14,33 @@ on:
       - 'deployment/env/authentication.env'
       - 'deployment/env/certificates.env'
       - 'deployment/env/general.env'
+      - 'deployment/env/opensearch.env'
       - 'deployment/scripts/security/**'
       - 'deployment/scripts/utils/**'
       - 'deployment/security/templates/**'
       - 'apps/opensearch/**'
-      - '.github/scripts/smoke_nifi_login.sh'
+      - '.github/actions/setup-helm-smoke/**'
+      - '.github/scripts/helper_smoke_helm_diagnostics.sh'
+      - '.github/scripts/helper_smoke_helm_nginx.sh'
+      - '.github/scripts/helper_smoke_nifi_login.sh'
       - '.github/workflows/helm_smoke_logins.yml'
   pull_request:
     paths: *paths
   workflow_dispatch:
-  workflow_call:
     inputs:
-      stacks:
-        type: string
+      stack:
+        description: Login stack to test (nginx uses NiFi as its backend)
+        type: choice
         required: true
+        default: all
+        options:
+          - all
+          - nifi
+          - opensearch
+          - nginx
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}-${{ inputs.stack || 'all' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -48,68 +58,37 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        stack: ${{ fromJSON(inputs.stacks || '["nifi","opensearch"]') }}
+        # Both backends exercise NGINX, so the full run needs only two jobs.
+        stack: >-
+          ${{ fromJSON((!inputs.stack || inputs.stack == 'all')
+              && '["nifi","opensearch"]'
+              || format('[{0}]', toJSON(inputs.stack))) }}
     env:
-      SINGLE_USER_CREDENTIALS_USERNAME: smoke
+      KIND_CLUSTER: cogstack-login-smoke
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
+      - uses: ./.github/actions/setup-helm-smoke
+        id: cluster
         with:
-          distribution: temurin
-          java-version: '21'
-      - uses: azure/setup-helm@v5.1.0
-        with:
-          version: v3.17.0
-      - uses: helm/kind-action@v1.15.2
-        with:
-          cluster_name: cogstack-login-smoke
-
-      - name: Generate and load certificates
-        env:
-          STACK: ${{ matrix.stack }}
-        run: |
-          source deployment/env/general.env
-          SECURITY_DIR=$(mktemp -d "$RUNNER_TEMP/helm-smoke.XXXXXX")
-          password=$(openssl rand -hex 16)
-          printf '::add-mask::%s\n' "$password"
-          printf 'SECURITY_DIR=%s\nSMOKE_PASSWORD=%s\n' "$SECURITY_DIR" "$password" >> "$GITHUB_ENV"
-          export SECURITY_DIR ROOT_CERTIFICATE_KEYSTORE_PASSWORD="$password" OS_CERTIFICATE_PASSWORD="$password"
-          make -C deployment -j1 setup-k3s-namespace certs-root certs-nginx k3s-load-certs-nginx
-          if [[ "$STACK" == opensearch ]]; then
-            make -C deployment -j1 certs-opensearch-nodes k3s-load-certs-opensearch NODES=opensearch-shared
-          fi
-          kubectl config set-context --current --namespace="$KUBE_NAMESPACE"
+          cluster-name: ${{ env.KIND_CLUSTER }}
+          nginx: 'true'
 
       - name: Install NiFi
         if: matrix.stack == 'nifi' || matrix.stack == 'nginx'
         run: |
-          NIFI_SINGLE_USER_CREDENTIALS_USERNAME="$SINGLE_USER_CREDENTIALS_USERNAME" \
-            NIFI_SINGLE_USER_CREDENTIALS_PASSWORD="$SMOKE_PASSWORD" \
-            NIFI_SENSITIVE_PROPS_KEY="$(openssl rand -hex 16)" \
-            make -C deployment k3s-load-auth-nifi
-          make -C deployment helm-install-nifi HELM_TIMEOUT=15m
+          make -C deployment k3s-load-auth-nifi
+          make -C deployment install nifi HELM_TIMEOUT=15m
 
       - name: Install OpenSearch and Dashboards
         if: matrix.stack == 'opensearch'
         run: |
           command -v htpasswd >/dev/null || sudo apt-get install -y apache2-utils
           sudo sysctl -w vm.max_map_count=262144
-          OPENSEARCH_KIBANA_PASSWORD="$SMOKE_PASSWORD" OPENSEARCH_ANALYST_PASSWORD="$SMOKE_PASSWORD" \
-            make -C deployment helm-install-opensearch-stack
+          make -C deployment -j1 certs-opensearch-shared k3s-load-certs-opensearch
+          make -C deployment install opensearch-stack
 
       - name: Install NGINX
-        run: |
-          docker build -t cogstacksystems/nginx:smoke apps/nginx
-          kind load docker-image cogstacksystems/nginx:smoke --name cogstack-login-smoke
-          make -C deployment helm-install-nginx HELM_VALUES=- HELM_TIMEOUT=5m <<'YAML'
-          image:
-            tag: smoke
-            pullPolicy: Never
-          ingress:
-            enabled: false
-          service:
-            type: ClusterIP
-          YAML
+        run: bash .github/scripts/helper_smoke_helm_nginx.sh
 
       - name: NiFi login through NGINX
         if: matrix.stack == 'nifi' || matrix.stack == 'nginx'
@@ -120,8 +99,10 @@ jobs:
             --retry 12 --retry-all-errors --retry-delay 2 --max-time 10)
           api=https://127.0.0.1:8443/nifi-api/flow/current-user
           [[ $("${request[@]}" -o /dev/null -w '%{http_code}' "$api") == 401 ]]
-          SINGLE_USER_CREDENTIALS_PASSWORD="$SMOKE_PASSWORD" \
-            bash .github/scripts/smoke_nifi_login.sh https://127.0.0.1:8443
+          source deployment/env/authentication.env
+          SINGLE_USER_CREDENTIALS_USERNAME="$NIFI_SINGLE_USER_CREDENTIALS_USERNAME" \
+            SINGLE_USER_CREDENTIALS_PASSWORD="$NIFI_SINGLE_USER_CREDENTIALS_PASSWORD" \
+            bash .github/scripts/helper_smoke_nifi_login.sh https://127.0.0.1:8443
 
       - name: OpenSearch and Dashboards through NGINX
         if: matrix.stack == 'opensearch'
@@ -130,19 +111,16 @@ jobs:
           trap 'kill "$!"' EXIT
           request=(curl -sS --noproxy '*' --cacert "$SECURITY_DIR/certificates/root/root-ca.pem"
             --retry 30 --retry-all-errors --retry-delay 3 --max-time 10)
-          "${request[@]}" -f -u "cogstack_user:$SMOKE_PASSWORD" \
+          source deployment/env/authentication.env
+          "${request[@]}" -f -u "cogstack_user:$OPENSEARCH_ANALYST_PASSWORD" \
             https://127.0.0.1:8443/opensearch/_plugins/_security/authinfo |
             jq -e '.user_name == "cogstack_user"'
           headers=$(mktemp)
-          "${request[@]}" -f -D "$headers" -H 'osd-xsrf: smoke' \
-            --json "{\"username\":\"cogstack_user\",\"password\":\"$SMOKE_PASSWORD\"}" \
-            https://127.0.0.1:8443/dashboards/auth/login | jq -e '.username == "cogstack_user"'
+          jq -n --arg password "$OPENSEARCH_ANALYST_PASSWORD" '{username: "cogstack_user", $password}' |
+            "${request[@]}" -f -D "$headers" -H 'osd-xsrf: smoke' --json @- \
+              https://127.0.0.1:8443/dashboards/auth/login | jq -e '.username == "cogstack_user"'
           grep -qi '^set-cookie: .*; secure' "$headers"
 
-      - name: Show pod logs on failure
-        if: failure()
-        run: |
-          kubectl get pods,svc,pvc
-          for pod in $(kubectl get pods -o name); do
-            kubectl logs "$pod" --all-containers --tail=100 || true
-          done
+      - name: Show Kubernetes diagnostics on failure
+        if: failure() && steps.cluster.outcome == 'success'
+        run: bash .github/scripts/helper_smoke_helm_diagnostics.sh

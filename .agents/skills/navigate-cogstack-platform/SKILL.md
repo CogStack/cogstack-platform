@@ -1,8 +1,8 @@
 ---
 name: navigate-cogstack-platform
 description: >-
-  Locate and change CogStack Platform apps, Docker Compose stacks, Helm charts,
-  deployment configuration, and documentation. Use when deciding where a file
+  Locate and change CogStack Platform apps, Docker Compose stacks, GitHub Actions,
+  Helm charts, deployment configuration, and documentation. Use when deciding where a file
   or setting belongs, scaffolding a new app, or tracing a change across app
   packaging and Kubernetes.
 ---
@@ -19,7 +19,7 @@ Use repository-relative paths. Run commands from the repository root unless a st
 | Community Edition (CE) dependencies and overrides | `deployment/charts/ce/` |
 | Cluster setup, shared settings or certificates | [Deployment layout](#deployment-layout) |
 | Published documentation | `docs/docs/`, `docs/mkdocs.yml` and the [docs guide](../../../docs/README.md) |
-| Build, smoke test and release workflows | `.github/workflows/` |
+| Build, smoke test and release workflows | [GitHub Actions](#github-actions) |
 | Registering an app or chart for releases | [add-to-release-please](../add-to-release-please/SKILL.md) |
 
 ## Create an app
@@ -83,6 +83,13 @@ When refactoring a Compose stack, work from the app's Compose directory.
 2. Render the configuration again with the same env files and overlays.
 3. Compare project and volume names, network ownership (external or Compose-managed) and service-specific commands. Preserve them unless the change requires otherwise.
 
+## GitHub Actions
+
+- For published images, start with [NGINX](../../../.github/workflows/docker_build_nginx.yml). Keep triggers and tag rules in the caller. Reuse [docker_build_multiarch.yml](../../../.github/workflows/docker_build_multiarch.yml) for native builds and publishing. Include the shared workflow in the caller's path filters.
+- [JupyterHub](../../../.github/workflows/docker_build_jupyterhub.yml) groups the Hub and single-user CPU images so both finish on both architectures before either manifest publishes. Its AMD64-only GPU build runs separately.
+- Start Docker smoke tests with the app’s `docker/Makefile` targets. For TLS, reuse [setup-docker-smoke-certs](../../../.github/actions/setup-docker-smoke-certs/action.yml). Include the shared Makefile and certificate dependencies in the workflow’s path filters.
+- For Helm smoke tests, reuse [setup-helm-smoke](../../../.github/actions/setup-helm-smoke/action.yml) and the [diagnostics helper](../../../.github/scripts/helper_smoke_helm_diagnostics.sh). When moving a helper, check callers and path filters.
+
 ## Deployment layout
 
 Run `make -C deployment help` for available commands. See the [deployment README](../../../deployment/README.md) for installation and configuration and the [script guide](../../../deployment/scripts/README.md) for implementation details.
@@ -134,6 +141,7 @@ Run `make -C deployment help` for available commands. See the [deployment README
 
 Run the checks that apply to the files you changed.
 
+- [ ] **Workflows** — Run `actionlint` from the repository root. For image builds, check PR, main, release tag and manual runs. Only non-deletion pushes in the upstream repo and explicit manual publishes on main may push images.
 - [ ] **Service env files** — Verify each `deployment/env/<filename>` is a symlink to the original app file with `readlink deployment/env/<filename>` and check the target exists.
 - [ ] **New stack** — Check that Git allows the app defaults with `git check-ignore -v --no-index apps/<service>/env/<service>.env`. See [PostgreSQL's ignore rules](../../../apps/pgsql/.gitignore).
 - [ ] **New stack** — Check that `make -C apps/<service>/docker help` lists the supported commands.

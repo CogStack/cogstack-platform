@@ -9,8 +9,10 @@ on:
     paths: &paths
       - "deployment/charts/**"
       - "apps/opensearch/config/opensearch.yml"
+      - "apps/opensearch/security/**"
+      - "apps/pgsql/docker/init/**"
       - ".github/linters/ct.yaml"
-      - ".github/scripts/helm-recursive-dependency-update.py"
+      - ".github/scripts/helper_helm_build_dependencies.py"
       - ".github/workflows/build_helm_charts.yml"
   pull_request:
     paths: *paths
@@ -77,6 +79,7 @@ jobs:
         shell: python
         env:
           BEFORE: ${{ github.event_name == 'push' && github.event.before || 'HEAD' }}
+          DIFF_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           import os
           import re
@@ -104,7 +107,18 @@ jobs:
           else:
               # On main, compare with the commit before the push.
               cmd = ["ct", "list-changed", "--config", ".github/linters/ct.yaml", "--since", os.environ["BEFORE"]]
-              charts = subprocess.check_output(cmd, text=True).splitlines()
+              charts = set(subprocess.check_output(cmd, text=True).splitlines())
+
+              # ct only sees paths under deployment/charts. Include changes to symlink targets.
+              linked_inputs = {
+                  "opensearch": ["apps/opensearch/config/opensearch.yml", "apps/opensearch/security"],
+                  "pgsql": ["apps/pgsql/docker/init"],
+              }
+              for chart, paths in linked_inputs.items():
+                  diff = ["git", "diff", "--name-only", "--no-renames", os.environ["DIFF_BASE"], "HEAD", "--", *paths]
+                  if subprocess.check_output(diff):
+                      charts.add(f"deployment/charts/{chart}")
+              charts = sorted(charts)
 
           # HAPI FHIR requires an external database Secret and cannot scale to zero.
           outputs["lint"] = ",".join(charts)
@@ -120,7 +134,7 @@ jobs:
           CHARTS: ${{ steps.charts.outputs.lint }}
         run: |
           IFS=, read -r -a charts <<< "$CHARTS"
-          .github/scripts/helm-recursive-dependency-update.py "${charts[@]}"
+          .github/scripts/helper_helm_build_dependencies.py "${charts[@]}"
           ct lint --config .github/linters/ct.yaml --charts "$CHARTS"
 
       - name: Create kind cluster
@@ -168,7 +182,7 @@ jobs:
 
       - name: Package the tagged chart
         run: |
-          ../../.github/scripts/helm-recursive-dependency-update.py "$CHART"
+          ../../.github/scripts/helper_helm_build_dependencies.py "$CHART"
           helm package "./$CHART" --version "$VERSION"
 
       - name: Push the chart to Docker Hub OCI

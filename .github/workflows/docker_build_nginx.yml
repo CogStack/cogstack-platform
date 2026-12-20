@@ -3,10 +3,11 @@ name: docker_build_nginx
 on:
   push:
     branches: [main]
-    tags: ["v*.*.*"]
+    tags: ['v*.*.*']
     paths: &paths
-      - "apps/nginx/**"
-      - ".github/workflows/docker_build_nginx.yml"
+      - 'apps/nginx/**'
+      - '.github/workflows/docker_build_nginx.yml'
+      - '.github/workflows/docker_build_multiarch.yml'
   pull_request:
     paths: *paths
   workflow_dispatch:
@@ -16,52 +17,23 @@ on:
         type: boolean
         default: false
 
-concurrency:
-  # Keep manual checks separate from runs publishing the same ref.
-  group: >-
-    ${{ github.workflow }}-${{ github.ref }}-${{
-      (github.event_name == 'push' || (inputs.publish && github.ref == 'refs/heads/main')) && 'publish' || 'check' }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
 permissions:
   contents: read
 
 jobs:
   docker:
-    runs-on: ubuntu-26.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-      - uses: docker/setup-qemu-action@v4
-      - uses: docker/setup-buildx-action@v4
-
-      - uses: docker/login-action@v4
-        if: &publish >-
-          ${{ github.repository == 'CogStack/cogstack-platform' &&
-              ((github.event_name == 'push' && !github.event.deleted) ||
-               (github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main')) }}
-        with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-
-      - uses: docker/metadata-action@v6
-        id: meta
-        with:
-          images: cogstacksystems/nginx
-          tags: |
-            type=raw,value=latest,enable={{is_default_branch}}
-            type=ref,event=branch
-            type=ref,event=tag
-            type=ref,event=pr
-            type=sha
-
-      - uses: docker/build-push-action@v7
-        with:
-          context: apps/nginx
-          file: apps/nginx/Dockerfile
-          platforms: linux/amd64,linux/arm64
-          push: *publish
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha,scope=cogstack-nginx
-          cache-to: type=gha,scope=cogstack-nginx,mode=max
+    uses: ./.github/workflows/docker_build_multiarch.yml
+    with:
+      publish-on-dispatch: ${{ inputs.publish || false }}
+      app: nginx
+      timeout-minutes: 15
+      cache-scope: cogstack-nginx
+      manifest-tags: |
+        type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') }}
+        type=ref,event=branch
+        type=ref,event=tag
+        type=ref,event=pr
+        type=sha
+    secrets:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}

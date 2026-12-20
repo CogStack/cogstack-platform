@@ -4,8 +4,10 @@ on:
   push:
     branches: [main]
     paths: &paths
+      - "apps/make/docker.mk"
       - "apps/ocr-service/**"
       - "deployment/env/authentication.env"
+      - "deployment/env/general.env"
       - ".github/workflows/test_ocr_service.yml"
       - ".github/workflows/docker_build_ocr_service.yml"
       - ".github/workflows/docker_smoke_ocr_service.yml"
@@ -38,9 +40,7 @@ jobs:
       - uses: docker/setup-buildx-action@v4
 
       - name: Start stack
-        run: |
-          cd docker
-          make start-dev-build
+        run: make -C docker start-dev-build
 
       - &health
         name: Wait for both OCR endpoints
@@ -60,8 +60,8 @@ jobs:
           set -euo pipefail
           response="$(curl -fsS -F file=@ocr_service/tests/resources/docs/generic/pat_id_1.txt \
             "http://localhost:$OCR_SERVICE_EXTERNAL_PORT/api/process")"
-          echo "$response" | grep -q '"text"' || { echo "Smoke test failed: missing text field"; exit 1; }
-          echo "$response" | grep -q "Bart Davidson" || { echo "Smoke test failed: expected substring not found"; exit 1; }
+          grep -q '"text"' <<< "$response" || { echo "Smoke test failed: missing text field"; exit 1; }
+          grep -q "Bart Davidson" <<< "$response" || { echo "Smoke test failed: expected substring not found"; exit 1; }
 
       - name: Logs on failure
         if: failure()
@@ -74,9 +74,7 @@ jobs:
 
       - name: Teardown
         if: always()
-        run: |
-          cd docker
-          make down-dev
+        run: make -C docker down-dev
 
   smoke-prebuilt-image:
     if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/ocr-service-v')
@@ -86,11 +84,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Pull and start stack (prebuilt image)
-        run: |
-          set -euo pipefail
-          cd docker
-          docker compose --env-file ../../../deployment/env/authentication.env pull
-          make start
+        run: make -C docker start UP_FLAGS="--pull always"
 
       - *health
 
@@ -102,6 +96,4 @@ jobs:
 
       - name: Teardown
         if: always()
-        run: |
-          cd docker
-          make down
+        run: make -C docker down

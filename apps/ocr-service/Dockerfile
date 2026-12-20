@@ -1,4 +1,5 @@
-FROM ubuntu:26.04
+# syntax=docker/dockerfile:1
+FROM ubuntu:26.04 AS runtime
 
 ARG APP_PYTHON_VERSION=3.14
 ARG LO_PYTHON_VERSION=3.14
@@ -119,18 +120,10 @@ RUN apt-get clean autoclean && apt-get autoremove --purge -y
 
 RUN rm -rf /var/lib/apt/lists/*
 
-# create and copy the app  
-RUN mkdir /ocr_service
-COPY ./ /ocr_service
 WORKDIR /ocr_service
+COPY requirements.txt ./
 
-# --- Install system-wide unoserver to match requirements.txt (for UNO/system Python) ---
-# BEFORE creating the venv so the distro Python can run unoserver
-# the reason for this is that the uno python bindings are tied to the system python
-# and will not work in a venv
-# so we need to install unoserver globally to match the version in requirements.txt
-# this is a bit hacky but it works around the issue of unoserver not being available
-# via pip for the system Python used by LibreOffice/UNO
+# LibreOffice's UNO bindings require the system Python.
 RUN UNOSERVER_PIN=$(awk -F'==' '/^unoserver==/ {print $2; exit}' requirements.txt || true) && \
     if [ -n "$UNOSERVER_PIN" ]; then \
         echo "Installing system unoserver==$UNOSERVER_PIN"; \
@@ -139,22 +132,16 @@ RUN UNOSERVER_PIN=$(awk -F'==' '/^unoserver==/ {print $2; exit}' requirements.tx
         echo "No exact pin found for unoserver in requirements.txt; installing latest system unoserver"; \
         /usr/bin/python${LO_PYTHON_VERSION} -m pip install --no-cache-dir --break-system-packages unoserver; \
     fi
-# --- end unoserver system install ---
 
-# Use a virtual environment for Python deps (single-stage build)
 ENV VIRTUAL_ENV=/opt/venv
 ENV PATH="$VIRTUAL_ENV/bin:$PATH"
 ENV LIBRE_OFFICE_PYTHON_PATH=/usr/bin/python${LO_PYTHON_VERSION}
 
-# Install the application into a separate virtual environment while
-# keeping LibreOffice/UNO on the system Python.
 RUN python${APP_PYTHON_VERSION} -m venv "$VIRTUAL_ENV" && \
-    "$VIRTUAL_ENV/bin/python" && \
-    "$VIRTUAL_ENV/bin/pip" install --no-cache-dir -r ./requirements.txt
+    python -m pip install --no-cache-dir -r requirements.txt
 
-# compile the python files
-# Byte-compile using venv python
-RUN "$VIRTUAL_ENV/bin/python" -m compileall /ocr_service
+COPY --exclude=ocr_service/tests --exclude=requirements-dev.txt . .
+RUN python -m compileall -q ocr_service
 
 # Run as non-root by default for Kubernetes restricted policies.
 ARG OCR_SERVICE_UID=10001
@@ -167,4 +154,18 @@ RUN groupadd --system --gid "$OCR_SERVICE_GID" ocrsvc && \
 ENV HOME=/home/ocrsvc
 USER ocrsvc
 
+FROM runtime AS test
+USER root
+COPY requirements-dev.txt ./
+RUN python -m pip install --no-cache-dir -r requirements-dev.txt
+COPY ocr_service/tests/ ./ocr_service/tests/
+USER ocrsvc
+ENV MYPY_CACHE_DIR=/tmp/.mypy_cache \
+    OCR_SERVICE_LOG_LEVEL=10 \
+    OCR_SERVICE_DEBUG_MODE=True \
+    OCR_TMP_DIR=/ocr_service/tmp
+CMD ["python", "-m", "unittest", "discover", "-s", "ocr_service/tests", "-v"]
+
+# Keep production as the default target for Compose and image publishing.
+FROM runtime AS production
 CMD ["./start_service_production.sh"]

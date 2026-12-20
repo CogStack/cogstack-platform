@@ -8,16 +8,17 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
-permissions:
-  contents: write
-  pull-requests: write
-  issues: write
+# Release Please uses the CogStack CI installation token, not GITHUB_TOKEN.
+permissions: {}
 
 jobs:
   release-please:
+    if: github.repository == 'CogStack/cogstack-platform' && !github.event.deleted
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     steps:
+      # The app needs Contents and Pull requests write access. Workflows write
+      # also lets it tag a release commit after workflows on main have changed.
       - uses: actions/create-github-app-token@v3
         id: app-token
         with:

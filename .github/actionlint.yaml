@@ -1,0 +1,10 @@
+# actionlint 1.7.12 predates these GitHub-hosted runner labels.
+self-hosted-runner:
+  labels: [ubuntu-26.04, ubuntu-26.04-arm]
+
+paths:
+  .github/workflows/release_packages.yml:
+    # Remove when actionlint recognises that v3 accepts client-id in place of app-id.
+    ignore:
+      - '^missing input "app-id" which is required by action "actions/create-github-app-token@v3"\.'
+      - '^input "client-id" is not defined in action "actions/create-github-app-token@v3"\.'

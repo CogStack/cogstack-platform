@@ -1,0 +1,57 @@
+name: Set up Docker smoke test certificates
+description: Issue the certificates for one Docker stack under a temporary SECURITY_DIR.
+
+inputs:
+  stack:
+    description: jupyterhub, nifi, opensearch or pgsql
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v6
+      with:
+        distribution: temurin
+        java-version: '21'
+
+    - name: Issue certificates
+      shell: bash
+      working-directory: ${{ github.workspace }}
+      env:
+        STACK: ${{ inputs.stack }}
+      run: |
+        SECURITY_DIR=$(mktemp -d "$RUNNER_TEMP/docker-smoke.XXXXXX")
+        export SECURITY_DIR
+        echo "SECURITY_DIR=$SECURITY_DIR" >> "$GITHUB_ENV"
+        make -C deployment certs-root
+
+        keys=(nginx/tls.key)
+        case "$STACK" in
+          jupyterhub)
+            export NGINX_TLS_SANS=DNS:jupyter.localhost
+            ;;
+          nifi)
+            make -C deployment certs-nifi
+            keys+=(nifi/nifi-keystore.jks)
+            ;;
+          opensearch)
+            make -C deployment certs-opensearch-shared
+            source deployment/env/certificates.env
+            export OPENSEARCH_CERTIFICATE_PASSWORD
+            OPENSEARCH_DASHBOARDS_DNS_NAMES=localhost \
+              ./deployment/scripts/security/create_opensearch_client_admin_certs.sh
+            keys+=(opensearch/opensearch-shared.key opensearch/es_kibana_client.key)
+            ;;
+          pgsql)
+            make -C apps/pgsql/docker cert
+            cp "$SECURITY_DIR/certificates/root/root-ca.pem" "$SECURITY_DIR/certificates/postgresql/"
+            exit 0
+            ;;
+          *) echo "Unknown Docker stack: $STACK" >&2; exit 1 ;;
+        esac
+        make -C deployment certs-nginx
+
+        # UID 1000 runs the services. The runner also needs read access for make check-tls.
+        cd "$SECURITY_DIR/certificates" || exit 1
+        sudo chown 1000:"$(id -g)" "${keys[@]}"
+        sudo chmod 640 "${keys[@]}"

@@ -7,6 +7,18 @@ on:
       - 'deployment/charts/medcat-trainer/**'
       - 'deployment/charts/nginx/**'
       - 'apps/nginx/**'
+      - 'deployment/Makefile'
+      - 'deployment/make/**'
+      - 'deployment/env/authentication.env'
+      - 'deployment/env/certificates.env'
+      - 'deployment/env/general.env'
+      - 'deployment/scripts/security/**'
+      - 'deployment/scripts/utils/discover_public_ips.sh'
+      - 'deployment/scripts/utils/helm_install.sh'
+      - 'deployment/security/templates/**'
+      - '.github/actions/setup-helm-smoke/**'
+      - '.github/scripts/helper_smoke_helm_diagnostics.sh'
+      - '.github/scripts/helper_smoke_helm_nginx.sh'
       - '.github/workflows/helm_smoke_medcat_trainer.yml'
   pull_request:
     paths: *paths
@@ -24,67 +36,49 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 25
     env:
-      CHART: deployment/charts/medcat-trainer
-      RELEASE: medcat-trainer-smoke
-      NAMESPACE: medcat-trainer-smoke
+      KIND_CLUSTER: medcat-trainer-smoke
       TRAINER_PORT: "8002"
     steps:
       - uses: actions/checkout@v7
-      - uses: azure/setup-helm@v5.1.0
+      - uses: ./.github/actions/setup-helm-smoke
+        id: cluster
         with:
-          version: v3.17.0
-      - uses: helm/kind-action@v1.15.2
-        with:
-          cluster_name: medcat-trainer-smoke
+          cluster-name: ${{ env.KIND_CLUSTER }}
+          nginx: 'true'
 
       - name: Install MedCAT Trainer
         run: |
-          helm install "$RELEASE" "$CHART" --namespace "$NAMESPACE" \
-            --set service.port="$TRAINER_PORT" \
-            --create-namespace --wait --timeout 15m
+          make -C deployment install medcat-trainer HELM_VALUES=- HELM_TIMEOUT=15m <<YAML
+          service: {port: $TRAINER_PORT}
+          YAML
 
       - name: Check Trainer and Solr through NGINX
-        run: helm test "$RELEASE" --namespace "$NAMESPACE" --logs --timeout 2m
+        run: helm test medcat-trainer --logs --timeout 2m
+
+      - name: Install NGINX
+        run: bash .github/scripts/helper_smoke_helm_nginx.sh
 
       - name: Check Trainer through the HTTPS gateway
         run: |
-          docker build -t cogstacksystems/nginx:smoke apps/nginx
-          kind load docker-image cogstacksystems/nginx:smoke --name medcat-trainer-smoke
-          cert_dir=$(mktemp -d)
-          openssl req -x509 -newkey rsa:2048 -nodes -days 1 \
-            -subj '/CN=localhost' -addext 'subjectAltName=DNS:localhost' \
-            -keyout "$cert_dir/tls.key" -out "$cert_dir/tls.crt"
-          kubectl -n "$NAMESPACE" create secret tls nginx-tls \
-            --cert="$cert_dir/tls.crt" --key="$cert_dir/tls.key"
-          helm install cogstack-nginx deployment/charts/nginx --namespace "$NAMESPACE" \
-            --set ingress.enabled=false --set image.tag=smoke \
-            --set-string trainer.host="$RELEASE.$NAMESPACE.svc.cluster.local" \
-            --set trainer.port="$TRAINER_PORT" \
-            --set image.pullPolicy=Never --wait --timeout 3m
-          kubectl -n "$NAMESPACE" port-forward svc/cogstack-nginx 8443:443 &
+          kubectl port-forward svc/cogstack-nginx 8443:443 &
           forward_pid=$!
           trap 'kill "$forward_pid" 2>/dev/null || true' EXIT
           request=(curl --fail --location --silent --show-error --noproxy '*' \
-            --cacert "$cert_dir/tls.crt" --retry 15 --retry-all-errors --retry-delay 2 --max-time 10)
+            --cacert "$SECURITY_DIR/certificates/root/root-ca.pem" --retry 15 --retry-all-errors --retry-delay 2 --max-time 10)
           trainer_url=https://localhost:8443/trainer
           redirect=$("${request[@]}" --no-location -o /dev/null \
             -w '%{http_code} %{redirect_url}' "$trainer_url/?page=1")
           test "$redirect" = "308 $trainer_url?page=1"
-          status=$("${request[@]}" --no-location -o "$cert_dir/trainer.html" -w '%{http_code}' "$trainer_url")
+          status=$("${request[@]}" --no-location -o "$RUNNER_TEMP/trainer.html" -w '%{http_code}' "$trainer_url")
           test "$status" = 200
-          grep -q '<title>MedCATTrainer</title>' "$cert_dir/trainer.html"
+          grep -q '<title>MedCATTrainer</title>' "$RUNNER_TEMP/trainer.html"
           proxy_mode=$("${request[@]}" 'https://localhost:8443/api/behind-rp/?format=json')
           test "$proxy_mode" = true
-          asset=$(grep -oE '/static/[^"]+[.]js' "$cert_dir/trainer.html" | head -n 1)
+          asset=$(grep -oE '/static/[^"]+[.]js' "$RUNNER_TEMP/trainer.html" | head -n 1)
           test -n "$asset"
           "${request[@]}" "https://localhost:8443$asset" -o /dev/null
           "${request[@]}" 'https://localhost:8443/api/health/ready/?format=json'
 
-      - name: Show workload status and logs on failure
-        if: failure()
-        run: |
-          kubectl -n "$NAMESPACE" get deploy,statefulset,pods,svc,pvc
-          kubectl -n "$NAMESPACE" get events --sort-by=.metadata.creationTimestamp
-          for pod in $(kubectl -n "$NAMESPACE" get pods -o name); do
-            kubectl -n "$NAMESPACE" logs "$pod" --all-containers --prefix --tail=100 || true
-          done
+      - name: Show Kubernetes diagnostics on failure
+        if: failure() && steps.cluster.outcome == 'success'
+        run: bash .github/scripts/helper_smoke_helm_diagnostics.sh

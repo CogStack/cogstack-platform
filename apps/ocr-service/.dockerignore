@@ -59,10 +59,8 @@ pip-wheel-metadata/
 *.code-workspace
 .fleet/
 
-# Not required in runtime image
-ocr_service/tests/
+# Unused by both production and test builds
 charts/
 docs/
 docker/
 models/
-requirements-dev.txt
