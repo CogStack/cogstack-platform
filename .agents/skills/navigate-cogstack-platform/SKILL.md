@@ -20,7 +20,7 @@ Use repository-relative paths. Run commands from the repository root unless a st
 | Cluster setup, shared settings or certificates | [Deployment layout](#deployment-layout) |
 | Published documentation | `docs/docs/`, `docs/mkdocs.yml` and the [docs guide](../../../docs/README.md) |
 | Build, smoke test and release workflows | [GitHub Actions](#github-actions) |
-| Registering an app or chart for releases | [add-to-release-please](../add-to-release-please/SKILL.md) |
+| Registering a package or troubleshooting Release Please | [add-to-release-please](../add-to-release-please/SKILL.md) |
 
 ## Create an app
 
@@ -85,9 +85,26 @@ When refactoring a Compose stack, work from the app's Compose directory.
 
 ## GitHub Actions
 
-- For published images, start with [NGINX](../../../.github/workflows/docker_build_nginx.yml). Keep triggers and tag rules in the caller. Reuse [docker_build_multiarch.yml](../../../.github/workflows/docker_build_multiarch.yml) for native builds and publishing. Include the shared workflow in the caller's path filters.
-- [JupyterHub](../../../.github/workflows/docker_build_jupyterhub.yml) groups the Hub and single-user CPU images so both finish on both architectures before either manifest publishes. Its AMD64-only GPU build runs separately.
-- Start Docker smoke tests with the app’s `docker/Makefile` targets. For TLS, reuse [setup-docker-smoke-certs](../../../.github/actions/setup-docker-smoke-certs/action.yml). Include the shared Makefile and certificate dependencies in the workflow’s path filters.
+### Docker builds
+
+- Follow [NGINX](../../../.github/workflows/docker_build_nginx.yml). Keep app triggers and tag rules in the caller. Include [docker_build_multiarch.yml](../../../.github/workflows/docker_build_multiarch.yml) in its path filters and reuse it for native builds and publishing.
+- Where a smoke test exists, run it as a job and set `needs: smoke` on every build that can push. The shared `build` job can push before `manifest` runs. Cohorter currently has no smoke test.
+- [JupyterHub](../../../.github/workflows/docker_build_jupyterhub.yml) groups both CPU images so both architectures finish before either manifest publishes. Its separate AMD64 GPU build depends on the same smoke test.
+- Keep checks and publishing in separate concurrency groups. Cancel only superseded PR runs. Build manifests from the current run's digests.
+- Use `contents: read` by default. [Cohorter](../../../.github/workflows/docker_build_cohorter.yml) also needs `packages: read` for private npm dependencies via a BuildKit secret. Gate Docker Hub login and pushes on `PUBLISH`.
+
+### Docker smoke tests
+
+- Expose shared smoke tests through `workflow_call`. Keep direct PR and main triggers for inputs the build caller misses, such as `apps/make/docker.mk`, env files, proxy profiles, certificate scripts and test helpers.
+- Test the checkout with `make -C apps/<service>/docker start-dev-build` where available. Keep prebuilt image checks separate, as in [OCR](../../../.github/workflows/docker_smoke_ocr_service.yml).
+- Source the app's `.env` and use its variable names directly (`$$VAR` in Make recipes). Keep port and resource defaults there. Compose fallbacks are fine.
+- Reuse `health-check` where available. Pass retries and timeouts via `HEALTH_FLAGS`. For TLS, verify against the CA from [setup-docker-smoke-certs](../../../.github/actions/setup-docker-smoke-certs/action.yml).
+- Check a real operation. [JupyterHub](../../../.github/workflows/docker_smoke_jupyterhub.yml) uses `authentication.env` to log in and verify `/hub/api/user`. OCR processes a sample without credentials. Collect logs on failure and always tear down the stack.
+
+### Helm
+
+- In [build_helm_charts.yml](../../../.github/workflows/build_helm_charts.yml), add chart inputs outside `deployment/charts/` to both the shared `paths` filter and `extra_inputs`. For example, changes to `apps/pgsql/docker/init/` must select the PostgreSQL chart.
+- Only release tags publish. `helm-publish` waits for `helm-lint-test`. Some charts install with zero replicas in CI, and the separate runtime smoke workflows do not block publishing.
 - For Helm smoke tests, reuse [setup-helm-smoke](../../../.github/actions/setup-helm-smoke/action.yml) and the [diagnostics helper](../../../.github/scripts/helper_smoke_helm_diagnostics.sh). When moving a helper, check callers and path filters.
 
 ## Deployment layout
@@ -121,8 +138,8 @@ Run `make -C deployment help` for available commands. See the [deployment README
 
 **Community Edition (CE) is on hold pending a broader revision.** Leave `deployment/charts/ce/` unchanged, including generated files and dependency updates, until the user explicitly requests work on that chart.
 
-- **Service chart** — Under `deployment/charts/<service>/`, use `name: <service>` in `Chart.yaml` without adding a `-helm` suffix. See the [OCR chart](../../../deployment/charts/ocr-service/Chart.yaml).
-- **Chart rename** — Check references in CE dependencies, `Chart.lock` and `release-please-config.json`. The release component follows `helm-charts/<service>`.
+- **New service chart** — Under `deployment/charts/<service>/`, use `name: <service>` in `Chart.yaml` without adding a `-helm` suffix. See the [OCR chart](../../../deployment/charts/ocr-service/Chart.yaml).
+- **Chart rename** — Check references in CE dependencies, `Chart.lock` and `release-please-config.json`. The release component follows `helm-charts/<Chart.yaml name>`. Some existing names end in `-helm`.
 - **Service resources** — Check the chart's `templates/` and any `values.yaml`.
 - **CE dependency or override** — Check aliases and sources in the [umbrella chart](../../../deployment/charts/ce/Chart.yaml) and [CE values](../../../deployment/charts/ce/values.yaml). Follow the dependency for implementation changes.
 - **Generated values** — If `values.env.yaml` exists, trace its inputs through the [values renderer](../../../deployment/scripts/utils/render_helm_values.sh). Edit the template or source settings.
@@ -141,7 +158,7 @@ Run `make -C deployment help` for available commands. See the [deployment README
 
 Run the checks that apply to the files you changed.
 
-- [ ] **Workflows** — Run `actionlint` from the repository root. For image builds, check PR, main, release tag and manual runs. Only non-deletion pushes in the upstream repo and explicit manual publishes on main may push images.
+- [ ] **Workflows** — Run `actionlint` from the repository root. For Docker, verify PRs and default manual runs never publish. Only upstream pushes to `main` or matching release tags (excluding deletions) and explicit manual publishes on `main` may push images. Check that a failed smoke test skips every dependent build.
 - [ ] **Service env files** — Verify each `deployment/env/<filename>` is a symlink to the original app file with `readlink deployment/env/<filename>` and check the target exists.
 - [ ] **New stack** — Check that Git allows the app defaults with `git check-ignore -v --no-index apps/<service>/env/<service>.env`. See [PostgreSQL's ignore rules](../../../apps/pgsql/.gitignore).
 - [ ] **New stack** — Check that `make -C apps/<service>/docker help` lists the supported commands.

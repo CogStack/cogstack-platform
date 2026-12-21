@@ -4,7 +4,8 @@ description: >-
   Register apps, libraries and Helm charts with release-please in CogStack.
   Use when adding or updating a release path in release-please-config.json
   or .release-please-manifest.json, aligning publish workflows with release
-  tags, or keeping uv.lock in sync with release version bumps.
+  tags, troubleshooting Release Please runs, or keeping uv.lock in sync with
+  release version bumps.
 ---
 
 # Add to release-please
@@ -51,8 +52,8 @@ Use the existing `apps/cohorter` entry as a base for new packages. Set the key, 
 ### Helm charts
 
 - Use `deployment/charts/<service>` as the package key.
-- Match the `name` in `Chart.yaml` to the service directory exactly, as in the [OCR chart](../../../deployment/charts/ocr-service/Chart.yaml). Do not append `-helm`.
-- Set `component` to `helm-charts/<service>` so the workflow can select the chart by name.
+- For a new chart, match the `name` in `Chart.yaml` to the service directory, as in the [OCR chart](../../../deployment/charts/ocr-service/Chart.yaml). Do not append `-helm`.
+- Set `component` to `helm-charts/<Chart.yaml name>`. Preserve existing suffixes. For example, `deployment/charts/cohorter` releases as `helm-charts/cohorter-helm`.
 - Copy `changelog-sections` from the `deployment/charts/nginx` entry. Keep `feat`, `fix`, `build`, `refactor` and `revert` in that order.
 - Omit `extra-files`.
 
@@ -136,8 +137,14 @@ If a workflow still uses the old prefix, update the affected parts.
 
 - [ ] Both JSON files parse and use the same package key.
 - [ ] The manifest reflects a verified release or confirmed first-release settings.
-- [ ] For Helm, the directory and chart name both equal `<service>` and the component is `helm-charts/<service>`.
+- [ ] For Helm, the package key matches the chart directory and the component matches `helm-charts/<Chart.yaml name>`.
 - [ ] Helm changelog sections match the other charts.
 - [ ] For Python with `uv.lock`, the `extra-files` filter targets the local project's version.
 - [ ] For each publish workflow, test a sample tag against its trigger and verify the extracted version.
 - [ ] For Helm, verify the sample tag selects exactly one `Chart.yaml` by name.
+
+## Troubleshoot Release Please
+
+- **No release PR** — [release_packages.yml](../../../.github/workflows/release_packages.yml) runs on pushes to upstream `main`. Registration alone may produce no PR. Check for a [releasable commit](https://github.com/googleapis/release-please#step-1-ensure-releasable-units-are-merged) such as `feat` or `fix` affecting the package since its last release.
+- **Permission error** — Identify the failed operation in the log. Release Please uses the CogStack CI installation token. Keep `permissions: {}` for `GITHUB_TOKEN`. Check the app's Contents and Pull requests write access.
+- **Release creation denied** — If the target commit adds or modifies files under `.github/workflows/` relative to `main`, [GitHub requires Workflows write access](https://docs.github.com/en/rest/releases/releases#create-a-release). Check for [pending installation approval](https://docs.github.com/en/apps/maintaining-github-apps/modifying-a-github-app-registration#changing-the-permissions-of-a-github-app) with the organization owner. Reruns can open PRs and trigger publishing.
