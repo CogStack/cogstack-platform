@@ -3,66 +3,37 @@ kind: Pod
 metadata:
   name: "{{ include "medcat-service.fullname" . }}-test-acceptance"
   labels:
-    {{- include "medcat-service.labels" . | nindent 4 }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: test
   annotations:
     "helm.sh/hook": test
     "helm.sh/hook-weight": "2"
 spec:
+  restartPolicy: Never
+  {{- with .Values.imagePullSecrets }}
+  imagePullSecrets:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
   containers:
-    - name: curl-test
-      image: curlimages/curl:latest
-      securityContext:
-        runAsUser: 0
-      command: ["/bin/sh", "-c"]
-      env:
-        # Only assert the payload if we are using the default model packs. This is to avoid testing a model that doesnt have the concepts set.
-        - name: SHOULD_ASSERT_PAYLOAD
-          value: {{- if and (not .Values.model.downloadUrl)
-              (or
-                (eq .Values.env.APP_MEDCAT_MODEL_PACK "/cat/models/examples/example-medcat-v2-model-pack.zip")
-                (eq .Values.env.APP_MEDCAT_MODEL_PACK "/cat/models/examples/example-deid-model-pack.zip")
-              )
-            }} "true"{{- else }} "false"{{- end }}
-        - name: EXPECTED_ANNOTATION
-          value: "{{- if .Values.env.DEID_MODE -}}PATIENT{{- else -}}Kidney Failure{{- end -}}"
+    - name: process
+      image: {{ include "medcat-service.image" . | quote }}
+      imagePullPolicy: {{ .Values.image.pullPolicy }}
+      command: ["python", "-c"]
       args:
         - |
-          set -e
-          apk add --no-cache jq
+          import json
+          from urllib.request import Request, urlopen
 
-
-          api="{{ include "medcat-service.fullname" . }}:{{ .Values.service.port }}/api/process"
-          input_text="The patient was diagnosed with Kidney Failure"
-          input_payload="{\"content\":{\"text\":\"${input_text}\"}}"
-
-          echo "Calling POST $api with payload '$input_payload'"
-          http_code=$(curl -s -w "%{http_code}" -o /tmp/response_body -X POST "$api" \
-            -H 'Content-Type: application/json' \
-            --user-agent 'helm-test {{ .Chart.Name }}-v{{ .Chart.Version }}' \
-            -d "$input_payload")
-          actual=$(cat /tmp/response_body)
-
-          if [ "$http_code" != "200" ]; then
-            echo "Expected HTTP 200 OK, got $http_code"
-            echo "Response body: $actual"
-            exit 1
-          fi
-          echo "Response status: $http_code OK"
-
-          echo "Received result '$actual'"
-
-          actual_annotation=$(echo "$actual" | jq -r '.result.annotations[0]["0"].pretty_name')
-
-          if [ "$SHOULD_ASSERT_PAYLOAD" = "true" ]; then
-            echo "Expected Annotation is '${EXPECTED_ANNOTATION}'"
-
-            if [ "$actual_annotation" = "$EXPECTED_ANNOTATION" ]; then
-              echo "Service working and extracting annotations"
-            else
-              echo "Expected: $EXPECTED_ANNOTATION, Got: $actual_annotation"
-              echo -e "Actual response was:\n${actual}"
-              exit 1
-            fi
-          fi
-          echo "Passed acceptance test for medcat service"
-  restartPolicy: Never
+          url = "http://{{ include "medcat-service.fullname" . }}:{{ .Values.service.port }}/api/process"
+          text = "John had been diagnosed with acute Kidney Failure the week before"
+          data = json.dumps({"content": {"text": text}}).encode()
+          request = Request(url, data, {"Content-Type": "application/json"})
+          with urlopen(request, timeout=60) as response:
+              result = json.load(response)["result"]
+          {{- if not .Values.model.downloadUrl }}
+          {{- if eq .Values.env.APP_MEDCAT_MODEL_PACK "/cat/models/examples/example-medcat-v2-model-pack.zip" }}
+          assert any(a["pretty_name"] == "Kidney Failure" for a in result["annotations"][0].values()), result
+          {{- else if eq .Values.env.APP_MEDCAT_MODEL_PACK "/cat/models/examples/example-deid-model-pack.zip" }}
+          assert result["text"] in (text.replace("John", "[****]"), text.replace("John", "[PATIENT]")), result
+          {{- end }}
+          {{- end }}

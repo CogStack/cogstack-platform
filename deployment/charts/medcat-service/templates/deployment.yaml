@@ -44,7 +44,7 @@ spec:
           securityContext:
             {{- toYaml . | nindent 12 }}
           {{- end }}
-          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          image: {{ include "medcat-service.image" . | quote }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           ports:
             - name: http
@@ -59,7 +59,7 @@ spec:
           {{- range $key, $value := .Values.env }}
           {{- if ne $key "APP_MEDCAT_MODEL_PACK" }}
           - name: "{{ tpl $key $ }}"
-            value: "{{ tpl (print $value) $ }}"
+            value: {{ tpl (print $value) $ | quote }}
           {{- end }}
           {{- end }}
           {{- if .Values.model.downloadUrl }}
@@ -110,8 +110,9 @@ spec:
       {{- end }}
       {{- if .Values.model.downloadUrl }}
         - name: model-downloader
-          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
-          command: 
+          image: {{ include "medcat-service.image" . | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command:
             - sh
             - -c
             - |

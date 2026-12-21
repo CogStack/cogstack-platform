@@ -12,9 +12,7 @@ volumes:
 
 extraInitContainers:
   - name: custom-init-container
-    image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
-    # For demo purposes - copy the exmple model pack and reference under new path.
-    # This demonstrates that we can run any custom code desired to get a model pack.
+    image: '{{ include "medcat-service.image" . }}'
     command:
       [
         "sh",
