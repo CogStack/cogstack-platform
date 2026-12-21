@@ -29,17 +29,17 @@ spec:
       labels:
         app: cogstack-nifi
     spec:
-      {{- with .Values.allowedNodes }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
       affinity:
-        nodeAffinity:
-          requiredDuringSchedulingIgnoredDuringExecution:
-            nodeSelectorTerms:
-              {{- range . }}
-              - matchFields:
-                  - key: metadata.name
-                    operator: In
-                    values: [{{ . | quote }}]
-              {{- end }}
+        {{- toYaml . | nindent 8 }}
       {{- end }}
       securityContext:
         {{- toYaml .Values.podSecurityContext | nindent 8 }}

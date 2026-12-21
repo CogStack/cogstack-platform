@@ -2,7 +2,9 @@ nameOverride: ""
 fullnameOverride: ""
 
 replicaCount: 1
-allowedNodes: []
+nodeSelector: {}
+tolerations: []
+affinity: {}
 
 image:
   repository: cogstacksystems/nifi

@@ -17,10 +17,43 @@ fi
 . "$env_file"
 set +a
 
+# Return a Kubernetes affinity object as inline JSON for the YAML template.
+render_affinity() {
+    local whitelist="${1}_K3S_WHITELIST" blacklist="${1}_K3S_BLACKLIST"
+    local setting operator
+    if [[ -n "${!whitelist}" && -n "${!blacklist}" ]]; then
+        printf 'Set only one of %s and %s.\n' "$whitelist" "$blacklist" >&2
+        return 1
+    elif [[ -n "${!whitelist}" ]]; then
+        setting=$whitelist
+        operator=In
+    elif [[ -n "${!blacklist}" ]]; then
+        setting=$blacklist
+        operator=NotIn
+    else
+        echo '{}'
+        return
+    fi
+
+    jq -cn --arg setting "$setting" --arg list "${!setting}" --arg operator "$operator" \
+        --argjson replicas "${2:-1}" '
+        $list | split(",") | map(gsub("^[ \t]+|[ \t]+$"; ""))
+        | map(if test("\\A[a-zA-Z0-9]([-a-zA-Z0-9_.]{0,61}[a-zA-Z0-9])?\\z") then .
+              else error("Invalid kubernetes.io/hostname label in \($setting): \(tojson)") end)
+        | if $operator == "In" and (unique | length) < $replicas then
+            error("\($setting) needs at least \($replicas) distinct hostnames for \($replicas) replicas")
+          else . end
+        | {key: "kubernetes.io/hostname", operator: $operator, values: .}
+        | {nodeAffinity: {requiredDuringSchedulingIgnoredDuringExecution: {
+            nodeSelectorTerms: [{matchExpressions: [.]}]
+          }}}
+    '
+}
+
 case "$service" in
     nifi)
-        node_setting=NIFI_K3S_WHITELIST
-        export NIFI_K3S_ALLOWED_NODES='[]'
+        NIFI_K3S_AFFINITY=$(render_affinity NIFI)
+        export NIFI_K3S_AFFINITY
         local_assets_path=${NIFI_K3S_LOCAL_ASSETS_PATH:-}
         local_assets_path=${local_assets_path//\'/\'\'}
         export NIFI_K3S_LOCAL_ASSETS_PATH_YAML="'$local_assets_path'"
@@ -30,32 +63,12 @@ case "$service" in
         fi
         ;;
     opensearch)
-        node_setting=OPENSEARCH_K3S_BLACKLIST
-        export OPENSEARCH_K3S_NODE_AFFINITY='{}'
+        # The upstream chart takes nodeAffinity separately from pod anti-affinity.
+        OPENSEARCH_K3S_NODE_AFFINITY=$(render_affinity OPENSEARCH "$OPENSEARCH_K3S_REPLICA_COUNT" |
+            jq -c '.nodeAffinity // {}')
+        export OPENSEARCH_K3S_NODE_AFFINITY
         ;;
-    *) node_setting= ;;
 esac
-
-if [ -n "$node_setting" ]; then
-    node_list="${!node_setting}"
-    IFS=$' ,\t' read -r -a nodes <<< "${node_list//$'\n'/ }"
-    if (( ${#nodes[@]} )); then
-        node_label='[a-z0-9]([a-z0-9-]*[a-z0-9])?'
-        for node in "${nodes[@]}"; do
-            if [[ ${#node} -gt 253 || ! "$node" =~ ^$node_label([.]$node_label)*$ ]]; then
-                printf 'Invalid Kubernetes node name in %s: %s\n' "$node_setting" "$node" >&2
-                exit 1
-            fi
-        done
-        if [ "$service" = nifi ]; then
-            printf -v names '"%s",' "${nodes[@]}"
-            NIFI_K3S_ALLOWED_NODES="[${names%,}]"
-        else
-            printf -v fields '{key: metadata.name, operator: NotIn, values: ["%s"]},' "${nodes[@]}"
-            OPENSEARCH_K3S_NODE_AFFINITY="{requiredDuringSchedulingIgnoredDuringExecution: {nodeSelectorTerms: [{matchFields: [${fields%,}]}]}}"
-        fi
-    fi
-fi
 
 chart="charts/$service"
 template="$chart/values.env.yaml"

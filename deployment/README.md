@@ -60,9 +60,9 @@ the `cogstack-nginx` Deployment after loading the Secret to use the new certific
 | `env/general.env` | `KUBE_NAMESPACE` (default `cogstack`), `CLUSTER_DOMAIN`, and optional `COGSTACK_PUBLIC_IP` for NAT or an external load balancer. |
 | `env/certificates.env` | `SECURITY_DIR`, `NGINX_TLS_SANS`, and certificate store passwords. |
 | `env/authentication.env` | NiFi login, OpenSearch account passwords, and `JUPYTERHUB_DUMMY_AUTH_PASSWORD` for the JupyterHub demo login. |
-| `env/nifi.env` | `NIFI_UID`, `NIFI_GID`, `NIFI_DOCKER_*` resources, `NIFI_INTERNAL_PORT`, `NIFI_K3S_WHITELIST`, `NIFI_K3S_STORAGE_CLASS`, and `NIFI_K3S_*_VOLUME_SIZE`. [NiFi storage settings](charts/nifi/README.md#persistent-configuration-and-data) |
+| `env/nifi.env` | `NIFI_UID`, `NIFI_GID`, `NIFI_DOCKER_*` resources, `NIFI_INTERNAL_PORT`, [node placement](charts/nifi/README.md#node-placement) (`NIFI_K3S_WHITELIST` or `NIFI_K3S_BLACKLIST`), `NIFI_K3S_STORAGE_CLASS`, and `NIFI_K3S_*_VOLUME_SIZE`. [NiFi storage settings](charts/nifi/README.md#persistent-configuration-and-data) |
 | `env/nginx.env` | Gateway listener (`NGINX_GATEWAY_PORT`), public hostnames and `NGINX_DOCKER_*` resources. |
-| `env/opensearch.env` | `OPENSEARCH_K3S_REPLICA_COUNT`, `OPENSEARCH_K3S_BLACKLIST`, `OPENSEARCH_K3S_VOLUME_SIZE`, `OPENSEARCH_K3S_STORAGE_CLASS`, `OPENSEARCH_DOCKER_*` resources, and `OPENSEARCH_LOG_LEVEL`. |
+| `env/opensearch.env` | `OPENSEARCH_K3S_REPLICA_COUNT`, [node placement](charts/opensearch/README.md#replicas) (`OPENSEARCH_K3S_WHITELIST` or `OPENSEARCH_K3S_BLACKLIST`), `OPENSEARCH_K3S_VOLUME_SIZE`, `OPENSEARCH_K3S_STORAGE_CLASS`, `OPENSEARCH_DOCKER_*` resources, and `OPENSEARCH_LOG_LEVEL`. |
 | `env/opensearch-dashboards.env` | `OPENSEARCH_DASHBOARDS_DOCKER_*` resources. |
 
 `make prepare` and the full install read login credentials from
