@@ -1,11 +1,11 @@
 name: docker_smoke_nifi
 
 on:
+  workflow_call:
   push:
     branches: [main]
     paths: &paths
       - 'apps/make/docker.mk'
-      - 'apps/nifi/**'
       - 'apps/nginx/**'
       - 'deployment/Makefile'
       - 'deployment/make/**'
@@ -43,10 +43,7 @@ jobs:
     timeout-minutes: 45
     env:
       COMPOSE_PROJECT_NAME: nifi-smoke-${{ github.run_id }}-${{ github.run_attempt }}
-      EXTRA_ENV_FILES: --env-file ../../../deployment/env/certificates.env
-      NIFI_DOCKER_CPU_MIN: '1'
-      NIFI_DOCKER_CPU_MAX: '2'
-      NIFI_DOCKER_RAM: 4g
+      NIFI_DEV_VOLUME_PREFIX: nifi-smoke-${{ github.run_id }}-${{ github.run_attempt }}_
 
     steps:
       - uses: actions/checkout@v7
@@ -55,7 +52,7 @@ jobs:
         with:
           stack: nifi
 
-      - name: Start NiFi and verify login
+      - name: Build NiFi and verify login
         run: |
           source ../../../deployment/env/authentication.env
           export SINGLE_USER_CREDENTIALS_USERNAME="${NIFI_SINGLE_USER_CREDENTIALS_USERNAME:?}"
@@ -63,8 +60,9 @@ jobs:
           export NIFI_SENSITIVE_PROPS_KEY
           printf '::add-mask::%s\n' "$SINGLE_USER_CREDENTIALS_PASSWORD" "${NIFI_SENSITIVE_PROPS_KEY:?}"
 
-          make start
-          bash ../../../.github/scripts/helper_smoke_nifi_login.sh https://127.0.0.1:8443
+          make start-dev-build
+          source ../env/nifi.env
+          bash ../../../.github/scripts/helper_smoke_nifi_login.sh "https://127.0.0.1:$NIFI_INTERNAL_PORT_NGINX"
 
       - name: Dump container logs
         if: failure()
@@ -77,4 +75,4 @@ jobs:
         if: always()
         run: |
           [[ -n "${SECURITY_DIR:-}" ]] || exit 0
-          docker compose down -v
+          make delete-dev-volumes

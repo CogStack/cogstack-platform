@@ -1,18 +1,20 @@
 name: docker_smoke_ocr_service
 
 on:
+  workflow_call:
+    inputs:
+      local-only:
+        type: boolean
   push:
     branches: [main]
-    paths: &paths
-      - "apps/make/docker.mk"
+    paths:
       - "apps/ocr-service/**"
-      - "deployment/env/authentication.env"
+      - "apps/make/docker.mk"
       - "deployment/env/general.env"
-      - ".github/workflows/test_ocr_service.yml"
-      - ".github/workflows/docker_build_ocr_service.yml"
-      - ".github/workflows/docker_smoke_ocr_service.yml"
   pull_request:
-    paths: *paths
+    paths:
+      - "apps/make/docker.mk"
+      - "deployment/env/general.env"
   workflow_dispatch:
 
 concurrency:
@@ -22,17 +24,13 @@ concurrency:
 permissions:
   contents: read
 
-env:
-  EXTRA_ENV_FILES: --env-file ../../../deployment/env/authentication.env
-  OCR_SERVICE_EXTERNAL_PORT: 8090
-  OCR_SERVICE_TEXT_ONLY_EXTERNAL_PORT: 8091
-
 defaults:
   run:
     working-directory: apps/ocr-service
 
 jobs:
   smoke:
+    if: inputs.local-only || github.event_name != 'push'
     runs-on: ubuntu-26.04
     timeout-minutes: 45
     steps:
@@ -45,21 +43,16 @@ jobs:
       - &health
         name: Wait for both OCR endpoints
         timeout-minutes: 10
-        run: |
-          for port in "$OCR_SERVICE_EXTERNAL_PORT" "$OCR_SERVICE_TEXT_ONLY_EXTERNAL_PORT"; do
-            echo "Checking OCR health on port $port"
-            curl -fsS --max-time 10 --retry 60 --retry-delay 10 --retry-all-errors \
-              "http://localhost:$port/api/health" >/dev/null
-          done
+        run: make -C docker health-check HEALTH_FLAGS="--max-time 10 --retry 60 --retry-delay 10 --retry-all-errors"
 
-      - name: Check info
-        run: curl -fsS "http://localhost:$OCR_SERVICE_EXTERNAL_PORT/api/info"
-
-      - name: Process sample text
+      - name: Check info and process sample text
         run: |
           set -euo pipefail
+          source env/ocr-service.env
+          api="http://localhost:$OCR_SERVICE_EXTERNAL_PORT/api"
+          curl -fsS "$api/info"
           response="$(curl -fsS -F file=@ocr_service/tests/resources/docs/generic/pat_id_1.txt \
-            "http://localhost:$OCR_SERVICE_EXTERNAL_PORT/api/process")"
+            "$api/process")"
           grep -q '"text"' <<< "$response" || { echo "Smoke test failed: missing text field"; exit 1; }
           grep -q "Bart Davidson" <<< "$response" || { echo "Smoke test failed: expected substring not found"; exit 1; }
 
@@ -68,7 +61,6 @@ jobs:
         run: |
           cd docker
           docker compose --env-file ../../../deployment/env/general.env \
-            --env-file ../../../deployment/env/authentication.env \
             --env-file ../env/ocr-service.env \
             -f docker-compose.base.yml -f docker-compose.dev.yml logs --no-color
 
@@ -77,7 +69,7 @@ jobs:
         run: make -C docker down-dev
 
   smoke-prebuilt-image:
-    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/ocr-service-v')
+    if: ${{ !inputs.local-only && github.event_name != 'pull_request' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 25
     steps:
