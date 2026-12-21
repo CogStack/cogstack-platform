@@ -42,9 +42,6 @@ jobs:
   smoke:
     runs-on: ubuntu-26.04
     timeout-minutes: 35
-    env:
-      EXTRA_ENV_FILES: --env-file ../../../deployment/env/authentication.env
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -58,30 +55,35 @@ jobs:
       - name: Generate the JupyterHub cookie secret
         run: make -C docker jupyter-generate-cookie-secret
 
-      - name: Build the development stack and check Hub health
+      - name: Build the development stack
+        run: make -C docker start-dev-build
+
+      - name: Check Hub health and admin login
         shell: bash
         run: |
           set -euo pipefail
-          make -C docker start-dev-build
           source env/jupyter-hub.env
+          source ../../deployment/env/authentication.env
+          printf '::add-mask::%s\n' "${JUPYTERHUB_DUMMY_AUTH_PASSWORD:?}"
+
           port=$JUPYTERHUB_INTERNAL_PORT
-          HUB_URL="https://jupyter.localhost:$port/hub/health"
-          request=(curl --noproxy '*' --resolve "jupyter.localhost:$port:127.0.0.1"
+          hub="https://jupyter.localhost:$port/hub"
+          cookies=$(mktemp)
+          trap 'rm -f "$cookies"' EXIT
+          xsrf_token() { awk '$6 == "_xsrf" {print $7}' "$cookies"; }
+          request=(curl -fsS --noproxy '*' --resolve "jupyter.localhost:$port:127.0.0.1"
             --cacert "$SECURITY_DIR/certificates/root/root-ca.pem" --max-time 10)
+          "${request[@]}" --retry 23 --retry-delay 10 --retry-all-errors "$hub/health" -o /dev/null
 
-          for attempt in {1..24}; do
-            code="$("${request[@]}" -sS -o /tmp/jupyterhub-health.html -w '%{http_code}' "$HUB_URL" || true)"
-            if [[ "${code}" == "200" ]]; then
-              echo "Smoke health check succeeded on attempt ${attempt} (HTTP ${code})."
-              exit 0
-            fi
-            echo "Health check attempt ${attempt}/24 failed (HTTP ${code:-n/a}); retrying in 10 seconds."
-            sleep 10
+          # FirstUseAuthenticator sets the password on the first login.
+          for login in first repeat; do
+            echo "Checking $login admin login"
+            "${request[@]}" -c "$cookies" "$hub/login" -o /dev/null
+            printf %s "$JUPYTERHUB_DUMMY_AUTH_PASSWORD" | "${request[@]}" -b "$cookies" -c "$cookies" \
+              --data-urlencode "_xsrf=$(xsrf_token)" -d username=admin --data-urlencode password@- "$hub/login" -o /dev/null
+            "${request[@]}" -b "$cookies" -H "X-XSRFToken: $(xsrf_token)" "$hub/api/user" |
+              jq -e '.name == "admin" and .admin == true'
           done
-
-          echo "Smoke health check did not succeed."
-          "${request[@]}" -v "$HUB_URL" || true
-          exit 1
 
       - name: Collect docker diagnostics on failure
         if: failure()
@@ -91,7 +93,6 @@ jobs:
           mkdir -p /tmp/docker-smoke
           cd docker
           compose=(docker compose --env-file ../../../deployment/env/general.env
-            --env-file ../../../deployment/env/authentication.env
             --env-file ../env/jupyter-hub.env -f docker-compose.base.yml -f docker-compose.dev.yml)
           "${compose[@]}" ps \
             > /tmp/docker-smoke/compose-ps.txt 2>&1 || true

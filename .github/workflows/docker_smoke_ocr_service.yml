@@ -6,7 +6,6 @@ on:
     paths: &paths
       - "apps/make/docker.mk"
       - "apps/ocr-service/**"
-      - "deployment/env/authentication.env"
       - "deployment/env/general.env"
       - ".github/workflows/test_ocr_service.yml"
       - ".github/workflows/docker_build_ocr_service.yml"
@@ -21,9 +20,6 @@ concurrency:
 
 permissions:
   contents: read
-
-env:
-  EXTRA_ENV_FILES: --env-file ../../../deployment/env/authentication.env
 
 defaults:
   run:
@@ -68,7 +64,6 @@ jobs:
         run: |
           cd docker
           docker compose --env-file ../../../deployment/env/general.env \
-            --env-file ../../../deployment/env/authentication.env \
             --env-file ../env/ocr-service.env \
             -f docker-compose.base.yml -f docker-compose.dev.yml logs --no-color
 
