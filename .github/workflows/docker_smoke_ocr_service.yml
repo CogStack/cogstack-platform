@@ -24,8 +24,6 @@ permissions:
 
 env:
   EXTRA_ENV_FILES: --env-file ../../../deployment/env/authentication.env
-  OCR_SERVICE_EXTERNAL_PORT: 8090
-  OCR_SERVICE_TEXT_ONLY_EXTERNAL_PORT: 8091
 
 defaults:
   run:
@@ -46,6 +44,8 @@ jobs:
         name: Wait for both OCR endpoints
         timeout-minutes: 10
         run: |
+          source env/ocr-service.env
+          echo "OCR_URL=http://localhost:$OCR_SERVICE_EXTERNAL_PORT" >> "$GITHUB_ENV"
           for port in "$OCR_SERVICE_EXTERNAL_PORT" "$OCR_SERVICE_TEXT_ONLY_EXTERNAL_PORT"; do
             echo "Checking OCR health on port $port"
             curl -fsS --max-time 10 --retry 60 --retry-delay 10 --retry-all-errors \
@@ -53,13 +53,13 @@ jobs:
           done
 
       - name: Check info
-        run: curl -fsS "http://localhost:$OCR_SERVICE_EXTERNAL_PORT/api/info"
+        run: curl -fsS "$OCR_URL/api/info"
 
       - name: Process sample text
         run: |
           set -euo pipefail
           response="$(curl -fsS -F file=@ocr_service/tests/resources/docs/generic/pat_id_1.txt \
-            "http://localhost:$OCR_SERVICE_EXTERNAL_PORT/api/process")"
+            "$OCR_URL/api/process")"
           grep -q '"text"' <<< "$response" || { echo "Smoke test failed: missing text field"; exit 1; }
           grep -q "Bart Davidson" <<< "$response" || { echo "Smoke test failed: expected substring not found"; exit 1; }
 

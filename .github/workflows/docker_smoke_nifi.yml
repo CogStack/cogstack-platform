@@ -44,9 +44,6 @@ jobs:
     env:
       COMPOSE_PROJECT_NAME: nifi-smoke-${{ github.run_id }}-${{ github.run_attempt }}
       NIFI_DEV_VOLUME_PREFIX: nifi-smoke-${{ github.run_id }}-${{ github.run_attempt }}_
-      NIFI_DOCKER_CPU_MIN: '1'
-      NIFI_DOCKER_CPU_MAX: '2'
-      NIFI_DOCKER_RAM: 4g
 
     steps:
       - uses: actions/checkout@v7
@@ -64,7 +61,8 @@ jobs:
           printf '::add-mask::%s\n' "$SINGLE_USER_CREDENTIALS_PASSWORD" "${NIFI_SENSITIVE_PROPS_KEY:?}"
 
           make start-dev-build
-          bash ../../../.github/scripts/helper_smoke_nifi_login.sh https://127.0.0.1:8443
+          source ../env/nifi.env
+          bash ../../../.github/scripts/helper_smoke_nifi_login.sh "https://127.0.0.1:$NIFI_INTERNAL_PORT_NGINX"
 
       - name: Dump container logs
         if: failure()

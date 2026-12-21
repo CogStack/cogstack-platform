@@ -44,7 +44,6 @@ jobs:
     timeout-minutes: 35
     env:
       EXTRA_ENV_FILES: --env-file ../../../deployment/env/authentication.env
-      JUPYTERHUB_INTERNAL_PORT: "8888"
 
     steps:
       - name: Checkout repository
@@ -64,6 +63,7 @@ jobs:
         run: |
           set -euo pipefail
           make -C docker start-dev-build
+          source env/jupyter-hub.env
           port=$JUPYTERHUB_INTERNAL_PORT
           HUB_URL="https://jupyter.localhost:$port/hub/health"
           request=(curl --noproxy '*' --resolve "jupyter.localhost:$port:127.0.0.1"
