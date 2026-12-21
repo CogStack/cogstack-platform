@@ -98,6 +98,10 @@ Run `make -C deployment helm-values nifi` to render `values.env.yaml` using
 `NIFI_K3S_WHITELIST` to comma-separated names from `kubectl get nodes` to
 populate `allowedNodes`. An empty list allows any otherwise eligible node.
 
+`make -C deployment install nifi` adds the cluster's public IPs to the proxy
+hosts at install time. For direct Helm installs, set `nifi.web_proxy_host`
+in a local values override to include any additional addresses.
+
 ## Resource names
 
 The `cogstack-nifi` StatefulSet uses `cogstack-nifi-headless` for pod DNS. NGINX

@@ -1,6 +1,14 @@
 repos:
   - repo: local
     hooks:
+      - id: nifi-proxy-hosts
+        name: Check NiFi proxy hosts match nifi.env
+        language: system
+        files: '^(apps/nifi/env/nifi\.env|deployment/charts/nifi/values\.yaml)$'
+        pass_filenames: false
+        entry: >-
+          bash -c 'source apps/nifi/env/nifi.env &&
+          grep -Fxq "  web_proxy_host: $NIFI_WEB_PROXY_HOST" deployment/charts/nifi/values.yaml'
       - id: helm-docs-container
         name: Update templated Helm READMEs
         language: docker_image
