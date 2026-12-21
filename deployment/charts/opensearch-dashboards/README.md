@@ -13,8 +13,13 @@ reuses it on subsequent runs. Load this Secret before the OpenSearch bootstrap
 to share the `kibanaserver` password. If OpenSearch is already initialized, use
 its current `kibanaserver` password.
 
+Dashboards has its own [node placement](../../README.md#node-placement).
+Set `OPENSEARCH_DASHBOARDS_K3S_WHITELIST` or `OPENSEARCH_DASHBOARDS_K3S_BLACKLIST`
+in `deployment/env/opensearch-dashboards.env` before rendering.
+
 ```bash
 make -C deployment k3s-load-auth opensearch-dashboards
+make -C deployment helm-values opensearch-dashboards
 make -C deployment install opensearch-dashboards
 ```
 

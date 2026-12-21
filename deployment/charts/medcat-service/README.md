@@ -10,6 +10,7 @@ From the repository root, deploy to the platform namespace (default `cogstack`).
 
 ```sh
 make -C deployment setup-k3s-namespace
+make -C deployment helm-values medcat-service
 make -C deployment install medcat-service
 helm test medcat-service -n cogstack --logs
 ```
@@ -26,6 +27,9 @@ To open the demo UI and API documentation for the platform install, run
 [the demo](http://localhost:5000) or [the API docs](http://localhost:5000/docs).
 
 ## Configure
+
+Use `MEDCAT_SERVICE_K3S_WHITELIST` or `MEDCAT_SERVICE_K3S_BLACKLIST` for
+[node placement](../../README.md#node-placement).
 
 The chart and Compose share the image, model pack, internal port, logging and worker
 defaults from `apps/medcat-service/env/medcat-service.env`. After editing that file

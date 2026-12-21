@@ -1,0 +1,9 @@
+# Only for the disposable chart-testing cluster, which has no operator or TLS Secret.
+openbao:
+  global:
+    tlsDisable: true
+  server:
+    dev:
+      enabled: true
+    volumes: []
+    volumeMounts: []

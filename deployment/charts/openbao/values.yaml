@@ -1,0 +1,35 @@
+openbao:
+  global:
+    tlsDisable: false
+  injector:
+    enabled: false
+  server:
+    affinity: '{}'
+    image:
+      registry: docker.io
+    updateStrategyType: RollingUpdate
+    authDelegator:
+      enabled: false
+    dataStorage:
+      enabled: true
+    volumes:
+      - name: tls
+        secret:
+          secretName: openbao-tls
+    volumeMounts:
+      - name: tls
+        mountPath: /openbao/tls
+        readOnly: true
+    standalone:
+      enabled: true
+      config: |
+        ui = true
+        listener "tcp" {
+          address = "[::]:8200"
+          cluster_address = "[::]:8201"
+          tls_cert_file = "/openbao/tls/tls.crt"
+          tls_key_file = "/openbao/tls/tls.key"
+        }
+        storage "raft" {
+          path = "/openbao/data"
+        }

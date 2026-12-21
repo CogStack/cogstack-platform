@@ -1,5 +1,8 @@
 # OpenBao
 
+For K3s, see the [OpenBao Helm chart](../../deployment/charts/openbao/README.md)
+for TLS, storage and hostname placement.
+
 The Docker Compose stack runs OpenBao in an in-memory development mode or as a
 persistent server with TLS and Raft storage.
 
