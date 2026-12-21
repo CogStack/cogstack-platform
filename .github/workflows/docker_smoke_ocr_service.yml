@@ -2,13 +2,19 @@ name: docker_smoke_ocr_service
 
 on:
   workflow_call:
+    inputs:
+      local-only:
+        type: boolean
   push:
     branches: [main]
-    paths: &paths
+    paths:
+      - "apps/ocr-service/**"
       - "apps/make/docker.mk"
       - "deployment/env/general.env"
   pull_request:
-    paths: *paths
+    paths:
+      - "apps/make/docker.mk"
+      - "deployment/env/general.env"
   workflow_dispatch:
 
 concurrency:
@@ -24,6 +30,7 @@ defaults:
 
 jobs:
   smoke:
+    if: inputs.local-only || github.event_name != 'push'
     runs-on: ubuntu-26.04
     timeout-minutes: 45
     steps:
@@ -62,7 +69,7 @@ jobs:
         run: make -C docker down-dev
 
   smoke-prebuilt-image:
-    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
+    if: ${{ !inputs.local-only && github.event_name != 'pull_request' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 25
     steps:
