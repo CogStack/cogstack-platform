@@ -74,6 +74,52 @@ for NiFi, `OPENSEARCH_KIBANA_PASSWORD` for the Dashboards service account, and
 The NiFi loader prompts if its password is empty or still uses the checked-in
 Compose sample.
 
+### Node placement
+
+Run `kubectl get nodes -L kubernetes.io/hostname` and copy values from the
+**HOSTNAME** column. In each service's env file, set one comma-separated
+list. A whitelist allows only those hosts. A blacklist excludes those hosts
+and allows newly added hosts by default. Leave both empty to allow all
+otherwise eligible hosts.
+
+| Chart and settings file | Whitelist | Blacklist |
+| --- | --- | --- |
+| [nifi](env/nifi.env) | `NIFI_K3S_WHITELIST` | `NIFI_K3S_BLACKLIST` |
+| [pgsql](env/pgsql.env) | `PGSQL_K3S_WHITELIST` | `PGSQL_K3S_BLACKLIST` |
+| [opensearch](env/opensearch.env) | `OPENSEARCH_K3S_WHITELIST` | `OPENSEARCH_K3S_BLACKLIST` |
+| [opensearch-dashboards](env/opensearch-dashboards.env) | `OPENSEARCH_DASHBOARDS_K3S_WHITELIST` | `OPENSEARCH_DASHBOARDS_K3S_BLACKLIST` |
+| [jupyter-hub](env/jupyter-hub.env) | `JUPYTER_HUB_K3S_WHITELIST` | `JUPYTER_HUB_K3S_BLACKLIST` |
+| [medcat-trainer](env/medcat-trainer.env) | `MEDCAT_TRAINER_K3S_WHITELIST` | `MEDCAT_TRAINER_K3S_BLACKLIST` |
+| [medcat-service](env/medcat-service.env) | `MEDCAT_SERVICE_K3S_WHITELIST` | `MEDCAT_SERVICE_K3S_BLACKLIST` |
+| [ocr-service](env/ocr-service.env) | `OCR_SERVICE_K3S_WHITELIST` | `OCR_SERVICE_K3S_BLACKLIST` |
+| [observability](env/observability.env) | `OBSERVABILITY_K3S_WHITELIST` | `OBSERVABILITY_K3S_BLACKLIST` |
+| [openbao](env/openbao.env) | `OPENBAO_K3S_WHITELIST` | `OPENBAO_K3S_BLACKLIST` |
+
+For example, pin PostgreSQL to a single host by setting
+`PGSQL_K3S_WHITELIST=db-01` in `env/pgsql.env`. To keep OCR off both database
+hosts, set `OCR_SERVICE_K3S_BLACKLIST=db-01,db-02` in `env/ocr-service.env`.
+After editing, render and upgrade each affected chart from `deployment/`.
+
+```bash
+make helm-values pgsql && make install pgsql
+make helm-values ocr-service && make install ocr-service
+kubectl -n cogstack get pods -o wide
+```
+
+`make helm-values` replaces the chart's `values.yaml`. It rejects conflicting
+lists, empty entries and invalid labels. An individual `make install <chart>`
+uses the rendered file. Helm overrides can change the generated affinity.
+
+These rules use required node affinity. If no eligible host can mount a pod's
+volumes, the pod stays Pending. Check that a single hostname is unique before
+pinning a workload. Changing a node label does not evict a running pod.
+OpenSearch requires at least one distinct eligible hostname per replica.
+
+The list applies to the whole release, including new JupyterHub notebooks
+and MedCAT Trainer's bundled database, Solr and ZooKeeper. Observability also
+restricts Node Exporter, so it only collects host metrics on eligible nodes.
+Standalone PostgreSQL and OpenSearch Dashboards have independent lists.
+
 ## Install the applications
 
 Run `make prepare` to render values and apply Kubernetes configuration for both
@@ -88,6 +134,8 @@ stacks in a separate step. For chart-specific prerequisites, see the
 | `make install nginx` | The HTTPS gateway for the backends you deploy. |
 | `make install opensearch` | The OpenSearch cluster and its REST API. |
 | `make install opensearch-dashboards` | Dashboards. Install OpenSearch first. |
+| `make install observability` | The [monitoring stack](charts/observability/README.md), including Grafana and Prometheus. |
+| `make install openbao` | A [persistent OpenBao server](charts/openbao/README.md). Prepare TLS first, then initialize and unseal it. |
 
 `HELM_TIMEOUT` defaults to `10m`. Set `HELM_VALUES` to a path or `-` for
 standard input. For `make install opensearch-stack`, the override applies to Dashboards.

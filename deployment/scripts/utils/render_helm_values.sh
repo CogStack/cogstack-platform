@@ -50,10 +50,18 @@ render_affinity() {
     '
 }
 
+# Chart names map to the same prefix in the env file and values template.
+prefix=$(printf '%s' "$service" | LC_ALL=C tr '[:lower:]-' '[:upper:]_')
+minimum_hosts=1
+if [[ "$service" == opensearch ]]; then
+    # Hard pod anti-affinity requires a distinct hostname per replica.
+    minimum_hosts=$OPENSEARCH_K3S_REPLICA_COUNT
+fi
+affinity=$(render_affinity "$prefix" "$minimum_hosts")
+export "${prefix}_K3S_AFFINITY=$affinity"
+
 case "$service" in
     nifi)
-        NIFI_K3S_AFFINITY=$(render_affinity NIFI)
-        export NIFI_K3S_AFFINITY
         local_assets_path=${NIFI_K3S_LOCAL_ASSETS_PATH:-}
         local_assets_path=${local_assets_path//\'/\'\'}
         export NIFI_K3S_LOCAL_ASSETS_PATH_YAML="'$local_assets_path'"
@@ -64,9 +72,41 @@ case "$service" in
         ;;
     opensearch)
         # The upstream chart takes nodeAffinity separately from pod anti-affinity.
-        OPENSEARCH_K3S_NODE_AFFINITY=$(render_affinity OPENSEARCH "$OPENSEARCH_K3S_REPLICA_COUNT" |
-            jq -c '.nodeAffinity // {}')
+        OPENSEARCH_K3S_NODE_AFFINITY=$(jq -c '.nodeAffinity // {}' <<< "$affinity")
         export OPENSEARCH_K3S_NODE_AFFINITY
+        ;;
+    jupyter-hub)
+        # KubeSpawner takes a list of terms. The core deployments take a pod spec.
+        JUPYTER_HUB_K3S_USER_TERMS=$(jq -c '
+            .nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms // []
+        ' <<< "$affinity")
+        export JUPYTER_HUB_K3S_USER_TERMS
+        export JUPYTER_HUB_K3S_CORE_POD_SPEC='{}'
+        export JUPYTER_HUB_K3S_CORE_PURPOSE=prefer
+        if [[ "$affinity" != '{}' ]]; then
+            # Put the existing soft preference and our hard rule in one affinity field.
+            JUPYTER_HUB_K3S_CORE_PURPOSE=ignore
+            JUPYTER_HUB_K3S_CORE_POD_SPEC=$(jq -c '
+                .nodeAffinity.preferredDuringSchedulingIgnoredDuringExecution = [{
+                    weight: 100, preference: {matchExpressions: [
+                        {key: "hub.jupyter.org/node-purpose", operator: "In", values: ["core"]}
+                    ]}
+                }] | {affinity: .}
+            ' <<< "$affinity")
+        fi
+        ;;
+    observability)
+        # Node Exporter replaces its default terms when supplied a custom list.
+        # Keep its virtual-node exclusions in the same term (logical AND).
+        OBSERVABILITY_K3S_EXPORTER_AFFINITY=$(jq -c '
+            if .nodeAffinity then
+                .nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms[].matchExpressions += [
+                    {key: "eks.amazonaws.com/compute-type", operator: "NotIn", values: ["fargate"]},
+                    {key: "type", operator: "NotIn", values: ["virtual-kubelet"]}
+                ]
+            else . end
+        ' <<< "$affinity")
+        export OBSERVABILITY_K3S_EXPORTER_AFFINITY
         ;;
 esac
 

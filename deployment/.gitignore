@@ -10,6 +10,7 @@
 !/env/nginx.env
 !/env/nifi.env
 !/env/openbao.env
+!/env/observability.env
 !/env/opensearch.env
 !/env/opensearch-dashboards.env
 !/env/ocr-service.env

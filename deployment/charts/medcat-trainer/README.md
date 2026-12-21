@@ -27,6 +27,12 @@ in Django Admin (`/admin/`).
 The standard platform release exposes its HTTP and API ports through the
 `medcat-trainer` Service.
 
+For [node placement](../../README.md#node-placement), set
+`MEDCAT_TRAINER_K3S_WHITELIST` or `MEDCAT_TRAINER_K3S_BLACKLIST` in
+`deployment/env/medcat-trainer.env`. Run `make -C deployment helm-values medcat-trainer`
+before installing. The list covers Trainer, its bundled PostgreSQL, Solr,
+ZooKeeper and the optional Solr collection job.
+
 ## Configuration
 
 See these values for common configurations to change:

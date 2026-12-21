@@ -22,6 +22,10 @@ spec:
         app.kubernetes.io/name: pgsql
         app.kubernetes.io/instance: {{ .Release.Name | quote }}
     spec:
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       containers:
         - name: postgres
           image: {{ .Values.image | quote }}

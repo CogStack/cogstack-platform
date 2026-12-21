@@ -10,8 +10,8 @@ on:
       - "deployment/charts/**"
       - "deployment/scripts/utils/render_helm_values.sh"
       - "deployment/scripts/tests/test_node_affinity.py"
-      - "apps/nifi/env/nifi.env"
-      - "apps/opensearch/env/opensearch.env"
+      - "deployment/env/*.env"
+      - "apps/*/env/*.env"
       - "apps/opensearch/config/opensearch.yml"
       - "apps/opensearch/security/**"
       - "apps/pgsql/docker/init/**"
@@ -93,6 +93,10 @@ jobs:
           import yaml
 
           outputs = {}
+          placement_charts = {
+              "jupyter-hub", "medcat-service", "medcat-trainer", "nifi", "observability",
+              "ocr-service", "openbao", "opensearch", "opensearch-dashboards", "pgsql",
+          }
           if os.environ["GITHUB_REF_TYPE"] == "tag":
               # Release tags use the Chart.yaml name, which can differ from the folder.
               tag = os.environ["GITHUB_REF_NAME"]
@@ -124,15 +128,14 @@ jobs:
                       ".github/linters/ct.yaml",
                       ".github/scripts/helper_helm_build_dependencies.py",
                   ],
-                  "nifi": ["apps/nifi/env/nifi.env", *placement_inputs],
-                  "opensearch": [
-                      "apps/opensearch/config/opensearch.yml",
-                      "apps/opensearch/security",
-                      "apps/opensearch/env/opensearch.env",
-                      *placement_inputs,
-                  ],
+                  "opensearch": ["apps/opensearch/config/opensearch.yml", "apps/opensearch/security"],
+                  "opensearch-dashboards": ["apps/opensearch/env/opensearch.env"],
                   "pgsql": ["apps/pgsql/docker/init"],
               }
+              for service in placement_charts:
+                  extra_inputs.setdefault(service, []).extend([
+                      f"apps/{service}/env/{service}.env", f"deployment/env/{service}.env", *placement_inputs,
+                  ])
               for chart, paths in extra_inputs.items():
                   diff = ["git", "diff", "--name-only", "--no-renames", os.environ["DIFF_BASE"], "HEAD", "--", *paths]
                   if subprocess.check_output(diff):
@@ -141,6 +144,7 @@ jobs:
 
           # HAPI FHIR requires an external database Secret and cannot scale to zero.
           outputs["lint"] = ",".join(charts)
+          outputs["placement"] = " ".join(sorted(placement_charts.intersection(Path(c).name for c in charts)))
           outputs["install"] = ",".join(c for c in charts if Path(c).name != "hapi-fhir")
           with open(os.environ["GITHUB_OUTPUT"], "a") as output:
               for key, value in outputs.items():
@@ -151,18 +155,16 @@ jobs:
         working-directory: .
         env:
           CHARTS: ${{ steps.charts.outputs.lint }}
+          SERVICES: ${{ steps.charts.outputs.placement }}
         run: |
           IFS=, read -r -a charts <<< "$CHARTS"
           .github/scripts/helper_helm_build_dependencies.py "${charts[@]}"
           ct lint --config .github/linters/ct.yaml --charts "$CHARTS"
-          for chart in "${charts[@]}"; do
-            case "$chart" in
-              deployment/charts/nifi|deployment/charts/opensearch)
-                command -v envsubst >/dev/null || sudo apt-get install -y gettext-base
-                python3 deployment/scripts/tests/test_node_affinity.py "${chart##*/}"
-                ;;
-            esac
-          done
+          if [[ -n "$SERVICES" ]]; then
+            command -v envsubst >/dev/null || sudo apt-get install -y gettext-base
+            read -r -a services <<< "$SERVICES"
+            python3 deployment/scripts/tests/test_node_affinity.py "${services[@]}"
+          fi
 
       - name: Create kind cluster
         if: steps.charts.outputs.install != ''

@@ -21,8 +21,9 @@ make -C deployment helm-values pgsql
 make -C deployment install pgsql
 ```
 
-`helm-values` reads the image, database name, and sample settings from
-`deployment/env/pgsql.env`.
+`helm-values` reads the image, database name, sample settings and
+[node placement](../../README.md#node-placement) from `deployment/env/pgsql.env`.
+Set `PGSQL_K3S_WHITELIST` or `PGSQL_K3S_BLACKLIST` before rendering.
 Use a Helm values override to set `persistence.size` and
 `persistence.storageClassName` before installing. The StatefulSet retains the
 data claim when removed with `make -C deployment uninstall pgsql`.

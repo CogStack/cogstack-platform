@@ -11,6 +11,7 @@ spec:
   backoffLimit: 3
   template:
     spec:
+      {{- include "medcat-trainer.placement" $ | nindent 6 }}
       automountServiceAccountToken: false
       restartPolicy: Never
       containers:
