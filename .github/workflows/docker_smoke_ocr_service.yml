@@ -39,23 +39,16 @@ jobs:
       - &health
         name: Wait for both OCR endpoints
         timeout-minutes: 10
-        run: |
-          source env/ocr-service.env
-          echo "OCR_URL=http://localhost:$OCR_SERVICE_EXTERNAL_PORT" >> "$GITHUB_ENV"
-          for port in "$OCR_SERVICE_EXTERNAL_PORT" "$OCR_SERVICE_TEXT_ONLY_EXTERNAL_PORT"; do
-            echo "Checking OCR health on port $port"
-            curl -fsS --max-time 10 --retry 60 --retry-delay 10 --retry-all-errors \
-              "http://localhost:$port/api/health" >/dev/null
-          done
+        run: make -C docker health-check HEALTH_FLAGS="--max-time 10 --retry 60 --retry-delay 10 --retry-all-errors"
 
-      - name: Check info
-        run: curl -fsS "$OCR_URL/api/info"
-
-      - name: Process sample text
+      - name: Check info and process sample text
         run: |
           set -euo pipefail
+          source env/ocr-service.env
+          api="http://localhost:$OCR_SERVICE_EXTERNAL_PORT/api"
+          curl -fsS "$api/info"
           response="$(curl -fsS -F file=@ocr_service/tests/resources/docs/generic/pat_id_1.txt \
-            "$OCR_URL/api/process")"
+            "$api/process")"
           grep -q '"text"' <<< "$response" || { echo "Smoke test failed: missing text field"; exit 1; }
           grep -q "Bart Davidson" <<< "$response" || { echo "Smoke test failed: expected substring not found"; exit 1; }
 
