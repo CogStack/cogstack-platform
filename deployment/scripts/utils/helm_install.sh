@@ -59,7 +59,16 @@ case "$chart_name" in
         ;;
 esac
 
-if [ "$chart_name" = opensearch ]; then
+if [ "$chart_name" = nifi ]; then
+    . ./env/nifi.env
+    . scripts/utils/discover_public_ips.sh
+    if [ -n "$public_ips" ]; then
+        proxy_values=$(mktemp)
+        trap 'rm -f -- "$proxy_values"' EXIT
+        jq -n '{nifi: {web_proxy_host: env.NIFI_WEB_PROXY_HOST}}' > "$proxy_values"
+        args+=(-f "$proxy_values")
+    fi
+elif [ "$chart_name" = opensearch ]; then
     args+=(--set-file "opensearch.config.opensearch\.yml=$chart/config/opensearch.yml")
 fi
 if [ -n "${HELM_VALUES:-}" ]; then args+=(-f "$HELM_VALUES"); fi

@@ -181,6 +181,57 @@
                 { "type": "revert", "section": "Reverts" }
             ]
         },
+        "deployment/charts/opensearch": {
+            "release-type": "helm",
+            "component": "helm-charts/opensearch",
+            "initial-version": "0.1.0",
+            "changelog-path": "CHANGELOG.md",
+            "bump-minor-pre-major": false,
+            "bump-patch-for-minor-pre-major": false,
+            "draft": false,
+            "prerelease": false,
+            "changelog-sections": [
+                { "type": "feat", "section": "Features" },
+                { "type": "fix", "section": "Bug Fixes" },
+                { "type": "build", "section": "Dependencies" },
+                { "type": "refactor", "section": "Code Refactoring" },
+                { "type": "revert", "section": "Reverts" }
+            ]
+        },
+        "deployment/charts/opensearch-dashboards": {
+            "release-type": "helm",
+            "component": "helm-charts/opensearch-dashboards",
+            "initial-version": "0.1.0",
+            "changelog-path": "CHANGELOG.md",
+            "bump-minor-pre-major": false,
+            "bump-patch-for-minor-pre-major": false,
+            "draft": false,
+            "prerelease": false,
+            "changelog-sections": [
+                { "type": "feat", "section": "Features" },
+                { "type": "fix", "section": "Bug Fixes" },
+                { "type": "build", "section": "Dependencies" },
+                { "type": "refactor", "section": "Code Refactoring" },
+                { "type": "revert", "section": "Reverts" }
+            ]
+        },
+        "deployment/charts/pgsql": {
+            "release-type": "helm",
+            "component": "helm-charts/pgsql",
+            "initial-version": "0.1.0",
+            "changelog-path": "CHANGELOG.md",
+            "bump-minor-pre-major": false,
+            "bump-patch-for-minor-pre-major": false,
+            "draft": false,
+            "prerelease": false,
+            "changelog-sections": [
+                { "type": "feat", "section": "Features" },
+                { "type": "fix", "section": "Bug Fixes" },
+                { "type": "build", "section": "Dependencies" },
+                { "type": "refactor", "section": "Code Refactoring" },
+                { "type": "revert", "section": "Reverts" }
+            ]
+        },
         "apps/cohorter": {
             "release-type": "simple",
             "component": "cohorter",
