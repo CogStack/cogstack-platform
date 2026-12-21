@@ -3,84 +3,57 @@ name: docker_build_observability
 on:
   push:
     branches: [main]
-    tags:
-      - "v*.*.*" # e.g., v0.1.1
-    paths:
-      - "apps/observability/**"
-      - "apps/nginx/**"
-      - ".github/workflows/docker_build_observability.yml"
+    tags: ['v*.*.*']
+    paths: &paths
+      - 'apps/observability/**'
+      - 'apps/nginx/**'
+      - '.github/workflows/docker_build_observability.yml'
+      - '.github/workflows/docker_build_multiarch.yml'
   pull_request:
-    paths:
-      - "apps/observability/**"
-      - "apps/nginx/**"
-      - ".github/workflows/docker_build_observability.yml"
+    paths: *paths
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish to Docker Hub (main only)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
-  docker:
-    runs-on: ubuntu-26.04
-    if: github.event.pull_request.user.login != 'dependabot[bot]' && github.repository == 'CogStack/cogstack-platform'
-    strategy:
-      matrix: # This should be replaced with Docker Bake instead
-        include:
-          - name: prometheus
-            context: apps/observability/prometheus
-            dockerfile: apps/observability/prometheus/Dockerfile.prometheus
-            image: cogstacksystems/observability-prometheus
-          - name: grafana
-            context: apps/observability/grafana
-            dockerfile: apps/observability/grafana/Dockerfile
-            image: cogstacksystems/observability-grafana
-          - name: alloy
-            context: apps/observability/grafana-alloy
-            dockerfile: apps/observability/grafana-alloy/Dockerfile
-            image: cogstacksystems/observability-alloy
-    steps:
-      - name: Checkout branch
-        uses: actions/checkout@v7
+  build:
+    needs: smoke
+    uses: ./.github/workflows/docker_build_multiarch.yml
+    with:
+      publish-on-dispatch: ${{ inputs.publish || false }}
+      app: observability
+      timeout-minutes: 20
+      provenance: mode=max
+      images: |
+        [
+          {"name":"observability-prometheus", "context":"prometheus", "dockerfile":"Dockerfile.prometheus"},
+          {"name":"observability-grafana", "context":"grafana"},
+          {"name":"observability-alloy", "context":"grafana-alloy"}
+        ]
+      manifest-tags: |
+        type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') }}
+        type=ref,event=branch
+        type=ref,event=tag
+        type=ref,event=pr
+        type=sha
+    secrets:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Login to DockerHub
-        if: github.event_name != 'pull_request'
-        uses: docker/login-action@v4
-        with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-
-      - name: Extract metadata (tags, labels) for Docker
-        id: meta
-        uses: docker/metadata-action@v6
-        with:
-          images: ${{ matrix.image }}
-          tags: |
-            # set latest tag for default branch
-            type=raw,value=latest,enable={{is_default_branch}}
-            # Include all default tags
-            type=schedule
-            type=ref,event=branch
-            type=ref,event=tag
-            type=ref,event=pr
-            type=sha
-      - name: Build and push Docker image
-        id: push
-        uses: docker/build-push-action@v7
-        with:
-          context: ${{ matrix.context }}
-          file: ${{ matrix.dockerfile }}
-          push: ${{ github.event_name != 'pull_request' }}
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha,scope=observability-${{ matrix.name }}
-          cache-to: type=gha,scope=observability-${{ matrix.name }},mode=max
-
-  test-observability-quickstart-scripts:
-    needs: docker
-    runs-on: ubuntu-26.04
+  smoke:
     name: Smoke-test observability Compose
+    if: github.repository == 'CogStack/cogstack-platform' && !github.event.deleted
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    concurrency:
+      group: ${{ github.workflow }}-smoke-${{ github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     defaults:
       run:
         working-directory: apps/observability/docker
@@ -88,11 +61,11 @@ jobs:
       OBSERVABILITY_NGINX_IMAGE: cogstacksystems/nginx:test
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
-      - name: Set up Python
-        uses: actions/setup-python@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
           cache: pip
@@ -104,14 +77,8 @@ jobs:
       - name: Start and check the Compose stack
         run: |
           export OBSERVABILITY_IMAGE_TAG="sha-${GITHUB_SHA::7}"
-          services=(nginx)
-          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
-            services+=(alloy prometheus grafana)
-          fi
-          docker compose -f docker-compose.base.yml -f docker-compose.dev.yml build "${services[@]}"
-
           trap 'docker compose down -v' EXIT
-          docker compose up -d
+          docker compose -f docker-compose.base.yml -f docker-compose.dev.yml up -d --build
           if ! python -u test/health-check.py; then
             docker compose ps --all
             docker compose logs --no-color --tail=100

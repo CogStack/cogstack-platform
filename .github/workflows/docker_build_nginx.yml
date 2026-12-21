@@ -21,7 +21,11 @@ permissions:
   contents: read
 
 jobs:
+  smoke:
+    uses: ./.github/workflows/docker_smoke_opensearch.yml
+
   docker:
+    needs: smoke
     uses: ./.github/workflows/docker_build_multiarch.yml
     with:
       publish-on-dispatch: ${{ inputs.publish || false }}

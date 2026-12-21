@@ -1,13 +1,13 @@
 name: docker_smoke_opensearch
 
 on:
+  workflow_call:
   push:
     branches: [main]
     paths: &paths
       - 'apps/make/docker.mk'
       - 'apps/opensearch/**'
       - 'apps/opensearch-dashboards/**'
-      - 'apps/nginx/**'
       - 'deployment/Makefile'
       - 'deployment/make/**'
       - 'deployment/env/authentication.env'
@@ -35,7 +35,6 @@ jobs:
     timeout-minutes: 15
     env:
       SMOKE_PROJECT_SUFFIX: smoke-${{ github.run_id }}-${{ github.run_attempt }}
-      NGINX_GATEWAY_PUBLIC_PORT: "8443"
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-docker-smoke-certs
@@ -59,22 +58,26 @@ jobs:
           make -C apps/opensearch/docker start
           bash apps/opensearch/security/bootstrap.sh docker compose -f apps/opensearch/docker/docker-compose.yml exec -T opensearch
 
+          source apps/opensearch/env/opensearch.env
+          opensearch="https://localhost:$OPENSEARCH_NODE_1_OUTPUT_PORT"
           printf '%s\n' '{"index":{"_id":"smoke"}}' '{"ok":true}' |
             "${request[@]}" -f -u "nifi:$OS_NIFI_PASSWORD" -H 'Content-Type: application/x-ndjson' \
-              --data-binary @- https://localhost:9200/nifi_smoke/_bulk | jq -e '.errors == false'
+              --data-binary @- "$opensearch/nifi_smoke/_bulk" | jq -e '.errors == false'
           "${request[@]}" -f -u "cogstack_user:$OS_ANALYST_PASSWORD" \
-            https://localhost:9200/nifi_smoke/_doc/smoke | jq -e '._source.ok == true'
+            "$opensearch/nifi_smoke/_doc/smoke" | jq -e '._source.ok == true'
           status=$("${request[@]}" -u "cogstack_user:$OS_ANALYST_PASSWORD" -o /dev/null -w '%{http_code}' \
-            -X PUT --json '{"ok":false}' https://localhost:9200/nifi_smoke/_doc/smoke)
+            -X PUT --json '{"ok":false}' "$opensearch/nifi_smoke/_doc/smoke")
           [[ "$status" == 403 ]]
 
           COMPOSE_PROJECT_NAME="opensearch-dashboards-$SMOKE_PROJECT_SUFFIX" make -C apps/opensearch-dashboards/docker start
           COMPOSE_PROJECT_NAME="nginx-$SMOKE_PROJECT_SUFFIX" make -C apps/nginx/docker start
+          source apps/nginx/env/nginx.env
+          gateway="https://localhost:$NGINX_GATEWAY_PUBLIC_PORT"
           jq -n '{username: "cogstack_user", password: env.OS_ANALYST_PASSWORD}' |
             "${request[@]}" -f --retry 30 --retry-all-errors --retry-delay 3 -H 'osd-xsrf: smoke' \
-              --json @- https://localhost:8443/dashboards/auth/login | jq -e '.username == "cogstack_user"'
+              --json @- "$gateway/dashboards/auth/login" | jq -e '.username == "cogstack_user"'
           "${request[@]}" -f -u "cogstack_user:$OS_ANALYST_PASSWORD" \
-            https://localhost:8443/opensearch/nifi_smoke/_doc/smoke | jq -e '._source.ok == true'
+            "$gateway/opensearch/nifi_smoke/_doc/smoke" | jq -e '._source.ok == true'
 
       - name: Cleanup
         if: always()

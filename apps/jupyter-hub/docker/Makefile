@@ -10,8 +10,8 @@ EXTRA_TARGETS := start-dev-build stop-all health-check jupyter-generate-cookie-s
 include ../../make/docker.mk
 
 health-check: ## Probe JupyterHub through NGINX
-	@port="$$($(COMPOSE_DEFAULT) config --environment | sed -n 's/^JUPYTERHUB_INTERNAL_PORT=//p')" || exit $$?; \
-	curl -fsS --noproxy '*' "https://jupyter.localhost:$${port:-8888}/hub/health"
+	@source "$(COMPOSE_ENV_FILE)" && \
+	curl -fsS --noproxy '*' $(HEALTH_FLAGS) "https://jupyter.localhost:$$JUPYTERHUB_INTERNAL_PORT/hub/health"
 
 jupyter-generate-cookie-secret: ## Generate or replace the JupyterHub cookie secret
 	@../scripts/generate_cookie_secret.sh
