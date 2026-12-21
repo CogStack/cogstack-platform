@@ -35,7 +35,7 @@ jobs:
       chart: ${{ steps.charts.outputs.chart }}
       version: ${{ steps.charts.outputs.version }}
       archive: ${{ steps.charts.outputs.archive }}
-    if: github.event.pull_request.user.login != 'dependabot[bot]' && github.repository == 'CogStack/cogstack-platform'
+    if: github.repository == 'CogStack/cogstack-platform' && !github.event.deleted
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -109,12 +109,17 @@ jobs:
               cmd = ["ct", "list-changed", "--config", ".github/linters/ct.yaml", "--since", os.environ["BEFORE"]]
               charts = set(subprocess.check_output(cmd, text=True).splitlines())
 
-              # ct only sees paths under deployment/charts. Include changes to symlink targets.
-              linked_inputs = {
+              # Exercise CI changes with the small NGINX chart.
+              extra_inputs = {
+                  "nginx": [
+                      ".github/workflows/build_helm_charts.yml",
+                      ".github/linters/ct.yaml",
+                      ".github/scripts/helper_helm_build_dependencies.py",
+                  ],
                   "opensearch": ["apps/opensearch/config/opensearch.yml", "apps/opensearch/security"],
                   "pgsql": ["apps/pgsql/docker/init"],
               }
-              for chart, paths in linked_inputs.items():
+              for chart, paths in extra_inputs.items():
                   diff = ["git", "diff", "--name-only", "--no-renames", os.environ["DIFF_BASE"], "HEAD", "--", *paths]
                   if subprocess.check_output(diff):
                       charts.add(f"deployment/charts/{chart}")

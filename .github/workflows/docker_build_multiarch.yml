@@ -4,11 +4,11 @@ on:
   workflow_call:
     inputs:
       app:
-        description: Build context under apps/ and default image name under cogstacksystems/
+        description: App directory under apps/ and default image name under cogstacksystems/
         type: string
         required: true
       images:
-        description: JSON array of image overrides (name, dockerfile, cache, args) built together
+        description: JSON image overrides (name, context, dockerfile, cache, args, npm-token)
         type: string
         default: '[{}]'
       manifest-tags:
@@ -24,6 +24,10 @@ on:
       cache-scope:
         description: Build cache prefix (defaults to the image name)
         type: string
+      provenance:
+        description: BuildKit provenance mode
+        type: string
+        default: 'false'
       timeout-minutes:
         description: Build timeout for each architecture
         type: number
@@ -46,9 +50,6 @@ on:
       DOCKERHUB_TOKEN:
         required: true
 
-permissions:
-  contents: read
-
 concurrency:
   # JupyterHub runs its GPU and multi-architecture builds independently.
   group: >-
@@ -65,6 +66,7 @@ env:
           github.ref == 'refs/heads/main')) }}
 
 jobs:
+  # Cohorter needs packages: read.
   build:
     name: Build ${{ matrix.image.name || inputs.app }} (${{ matrix.arch }})
     runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-26.04-arm' || 'ubuntu-26.04' }}
@@ -76,12 +78,15 @@ jobs:
         arch: ${{ fromJSON(inputs.amd64-only && '["amd64"]' || '["amd64","arm64"]') }}
     env:
       IMAGE: &image cogstacksystems/${{ matrix.image.name || inputs.app }}
+      CONTEXT: apps/${{ inputs.app }}/${{ matrix.image.context || '.' }}
       CACHE_SCOPE: ${{ matrix.image.cache || inputs.cache-scope || matrix.image.name || inputs.app }}-${{ matrix.arch }}
       BY_DIGEST: ${{ !inputs.tag-architectures && !inputs.amd64-only }}
     outputs:
       publish-manifest: &save-digest ${{ env.PUBLISH == 'true' && !inputs.amd64-only }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Free disk space
         if: inputs.free-disk-space
         run: |
@@ -113,10 +118,11 @@ jobs:
         env:
           CPU_ARCHITECTURE: ${{ matrix.arch }}
         with:
-          context: apps/${{ inputs.app }}
-          file: apps/${{ inputs.app }}/${{ matrix.image.dockerfile || 'Dockerfile' }}
+          context: ${{ env.CONTEXT }}
+          file: ${{ env.CONTEXT }}/${{ matrix.image.dockerfile || 'Dockerfile' }}
           platforms: linux/${{ matrix.arch }}
           build-args: ${{ matrix.image.args }}
+          secrets: ${{ matrix.image.npm-token == true && format('npm_token={0}', github.token) || '' }}
           tags: ${{ env.BY_DIGEST != 'true' && steps.meta.outputs.tags || '' }}
           outputs: >-
             ${{ env.BY_DIGEST == 'true' && env.PUBLISH == 'true' &&
@@ -124,7 +130,7 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=${{ env.CACHE_SCOPE }}
           cache-to: type=gha,scope=${{ env.CACHE_SCOPE }},mode=max
-          provenance: false
+          provenance: ${{ inputs.provenance }}
           load: ${{ inputs.expected-user != '' }}
           push: ${{ env.PUBLISH == 'true' }}
 
@@ -160,6 +166,8 @@ jobs:
     name: Publish ${{ matrix.image.name || inputs.app }}
     needs: build
     if: needs.build.outputs.publish-manifest == 'true'
+    permissions:
+      contents: read
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     strategy:

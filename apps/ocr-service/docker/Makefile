@@ -10,10 +10,9 @@ EXTRA_TARGETS := start-dev-build stop-all health-check build logs-text logs-text
 include ../../make/docker.mk
 
 health-check: ## Probe both OCR Service health endpoints
-	@ports="$$($(COMPOSE_DEFAULT) config --format json | jq -er '[.services["ocr-service"].ports[0].published, .services["ocr-service-text-only"].ports[0].published] | @tsv')" || exit $$?; \
-	read -r port text_port <<< "$$ports"; \
-	curl -fsSL "http://localhost:$$port/api/health" | jq && \
-	curl -fsSL "http://localhost:$$text_port/api/health" | jq
+	@source "$(COMPOSE_ENV_FILE)" && \
+	curl -fsSL $(HEALTH_FLAGS) "http://localhost:$$OCR_SERVICE_EXTERNAL_PORT/api/health" | jq -e . && \
+	curl -fsSL $(HEALTH_FLAGS) "http://localhost:$$OCR_SERVICE_TEXT_ONLY_EXTERNAL_PORT/api/health" | jq -e .
 
 build: ## Build and run the development stack in the foreground
 	@$(COMPOSE_DEV) up --build

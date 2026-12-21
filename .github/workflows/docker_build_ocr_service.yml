@@ -23,7 +23,13 @@ permissions:
   contents: read
 
 jobs:
+  smoke:
+    uses: ./.github/workflows/docker_smoke_ocr_service.yml
+    with:
+      local-only: true
+
   build:
+    needs: smoke
     uses: ./.github/workflows/docker_build_multiarch.yml
     with:
       publish-on-dispatch: ${{ inputs.publish || false }}
