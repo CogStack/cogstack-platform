@@ -12,9 +12,14 @@ This chart deploys the upstream [`jupyterhub`](https://hub.jupyter.org/helm-char
 ## Installation
 
 From the repository root, set `JUPYTERHUB_DUMMY_AUTH_PASSWORD` in
-`deployment/env/authentication.env` and install with Make.
+`deployment/env/authentication.env`. For [node placement](../../README.md#node-placement),
+set `JUPYTER_HUB_K3S_WHITELIST` or `JUPYTER_HUB_K3S_BLACKLIST` in
+`deployment/env/jupyter-hub.env`. The list applies to the hub, proxy, user
+scheduler, placeholders and newly spawned notebooks. Existing notebooks
+keep their current placement until restarted.
 
 ```bash
+make -C deployment helm-values jupyter-hub
 make -C deployment install jupyter-hub
 ```
 

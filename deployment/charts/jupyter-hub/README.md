@@ -12,9 +12,14 @@ This chart deploys the upstream [`jupyterhub`](https://hub.jupyter.org/helm-char
 ## Installation
 
 From the repository root, set `JUPYTERHUB_DUMMY_AUTH_PASSWORD` in
-`deployment/env/authentication.env` and install with Make.
+`deployment/env/authentication.env`. For [node placement](../../README.md#node-placement),
+set `JUPYTER_HUB_K3S_WHITELIST` or `JUPYTER_HUB_K3S_BLACKLIST` in
+`deployment/env/jupyter-hub.env`. The list applies to the hub, proxy, user
+scheduler, placeholders and newly spawned notebooks. Existing notebooks
+keep their current placement until restarted.
 
 ```bash
+make -C deployment helm-values jupyter-hub
 make -C deployment install jupyter-hub
 ```
 
@@ -92,7 +97,7 @@ See [Enabling OIDC Authentication](https://github.com/CogStack/cogstack-jupyter-
 
 | Repository | Name | Version |
 |------------|------|---------|
-| https://hub.jupyter.org/helm-chart/ | jupyterhub | 4.3.2 |
+| https://hub.jupyter.org/helm-chart/ | jupyterhub | 4.4.5 |
 
 ## Values
 
@@ -102,34 +107,36 @@ See [Enabling OIDC Authentication](https://github.com/CogStack/cogstack-jupyter-
 | jupyterhub.cull.enabled | bool | false, so pods stay running indefinitely | Enable culling of user pods |
 | jupyterhub.hub.config.Authenticator.admin_users[0] | string | `"admin"` |  |
 | jupyterhub.hub.config.JupyterHub.authenticator_class | string | `"dummy"` |  |
-| jupyterhub.hub.config.KubeSpawner.fs_gid | int | `0` |  |
 | jupyterhub.hub.config.KubeSpawner.http_timeout | int | `120` |  |
 | jupyterhub.hub.config.KubeSpawner.notebook_dir | string | `"/home/jovyan/work"` |  |
 | jupyterhub.hub.config.KubeSpawner.start_timeout | int | `300` |  |
-| jupyterhub.hub.config.KubeSpawner.uid | int | `0` |  |
 | jupyterhub.hub.config.Spawner.default_url | string | `"/lab/"` |  |
-| jupyterhub.hub.config.Spawner.notebook_dir | string | `"/home/jovyan/work"` |  |
-| jupyterhub.hub.extraConfig | object | `{"00-custom-spawner":"# Custom environment variables for user pods\nc.KubeSpawner.environment = c.KubeSpawner.environment or {}\nc.KubeSpawner.environment.update({\n  'GRANT_SUDO': '1',\n  'CHOWN_HOME': 'yes',\n  'CHOWN_HOME_OPTS': '-R',\n})\n# Allow root in notebooks\nc.KubeSpawner.args = ['--allow-root']\n","00-log-level":"c.Application.log_level = 'DEBUG'\n","01-prometheus-authentication":"c.JupyterHub.authenticate_prometheus = False\n"}` | Extra hub configuration for custom spawner settings |
 | jupyterhub.hub.extraConfig.01-prometheus-authentication | string | `"c.JupyterHub.authenticate_prometheus = False\n"` | Allow /hub/metrics to be scraped without authentication |
-| jupyterhub.hub.image.name | string | `"cogstacksystems/jupyter-hub"` | Image repository for the JupyterHub hub. |
-| jupyterhub.hub.image.pullPolicy | string | `"IfNotPresent"` | Pull policy for the JupyterHub hub. |
-| jupyterhub.hub.image.tag | string | `"2.6.2"` | Image tag for the JupyterHub hub. |
+| jupyterhub.hub.extraPodSpec | object | `{}` |  |
+| jupyterhub.hub.image.name | string | `"cogstacksystems/jupyter-hub"` |  |
+| jupyterhub.hub.image.pullPolicy | string | `"IfNotPresent"` |  |
+| jupyterhub.hub.image.tag | string | `"2.6.2"` |  |
 | jupyterhub.hub.networkPolicy.ingress[0].from[0].podSelector.matchLabels."app.kubernetes.io/name" | string | `"prometheus"` |  |
 | jupyterhub.hub.networkPolicy.ingress[0].ports[0].port | string | `"http"` |  |
 | jupyterhub.hub.networkPolicy.ingress[0].ports[0].protocol | string | `"TCP"` |  |
 | jupyterhub.prePuller.continuous.enabled | bool | `false` |  |
 | jupyterhub.prePuller.hook | object | `{"enabled":false}` | Enable pulling the singleuser image before they are used to improve startup time |
+| jupyterhub.proxy.chp.extraPodSpec | object | `{}` |  |
 | jupyterhub.proxy.service.type | string | `"ClusterIP"` |  |
+| jupyterhub.proxy.traefik.extraPodSpec | object | `{}` |  |
+| jupyterhub.scheduling.corePods.nodeAffinity.matchNodePurpose | string | `"prefer"` |  |
+| jupyterhub.scheduling.userScheduler.extraPodSpec | object | `{}` |  |
 | jupyterhub.scheduling.userScheduler.replicas | int | `1` |  |
-| jupyterhub.singleuser.cmd[0] | string | `"jupyterhub-singleuser"` |  |
+| jupyterhub.singleuser.extraEnv.HOME | string | `"/home/jovyan"` |  |
+| jupyterhub.singleuser.extraEnv.JUPYTER_ALLOW_ROOT | string | `"true"` |  |
+| jupyterhub.singleuser.extraNodeAffinity.required | list | `[]` |  |
 | jupyterhub.singleuser.extraPodConfig | object | `{"securityContext":{"runAsGroup":0,"runAsUser":0}}` | Extra arguments passed to jupyterhub-singleuser |
 | jupyterhub.singleuser.fsGid | int | `0` |  |
 | jupyterhub.singleuser.image.name | string | `"cogstacksystems/jupyter-singleuser"` |  |
 | jupyterhub.singleuser.image.pullPolicy | string | `"IfNotPresent"` |  |
 | jupyterhub.singleuser.image.tag | string | `"2.6.2"` |  |
-| jupyterhub.singleuser.lifecycleHooks.postStart | object | `{"exec":{"command":["sh","-c","if [ ! -f /home/jovyan/work/.notebooks_initialized ]; then\n  echo \"First run - copying notebooks and medcat-scripts...\";\n  cp -r /srv/jupyterhub/notebooks/* /home/jovyan/work/;\n  cp -r /srv/jupyterhub/medcat-scripts /home/jovyan/work/;\n  touch /home/jovyan/work/.notebooks_initialized;\n  echo \"Notebooks initialized successfully\";\nelse\n  echo \"Notebooks already initialized - skipping\";\nfi\n"]}}` | Lifecycle hook to copy notebooks from image to PVC on first run |
+| jupyterhub.singleuser.lifecycleHooks.postStart | object | `{"exec":{"command":["sh","-c","if [ ! -f /home/jovyan/work/.notebooks_initialized ]; then\n  echo \"First run - copying notebooks and medcat-scripts...\";\n  mkdir -p /home/jovyan/work;\n  cp -r /srv/jupyterhub/notebooks/. /home/jovyan/work/;\n  if [ -d /srv/jupyterhub/medcat-scripts ]; then cp -r /srv/jupyterhub/medcat-scripts /home/jovyan/work/; fi;\n  grep -q \"cd /home/jovyan/work\" /home/jovyan/.bashrc 2>/dev/null || echo \"cd /home/jovyan/work\" >> /home/jovyan/.bashrc;\n  mkdir -p /home/jovyan/scratch && chmod 0777 /home/jovyan/scratch;\n  touch /home/jovyan/work/.notebooks_initialized;\n  echo \"Notebooks initialized successfully\";\nelse\n  echo \"Notebooks already initialized - skipping\";\nfi\n"]}}` | Lifecycle hook to copy notebooks from image to PVC on first run |
 | jupyterhub.singleuser.networkPolicy.enabled | bool | `false` |  |
-| jupyterhub.singleuser.startTimeout | int | `600` |  |
 | jupyterhub.singleuser.storage.capacity | string | `"5Gi"` | Capacity of the storage for the user pods. |
 | jupyterhub.singleuser.storage.extraVolumeMounts.jupyter-examples.mountPath | string | `"/home/jovyan/work/examples"` |  |
 | jupyterhub.singleuser.storage.extraVolumeMounts.jupyter-examples.name | string | `"jupyter-examples"` |  |

@@ -22,6 +22,12 @@ Then navigate to http://localhost:8090 to try the service. You can also use http
 
 ## Configuration
 
+For [node placement](../../README.md#node-placement), set
+`OCR_SERVICE_K3S_WHITELIST` or `OCR_SERVICE_K3S_BLACKLIST` in
+`deployment/env/ocr-service.env`. Run `make -C deployment helm-values ocr-service`
+before `make -C deployment install ocr-service`. The rule also applies when
+using `values-text-only.yaml`.
+
 To configure the service, create a values.yaml file and install with helm.
 
 
