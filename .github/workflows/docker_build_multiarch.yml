@@ -44,10 +44,6 @@ on:
       publish-on-dispatch:
         description: Allow a manual run on main to publish to Docker Hub
         type: boolean
-    outputs:
-      manifest-published:
-        description: Whether the multi-arch manifest was published
-        value: ${{ jobs.build.outputs.publish-manifest }}
     secrets:
       DOCKERHUB_USERNAME:
         required: true

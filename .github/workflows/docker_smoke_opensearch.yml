@@ -1,13 +1,13 @@
 name: docker_smoke_opensearch
 
 on:
+  workflow_call:
   push:
     branches: [main]
     paths: &paths
       - 'apps/make/docker.mk'
       - 'apps/opensearch/**'
       - 'apps/opensearch-dashboards/**'
-      - 'apps/nginx/**'
       - 'deployment/Makefile'
       - 'deployment/make/**'
       - 'deployment/env/authentication.env'

@@ -4,11 +4,10 @@ permissions:
   contents: read
 
 on:
+  workflow_call:
   push:
     branches: [main]
-    tags: ['cogstack-jupyter-hub-v*.*.*']
     paths: &paths
-      - "apps/jupyter-hub/**"
       - "apps/make/docker.mk"
       - "apps/nginx/.dockerignore"
       - "apps/nginx/Dockerfile"

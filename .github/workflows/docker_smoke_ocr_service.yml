@@ -1,15 +1,12 @@
 name: docker_smoke_ocr_service
 
 on:
+  workflow_call:
   push:
     branches: [main]
     paths: &paths
       - "apps/make/docker.mk"
-      - "apps/ocr-service/**"
       - "deployment/env/general.env"
-      - ".github/workflows/test_ocr_service.yml"
-      - ".github/workflows/docker_build_ocr_service.yml"
-      - ".github/workflows/docker_smoke_ocr_service.yml"
   pull_request:
     paths: *paths
   workflow_dispatch:
@@ -65,7 +62,7 @@ jobs:
         run: make -C docker down-dev
 
   smoke-prebuilt-image:
-    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/ocr-service-v')
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04
     timeout-minutes: 25
     steps:
