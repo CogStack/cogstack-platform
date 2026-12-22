@@ -96,6 +96,11 @@ expansion. [PVC expansion](https://kubernetes.io/docs/concepts/storage/persisten
 
 ## Configuration
 
+Set `OPENSEARCH_JAVA_OPTS` in `deployment/env/opensearch.env` and run
+`make -C deployment helm-values opensearch` to use the same JVM options as
+Compose. The default heap flags are `-Xms512m -Xmx512m`. For direct Helm
+installs, set `opensearch.opensearchJavaOpts` to the full options string.
+
 `helm-install-opensearch` loads the bundled configuration with `--set-file` and
 applies `OPENSEARCH_LOG_LEVEL` from `deployment/env/opensearch.env`. The chart
 sets `plugins.security.ssl.http.enabled=false` and enables Security bootstrap
