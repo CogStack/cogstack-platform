@@ -15,6 +15,7 @@ Use repository-relative paths. Run commands from the repository root unless a st
 | --- | --- |
 | App code, image builds or Compose | `apps/<service>/README.md` and the app directory |
 | Shared Compose commands | [apps/make/docker.mk](../../../apps/make/docker.mk) |
+| Writing or reviewing service `.env` files | [cogstack-deployment-standards](../cogstack-deployment-standards/SKILL.md) |
 | Kubernetes resources or Helm values | `deployment/charts/<service>/` |
 | Community Edition (CE) dependencies and overrides | `deployment/charts/ce/` |
 | Cluster setup, shared settings or certificates | [Deployment layout](#deployment-layout) |
