@@ -96,6 +96,11 @@ starting NiFi, including the bootstrap marker in `conf`.
 Run `make -C deployment helm-values nifi` to render `values.env.yaml` using
 `deployment/env/nifi.env`, which links to `apps/nifi/env/nifi.env`.
 
+`NIFI_JVM_HEAP_INIT` and `NIFI_JVM_HEAP_MAX` set the initial and maximum Java
+heap. For direct Helm installs, use `nifi.jvmHeapInit` and `nifi.jvmHeapMax`
+(defaults `768M` and `1G`). Leave room under the container memory limit
+for native allocations and Python processors.
+
 `make -C deployment install nifi` adds the cluster's public IPs to the proxy
 hosts at install time. For direct Helm installs, set `nifi.web_proxy_host`
 in a local values override to include any additional addresses.
