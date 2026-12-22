@@ -125,6 +125,10 @@ Use `make k3s-delete-auth <service>` to remove the selected authentication
 Secrets. It accepts the same service names as `k3s-load-auth`. Pass `all` to
 delete all authentication Secrets.
 
+Use `make k3s-delete-env opensearch` to remove `opensearch-env` or
+`make k3s-delete-env all` to remove all ConfigMaps created by `k3s-load-env`.
+Helm-managed ConfigMaps are unaffected.
+
 Use `make delete-cert nginx` to remove an entire local certificate bundle
 after confirming the prompt. Choose `nifi`, `opensearch`, `nginx`, or `all`.
 `make delete-cert all` also removes the root CA.

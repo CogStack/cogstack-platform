@@ -59,3 +59,14 @@ k3s-load-env-opensearch:
 	kubectl -n "$$namespace" create configmap opensearch-env \
 		--from-literal="OPENSEARCH_LOG_LEVEL=$${OPENSEARCH_LOG_LEVEL:-INFO}" --dry-run=client -o yaml | \
 		kubectl -n "$$namespace" apply --server-side --field-manager=cogstack-env -f -
+
+.PHONY: k3s-delete-env k3s-delete-env-all k3s-delete-env-opensearch
+
+k3s-delete-env: $(addprefix k3s-delete-env-,$(k3s-delete-env_argument)) ## Delete runtime ConfigMaps (make k3s-delete-env opensearch or all)
+
+k3s-delete-env-all: k3s-delete-env-opensearch
+
+k3s-delete-env-opensearch:
+	@set -e; \
+	$(load_kube_namespace); \
+	kubectl -n "$$namespace" delete configmap opensearch-env --ignore-not-found
