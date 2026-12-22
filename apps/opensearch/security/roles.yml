@@ -3,10 +3,16 @@ _meta:
   config_version: 2
 
 cogstack_ingest:
-  cluster_permissions: ['indices:data/write/bulk']
+  cluster_permissions: ['indices:data/write/bulk', 'cluster:monitor/main']
   index_permissions:
     - index_patterns: ['nifi_*', 'cogstack_*']
       allowed_actions: [create_index, index]
+
+cogstack_nifi_read:
+  cluster_permissions: [cluster_composite_ops_ro]
+  index_permissions:
+    - index_patterns: ['nifi_*', 'cogstack_*']
+      allowed_actions: [read]
 
 cogstack_access:
   cluster_permissions: [cluster_composite_ops_ro]
