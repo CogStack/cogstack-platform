@@ -18,7 +18,15 @@ Trace each variable through the Compose files and overlays, Make targets, startu
 
 For new project settings, use `<SERVICE>_<SETTING>` for shared values. Reserve `_DOCKER_` and `_K3S_` for settings specific to one deployment method. Keep names required by upstream software.
 
-Use `<SERVICE>_CPU_MIN`, `<SERVICE>_CPU_MAX` and `<SERVICE>_RAM` for resource settings. Use `_RAM_MIN` and `_RAM_MAX` for separate memory requests and limits. Group each setting by actual use. For example, both deployment paths use `OPENSEARCH_RAM`, while only Helm uses `OPENSEARCH_CPU_MIN` and `OPENSEARCH_CPU_MAX`.
+Group each setting by actual use. For example, both deployment paths use `OPENSEARCH_RAM`, while only Helm uses `OPENSEARCH_CPU_MIN` and `OPENSEARCH_CPU_MAX`.
+
+### CPU and memory
+
+Document which containers each setting affects. For example, WebApp and NL2DSL each get the full `COHORTER_RAM` allowance. JupyterHub configures notebook resources separately from the Hub.
+
+- Use CPU cores such as `0.25`. Map `<SERVICE>_CPU_MIN` to the Compose reservation and Kubernetes request, and `<SERVICE>_CPU_MAX` to the limit.
+- Use `<SERVICE>_RAM` for the memory limit and for the reservation or request when they match. Use `_RAM_MIN` and `_RAM_MAX` for separate settings.
+- Use lowercase units for shared RAM defaults, as in `OPENBAO_RAM=${OPENBAO_RAM:-512m}`. The [Helm renderer](../../../deployment/scripts/utils/render_helm_values.sh) converts `512m` to `512Mi` and `1g` to `1Gi` only for names ending in `_RAM`.
 
 ### Organise the file
 
@@ -36,4 +44,4 @@ Put common choices first. Use short comments for units, examples and non-obvious
 
 For a reorganisation, preserve names, defaults, quoting and shell overrides. Define variables before other assignments that expand them. Check for custom consumers before treating an unreferenced setting as obsolete.
 
-Compare affected Compose modes and Helm manifests before and after using the same inputs. Run `make -C apps/<service>/docker check-config` where available. Render Helm values in a temporary copy if needed to protect local `values.yaml` edits. For intentional setting changes, verify the expected difference in the rendered service or pod.
+Compare affected Compose modes and Helm manifests before and after using the same inputs. Run `make -C apps/<service>/docker check-config` where available. Render Helm values in a temporary copy if needed to protect local `values.yaml` edits. Test defaults and overrides. Verify that only the intended settings and containers change.
