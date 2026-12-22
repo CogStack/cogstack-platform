@@ -60,10 +60,15 @@ the `cogstack-nginx` Deployment after loading the Secret to use the new certific
 | `env/general.env` | `KUBE_NAMESPACE` (default `cogstack`), `CLUSTER_DOMAIN`, and optional `COGSTACK_PUBLIC_IP` for NAT or an external load balancer. |
 | `env/certificates.env` | `SECURITY_DIR`, `NGINX_TLS_SANS`, and certificate store passwords. |
 | `env/authentication.env` | NiFi login, OpenSearch account passwords, and `JUPYTERHUB_DUMMY_AUTH_PASSWORD` for the JupyterHub demo login. |
-| `env/nifi.env` | `NIFI_UID`, `NIFI_GID`, `NIFI_DOCKER_*` resources, `NIFI_INTERNAL_PORT`, `NIFI_K3S_WHITELIST`, `NIFI_K3S_STORAGE_CLASS`, and `NIFI_K3S_*_VOLUME_SIZE`. [NiFi storage settings](charts/nifi/README.md#persistent-configuration-and-data) |
-| `env/nginx.env` | Gateway listener (`NGINX_GATEWAY_PORT`), public hostnames and `NGINX_DOCKER_*` resources. |
-| `env/opensearch.env` | `OPENSEARCH_K3S_REPLICA_COUNT`, `OPENSEARCH_K3S_BLACKLIST`, `OPENSEARCH_K3S_VOLUME_SIZE`, `OPENSEARCH_K3S_STORAGE_CLASS`, `OPENSEARCH_DOCKER_*` resources, and `OPENSEARCH_LOG_LEVEL`. |
-| `env/opensearch-dashboards.env` | `OPENSEARCH_DASHBOARDS_DOCKER_*` resources. |
+| `env/nifi.env` | `NIFI_UID`, `NIFI_GID`, `NIFI_CPU_MIN`, `NIFI_CPU_MAX`, `NIFI_RAM`, `NIFI_JVM_HEAP_INIT`, `NIFI_JVM_HEAP_MAX`, `NIFI_INTERNAL_PORT`, [node placement](charts/nifi/README.md#node-placement) (`NIFI_K3S_WHITELIST` or `NIFI_K3S_BLACKLIST`), `NIFI_K3S_STORAGE_CLASS`, and `NIFI_K3S_*_VOLUME_SIZE`. [NiFi storage settings](charts/nifi/README.md#persistent-configuration-and-data) |
+| `env/nginx.env` | Gateway listener (`NGINX_GATEWAY_PORT`), public hostnames, `NGINX_CPU_MIN`, `NGINX_CPU_MAX`, and `NGINX_RAM`. |
+| `env/opensearch.env` | `OPENSEARCH_K3S_REPLICA_COUNT`, [node placement](charts/opensearch/README.md#replicas) (`OPENSEARCH_K3S_WHITELIST` or `OPENSEARCH_K3S_BLACKLIST`), `OPENSEARCH_K3S_VOLUME_SIZE`, `OPENSEARCH_K3S_STORAGE_CLASS`, `OPENSEARCH_CPU_MIN`, `OPENSEARCH_CPU_MAX`, `OPENSEARCH_RAM`, `OPENSEARCH_JAVA_OPTS`, and `OPENSEARCH_LOG_LEVEL`. |
+| `env/opensearch-dashboards.env` | `OPENSEARCH_DASHBOARDS_CPU_MIN`, `OPENSEARCH_DASHBOARDS_CPU_MAX`, and `OPENSEARCH_DASHBOARDS_RAM`. |
+| `env/medcat-service.env` | `MEDCAT_SERVICE_CPU_MIN`, `MEDCAT_SERVICE_CPU_MAX`, and `MEDCAT_SERVICE_RAM` per model container. |
+| `env/medcat-trainer.env` | `MEDCAT_TRAINER_CPU_MIN`, `MEDCAT_TRAINER_CPU_MAX`, and `MEDCAT_TRAINER_RAM` for the Trainer container. |
+| `env/jupyter-hub.env` | `JUPYTER_HUB_CPU_MIN`, `JUPYTER_HUB_CPU_MAX`, and `JUPYTER_HUB_RAM` for the Hub container. |
+| `env/cohorter.env` | `COHORTER_CPU_MIN`, `COHORTER_CPU_MAX`, and `COHORTER_RAM` per WebApp and NL2DSL container. |
+| `env/openbao.env` | `OPENBAO_CPU_MIN`, `OPENBAO_CPU_MAX`, and `OPENBAO_RAM` for the OpenBao server. |
 
 `make prepare` and the full install read login credentials from
 `env/authentication.env` by default. To use a private copy, export its absolute
@@ -73,6 +78,52 @@ for NiFi, `OPENSEARCH_KIBANA_PASSWORD` for the Dashboards service account, and
 `OPENSEARCH_ANALYST_PASSWORD` to sign in to Dashboards as `cogstack_user`.
 The NiFi loader prompts if its password is empty or still uses the checked-in
 Compose sample.
+
+### Node placement
+
+Run `kubectl get nodes -L kubernetes.io/hostname` and copy values from the
+**HOSTNAME** column. In each service's env file, set one comma-separated
+list. A whitelist allows only those hosts. A blacklist excludes those hosts
+and allows newly added hosts by default. Leave both empty to allow all
+otherwise eligible hosts.
+
+| Chart and settings file | Whitelist | Blacklist |
+| --- | --- | --- |
+| [nifi](env/nifi.env) | `NIFI_K3S_WHITELIST` | `NIFI_K3S_BLACKLIST` |
+| [pgsql](env/pgsql.env) | `PGSQL_K3S_WHITELIST` | `PGSQL_K3S_BLACKLIST` |
+| [opensearch](env/opensearch.env) | `OPENSEARCH_K3S_WHITELIST` | `OPENSEARCH_K3S_BLACKLIST` |
+| [opensearch-dashboards](env/opensearch-dashboards.env) | `OPENSEARCH_DASHBOARDS_K3S_WHITELIST` | `OPENSEARCH_DASHBOARDS_K3S_BLACKLIST` |
+| [jupyter-hub](env/jupyter-hub.env) | `JUPYTER_HUB_K3S_WHITELIST` | `JUPYTER_HUB_K3S_BLACKLIST` |
+| [medcat-trainer](env/medcat-trainer.env) | `MEDCAT_TRAINER_K3S_WHITELIST` | `MEDCAT_TRAINER_K3S_BLACKLIST` |
+| [medcat-service](env/medcat-service.env) | `MEDCAT_SERVICE_K3S_WHITELIST` | `MEDCAT_SERVICE_K3S_BLACKLIST` |
+| [ocr-service](env/ocr-service.env) | `OCR_SERVICE_K3S_WHITELIST` | `OCR_SERVICE_K3S_BLACKLIST` |
+| [observability](env/observability.env) | `OBSERVABILITY_K3S_WHITELIST` | `OBSERVABILITY_K3S_BLACKLIST` |
+| [openbao](env/openbao.env) | `OPENBAO_K3S_WHITELIST` | `OPENBAO_K3S_BLACKLIST` |
+
+For example, pin PostgreSQL to a single host by setting
+`PGSQL_K3S_WHITELIST=db-01` in `env/pgsql.env`. To keep OCR off both database
+hosts, set `OCR_SERVICE_K3S_BLACKLIST=db-01,db-02` in `env/ocr-service.env`.
+After editing, render and upgrade each affected chart from `deployment/`.
+
+```bash
+make helm-values pgsql && make install pgsql
+make helm-values ocr-service && make install ocr-service
+kubectl -n cogstack get pods -o wide
+```
+
+`make helm-values` replaces the chart's `values.yaml`. It rejects conflicting
+lists, empty entries and invalid labels. An individual `make install <chart>`
+uses the rendered file. Helm overrides can change the generated affinity.
+
+These rules use required node affinity. If no eligible host can mount a pod's
+volumes, the pod stays Pending. Check that a single hostname is unique before
+pinning a workload. Changing a node label does not evict a running pod.
+OpenSearch requires at least one distinct eligible hostname per replica.
+
+The list applies to the whole release, including new JupyterHub notebooks
+and MedCAT Trainer's bundled database, Solr and ZooKeeper. Observability also
+restricts Node Exporter, so it only collects host metrics on eligible nodes.
+Standalone PostgreSQL and OpenSearch Dashboards have independent lists.
 
 ## Install the applications
 
@@ -88,6 +139,8 @@ stacks in a separate step. For chart-specific prerequisites, see the
 | `make install nginx` | The HTTPS gateway for the backends you deploy. |
 | `make install opensearch` | The OpenSearch cluster and its REST API. |
 | `make install opensearch-dashboards` | Dashboards. Install OpenSearch first. |
+| `make install observability` | The [monitoring stack](charts/observability/README.md), including Grafana and Prometheus. |
+| `make install openbao` | A [persistent OpenBao server](charts/openbao/README.md). Prepare TLS first, then initialize and unseal it. |
 
 `HELM_TIMEOUT` defaults to `10m`. Set `HELM_VALUES` to a path or `-` for
 standard input. For `make install opensearch-stack`, the override applies to Dashboards.

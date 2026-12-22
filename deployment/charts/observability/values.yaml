@@ -10,8 +10,30 @@ kube-prometheus-stack:
   enabled: true
   crds:
     enabled: true
+    upgradeJob:
+      affinity: &placement {}
+  prometheusOperator:
+    affinity: *placement
+    admissionWebhooks:
+      patch:
+        affinity: *placement
+      deployment:
+        affinity: *placement
+  kube-state-metrics:
+    affinity: *placement
+  prometheus-node-exporter:
+    affinity: {}
+  prometheus-windows-exporter:
+    affinity: *placement
+  alertmanager:
+    alertmanagerSpec:
+      affinity: *placement
+  thanosRuler:
+    thanosRulerSpec:
+      affinity: *placement
   prometheus:
     prometheusSpec:
+      affinity: *placement
       # scrapeInterval: "30s"
       # evaluationInterval: "30s"
       podMonitorSelectorNilUsesHelmValues: false
@@ -24,6 +46,9 @@ kube-prometheus-stack:
     #   nodePort: 30004
   grafana:
     enabled: true
+    affinity: *placement
+    imageRenderer:
+      affinity: *placement
     # service:
     #   type: NodePort
     #   nodePort: 30003

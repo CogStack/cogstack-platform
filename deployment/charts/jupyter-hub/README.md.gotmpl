@@ -12,9 +12,14 @@ This chart deploys the upstream [`jupyterhub`](https://hub.jupyter.org/helm-char
 ## Installation
 
 From the repository root, set `JUPYTERHUB_DUMMY_AUTH_PASSWORD` in
-`deployment/env/authentication.env` and install with Make.
+`deployment/env/authentication.env`. For [node placement](../../README.md#node-placement),
+set `JUPYTER_HUB_K3S_WHITELIST` or `JUPYTER_HUB_K3S_BLACKLIST` in
+`deployment/env/jupyter-hub.env`. The list applies to the hub, proxy, user
+scheduler, placeholders and newly spawned notebooks. Existing notebooks
+keep their current placement until restarted.
 
 ```bash
+make -C deployment helm-values jupyter-hub
 make -C deployment install jupyter-hub
 ```
 
@@ -27,6 +32,13 @@ release. The alias resolves to the upstream JupyterHub proxy. Set
 `clusterDomain` to the Kubernetes DNS domain.
 
 ## Configuration
+
+### Hub resources
+
+Set `JUPYTER_HUB_CPU_MIN`, `JUPYTER_HUB_CPU_MAX` and `JUPYTER_HUB_RAM` in
+`deployment/env/jupyter-hub.env` and run `make -C deployment helm-values jupyter-hub`.
+These settings apply to the Hub container. Configure notebook pods separately
+with `jupyterhub.singleuser.cpu` and `jupyterhub.singleuser.memory`.
 
 ### Change the Docker image version
 

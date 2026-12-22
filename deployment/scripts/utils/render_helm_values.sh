@@ -17,10 +17,51 @@ fi
 . "$env_file"
 set +a
 
+# Return a Kubernetes affinity object as inline JSON for the YAML template.
+render_affinity() {
+    local whitelist="${1}_K3S_WHITELIST" blacklist="${1}_K3S_BLACKLIST"
+    local setting operator
+    if [[ -n "${!whitelist}" && -n "${!blacklist}" ]]; then
+        printf 'Set only one of %s and %s.\n' "$whitelist" "$blacklist" >&2
+        return 1
+    elif [[ -n "${!whitelist}" ]]; then
+        setting=$whitelist
+        operator=In
+    elif [[ -n "${!blacklist}" ]]; then
+        setting=$blacklist
+        operator=NotIn
+    else
+        echo '{}'
+        return
+    fi
+
+    jq -cn --arg setting "$setting" --arg list "${!setting}" --arg operator "$operator" \
+        --argjson replicas "${2:-1}" '
+        $list | split(",") | map(gsub("^[ \t]+|[ \t]+$"; ""))
+        | map(if test("\\A[a-zA-Z0-9]([-a-zA-Z0-9_.]{0,61}[a-zA-Z0-9])?\\z") then .
+              else error("Invalid kubernetes.io/hostname label in \($setting): \(tojson)") end)
+        | if $operator == "In" and (unique | length) < $replicas then
+            error("\($setting) needs at least \($replicas) distinct hostnames for \($replicas) replicas")
+          else . end
+        | {key: "kubernetes.io/hostname", operator: $operator, values: .}
+        | {nodeAffinity: {requiredDuringSchedulingIgnoredDuringExecution: {
+            nodeSelectorTerms: [{matchExpressions: [.]}]
+          }}}
+    '
+}
+
+# Chart names map to the same prefix in the env file and values template.
+prefix=$(printf '%s' "$service" | LC_ALL=C tr '[:lower:]-' '[:upper:]_')
+minimum_hosts=1
+if [[ "$service" == opensearch ]]; then
+    # Hard pod anti-affinity requires a distinct hostname per replica.
+    minimum_hosts=$OPENSEARCH_K3S_REPLICA_COUNT
+fi
+affinity=$(render_affinity "$prefix" "$minimum_hosts")
+export "${prefix}_K3S_AFFINITY=$affinity"
+
 case "$service" in
     nifi)
-        node_setting=NIFI_K3S_WHITELIST
-        export NIFI_K3S_ALLOWED_NODES='[]'
         local_assets_path=${NIFI_K3S_LOCAL_ASSETS_PATH:-}
         local_assets_path=${local_assets_path//\'/\'\'}
         export NIFI_K3S_LOCAL_ASSETS_PATH_YAML="'$local_assets_path'"
@@ -30,32 +71,44 @@ case "$service" in
         fi
         ;;
     opensearch)
-        node_setting=OPENSEARCH_K3S_BLACKLIST
-        export OPENSEARCH_K3S_NODE_AFFINITY='{}'
+        # The upstream chart takes nodeAffinity separately from pod anti-affinity.
+        OPENSEARCH_K3S_NODE_AFFINITY=$(jq -c '.nodeAffinity // {}' <<< "$affinity")
+        export OPENSEARCH_K3S_NODE_AFFINITY
         ;;
-    *) node_setting= ;;
-esac
-
-if [ -n "$node_setting" ]; then
-    node_list="${!node_setting}"
-    IFS=$' ,\t' read -r -a nodes <<< "${node_list//$'\n'/ }"
-    if (( ${#nodes[@]} )); then
-        node_label='[a-z0-9]([a-z0-9-]*[a-z0-9])?'
-        for node in "${nodes[@]}"; do
-            if [[ ${#node} -gt 253 || ! "$node" =~ ^$node_label([.]$node_label)*$ ]]; then
-                printf 'Invalid Kubernetes node name in %s: %s\n' "$node_setting" "$node" >&2
-                exit 1
-            fi
-        done
-        if [ "$service" = nifi ]; then
-            printf -v names '"%s",' "${nodes[@]}"
-            NIFI_K3S_ALLOWED_NODES="[${names%,}]"
-        else
-            printf -v fields '{key: metadata.name, operator: NotIn, values: ["%s"]},' "${nodes[@]}"
-            OPENSEARCH_K3S_NODE_AFFINITY="{requiredDuringSchedulingIgnoredDuringExecution: {nodeSelectorTerms: [{matchFields: [${fields%,}]}]}}"
+    jupyter-hub)
+        # KubeSpawner takes a list of terms. The core deployments take a pod spec.
+        JUPYTER_HUB_K3S_USER_TERMS=$(jq -c '
+            .nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms // []
+        ' <<< "$affinity")
+        export JUPYTER_HUB_K3S_USER_TERMS
+        export JUPYTER_HUB_K3S_CORE_POD_SPEC='{}'
+        export JUPYTER_HUB_K3S_CORE_PURPOSE=prefer
+        if [[ "$affinity" != '{}' ]]; then
+            # Put the existing soft preference and our hard rule in one affinity field.
+            JUPYTER_HUB_K3S_CORE_PURPOSE=ignore
+            JUPYTER_HUB_K3S_CORE_POD_SPEC=$(jq -c '
+                .nodeAffinity.preferredDuringSchedulingIgnoredDuringExecution = [{
+                    weight: 100, preference: {matchExpressions: [
+                        {key: "hub.jupyter.org/node-purpose", operator: "In", values: ["core"]}
+                    ]}
+                }] | {affinity: .}
+            ' <<< "$affinity")
         fi
-    fi
-fi
+        ;;
+    observability)
+        # Node Exporter replaces its default terms when supplied a custom list.
+        # Keep its virtual-node exclusions in the same term (logical AND).
+        OBSERVABILITY_K3S_EXPORTER_AFFINITY=$(jq -c '
+            if .nodeAffinity then
+                .nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms[].matchExpressions += [
+                    {key: "eks.amazonaws.com/compute-type", operator: "NotIn", values: ["fargate"]},
+                    {key: "type", operator: "NotIn", values: ["virtual-kubelet"]}
+                ]
+            else . end
+        ' <<< "$affinity")
+        export OBSERVABILITY_K3S_EXPORTER_AFFINITY
+        ;;
+esac
 
 chart="charts/$service"
 template="$chart/values.env.yaml"
@@ -63,7 +116,7 @@ variables=$(envsubst --variables "$(cat "$template")")
 for name in $variables; do
     if [ "$name" = OPENSEARCH_K3S_STORAGE_CLASS ]; then continue; fi
     value="${!name:?Set $name in $env_file before rendering}"
-    if [[ "$name" == *_DOCKER_RAM && "$value" =~ ^([0-9]+([.][0-9]+)?)([kmgtp])[bB]?$ ]]; then
+    if [[ "$name" == *_RAM && "$value" =~ ^([0-9]+([.][0-9]+)?)([kmgtp])[bB]?$ ]]; then
         unit=$(printf '%s' "${BASH_REMATCH[3]}" | tr kmgtp KMGTP)
         export "$name=${BASH_REMATCH[1]}${unit}i"
     fi

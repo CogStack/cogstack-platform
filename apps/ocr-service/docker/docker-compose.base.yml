@@ -17,11 +17,11 @@ x-ocr-service-common: &ocr-service-common
   deploy:
     resources:
       limits:
-        cpus: "${OCR_SERVICE_DOCKER_CPU_MAX:-1.0}"
-        memory: "${OCR_SERVICE_DOCKER_RAM_MAX:-1g}"
+        cpus: "${OCR_SERVICE_CPU_MAX:-1.0}"
+        memory: "${OCR_SERVICE_RAM_MAX:-1g}"
       reservations:
-        cpus: "${OCR_SERVICE_DOCKER_CPU_MIN:-0.5}"
-        memory: "${OCR_SERVICE_DOCKER_RAM_MIN:-512m}"
+        cpus: "${OCR_SERVICE_CPU_MIN:-0.5}"
+        memory: "${OCR_SERVICE_RAM_MIN:-512m}"
   environment:
     # tesseract threading is disabled as the processing will take care of distribution
     - OMP_THREAD_LIMIT=1

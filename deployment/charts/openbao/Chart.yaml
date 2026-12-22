@@ -1,0 +1,17 @@
+apiVersion: v2
+name: openbao
+description: OpenBao with persistent storage and TLS for CogStack
+type: application
+version: 0.1.0
+appVersion: "2.7.3"
+home: https://docs.cogstack.org/
+sources:
+  - https://github.com/openbao/openbao-helm
+maintainers:
+  - name: CogStack
+    url: https://github.com/CogStack
+
+dependencies:
+  - name: openbao
+    version: "0.30.8"
+    repository: https://openbao.github.io/openbao-helm

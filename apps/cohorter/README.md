@@ -53,6 +53,11 @@ docker compose --env-file ../env/cohorter.env up --build -d
 
 ## Configuration
 
+Set `COHORTER_CPU_MIN`, `COHORTER_CPU_MAX` and `COHORTER_RAM` in
+[cohorter.env](env/cohorter.env) for Compose and Helm/K3s. WebApp and NL2DSL
+each get the configured resources. Increase RAM for larger datasets.
+MedCAT and Ollama have separate settings.
+
 ### NL2DSL environment variables (via docker/docker-compose.yml)
 
 NL2DSL uses:

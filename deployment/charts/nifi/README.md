@@ -94,13 +94,47 @@ starting NiFi, including the bootstrap marker in `conf`.
 ## Environment-based values
 
 Run `make -C deployment helm-values nifi` to render `values.env.yaml` using
-`deployment/env/nifi.env`, which links to `apps/nifi/env/nifi.env`. Set
-`NIFI_K3S_WHITELIST` to comma-separated names from `kubectl get nodes` to
-populate `allowedNodes`. An empty list allows any otherwise eligible node.
+`deployment/env/nifi.env`, which links to `apps/nifi/env/nifi.env`.
+
+`NIFI_JVM_HEAP_INIT` and `NIFI_JVM_HEAP_MAX` set the initial and maximum Java
+heap. For direct Helm installs, use `nifi.jvmHeapInit` and `nifi.jvmHeapMax`
+(defaults `768M` and `1G`). Leave room under the container memory limit
+for native allocations and Python processors.
 
 `make -C deployment install nifi` adds the cluster's public IPs to the proxy
 hosts at install time. For direct Helm installs, set `nifi.web_proxy_host`
 in a local values override to include any additional addresses.
+
+### Node placement
+
+Run `kubectl get nodes -L kubernetes.io/hostname` and use the **HOSTNAME**
+column. Check that the label is unique when pinning NiFi to one server.
+For example, to run NiFi only on `worker-1`, set these values in
+`apps/nifi/env/nifi.env` and substitute your server's hostname.
+
+```bash
+NIFI_K3S_WHITELIST=worker-1
+NIFI_K3S_BLACKLIST=
+```
+
+To allow either of two hosts, set `NIFI_K3S_WHITELIST=worker-1,worker-2`.
+To exclude those hosts instead, clear the whitelist and set
+`NIFI_K3S_BLACKLIST=worker-1,worker-2`. Leave both lists empty for no
+restriction. Rendering fails if both are set.
+
+Apply the change from the repository root.
+
+```bash
+make -C deployment helm-values nifi && make -C deployment install nifi
+kubectl -n cogstack get pods -l app=cogstack-nifi -o wide
+```
+
+The scheduler enforces the list through required node affinity. If the only
+allowed host is unavailable, a replacement pod stays Pending. Make sure the
+selected host can mount the PVCs and any configured local assets directory.
+
+For direct Helm installs, the chart accepts Kubernetes `affinity`,
+`nodeSelector` and `tolerations` at the top level of the values file.
 
 ## Resource names
 

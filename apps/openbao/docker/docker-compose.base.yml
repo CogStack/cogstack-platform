@@ -1,3 +1,11 @@
 services:
   openbao:
     image: ${OPENBAO_DOCKER_IMAGE:?Set OPENBAO_DOCKER_IMAGE}
+    deploy:
+      resources:
+        limits:
+          cpus: "${OPENBAO_CPU_MAX}"
+          memory: "${OPENBAO_RAM}"
+        reservations:
+          cpus: "${OPENBAO_CPU_MIN}"
+          memory: "${OPENBAO_RAM}"

@@ -21,6 +21,12 @@ Then navigate to http://localhost:8090 to try the service. You can also use http
 
 ## Configuration
 
+For [node placement](../../README.md#node-placement), set
+`OCR_SERVICE_K3S_WHITELIST` or `OCR_SERVICE_K3S_BLACKLIST` in
+`deployment/env/ocr-service.env`. Run `make -C deployment helm-values ocr-service`
+before `make -C deployment install ocr-service`. The rule also applies when
+using `values-text-only.yaml`.
+
 To configure the service, create a values.yaml file and install with helm.
 
 ## Values
@@ -62,7 +68,7 @@ To configure the service, create a values.yaml file and install with helm.
 | httpRoute | object | `{"annotations":{},"enabled":false,"hostnames":["chart-example.local"],"parentRefs":[{"name":"gateway","sectionName":"http"}],"rules":[{"matches":[{"path":{"type":"PathPrefix","value":"/headers"}}]}]}` | Expose the service via gateway-api HTTPRoute Requires Gateway API resources and suitable controller installed within the cluster (see: https://gateway-api.sigs.k8s.io/guides/) |
 | image | object | `{"pullPolicy":"IfNotPresent","repository":"cogstacksystems/ocr-service"}` | This sets the container image more information can be found here: https://kubernetes.io/docs/concepts/containers/images/ |
 | image.pullPolicy | string | `"IfNotPresent"` | This sets the pull policy for images. |
-| image.repository | string | `"cogstacksystems/ocr-service"` | Image repository for the MedCAT service container |
+| image.repository | string | `"cogstacksystems/ocr-service"` | Image repository for the OCR service container |
 | imagePullSecrets | list | `[]` | This is for the secrets for pulling an image from a private repository more information can be found here: https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/ |
 | ingress.annotations | object | `{}` |  |
 | ingress.className | string | `""` |  |

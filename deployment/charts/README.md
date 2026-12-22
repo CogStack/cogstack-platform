@@ -72,6 +72,20 @@ installation. Run `make -C deployment helm-values <chart>` for a chart with
 NGINX reads backend ports from the service files and gateway settings from
 `nginx.env`. Docker memory sizes such as `2g` render as `2Gi`.
 
+For [node placement](../README.md#node-placement), use the chart directory name
+in uppercase with hyphens replaced by underscores. The renderer converts the
+service's `_K3S_WHITELIST` or `_K3S_BLACKLIST` to a required hostname rule.
+Pass `${SERVICE_K3S_AFFINITY}` to each workload's `affinity` field, replacing
+`SERVICE` with the prefix. Check the dependency's values for wrapper charts.
+
+With dependencies built, run the placement checks from the repository root.
+They use Bash, Helm, `jq`, `envsubst` and [`yq`](https://github.com/kislyuk/yq)
+(`pip install yq`). Omit the chart names to check every supported service.
+
+```bash
+bash deployment/scripts/tests/test_node_affinity.sh pgsql medcat-trainer
+```
+
 ## Validation and releases
 
 The Helm docs pre-commit hook updates a chart's README only when the chart has

@@ -25,6 +25,19 @@ This chart is intended to be installed alongside a CogStack deployment that expo
 
 ## Installation
 
+For [node placement](../../README.md#node-placement), set
+`OBSERVABILITY_K3S_WHITELIST` or `OBSERVABILITY_K3S_BLACKLIST` in
+`deployment/env/observability.env`. The rule covers the bundled stack,
+including admission jobs and Node Exporter. Excluded nodes lose local
+Node Exporter metrics. Run from the repository root.
+
+```sh
+make -C deployment helm-values observability
+make -C deployment install observability
+```
+
+To use the published chart directly, run the following command.
+
 ```sh
 helm install observability oci://registry-1.docker.io/cogstacksystems/observability-helm
 ```

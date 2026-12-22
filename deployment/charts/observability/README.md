@@ -25,6 +25,19 @@ This chart is intended to be installed alongside a CogStack deployment that expo
 
 ## Installation
 
+For [node placement](../../README.md#node-placement), set
+`OBSERVABILITY_K3S_WHITELIST` or `OBSERVABILITY_K3S_BLACKLIST` in
+`deployment/env/observability.env`. The rule covers the bundled stack,
+including admission jobs and Node Exporter. Excluded nodes lose local
+Node Exporter metrics. Run from the repository root.
+
+```sh
+make -C deployment helm-values observability
+make -C deployment install observability
+```
+
+To use the published chart directly, run the following command.
+
 ```sh
 helm install observability oci://registry-1.docker.io/cogstacksystems/observability-helm
 ```
@@ -98,17 +111,29 @@ kubectl delete namespace observability
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | fullnameOverride | string | `""` |  |
+| kube-prometheus-stack.alertmanager.alertmanagerSpec.affinity | object | `{}` |  |
 | kube-prometheus-stack.crds.enabled | bool | `true` |  |
+| kube-prometheus-stack.crds.upgradeJob.affinity | object | `{}` |  |
 | kube-prometheus-stack.enabled | bool | `true` |  |
 | kube-prometheus-stack.grafana.adminPassword | string | `"grafana-admin-password"` |  |
 | kube-prometheus-stack.grafana.adminUser | string | `"admin"` |  |
+| kube-prometheus-stack.grafana.affinity | object | `{}` |  |
 | kube-prometheus-stack.grafana.enabled | bool | `true` |  |
+| kube-prometheus-stack.grafana.imageRenderer.affinity | object | `{}` |  |
 | kube-prometheus-stack.grafana.sidecar.dashboards.enabled | bool | `true` |  |
+| kube-prometheus-stack.kube-state-metrics.affinity | object | `{}` |  |
+| kube-prometheus-stack.prometheus-node-exporter.affinity | object | `{}` |  |
+| kube-prometheus-stack.prometheus-windows-exporter.affinity | object | `{}` |  |
+| kube-prometheus-stack.prometheus.prometheusSpec.affinity | object | `{}` |  |
 | kube-prometheus-stack.prometheus.prometheusSpec.podMonitorSelectorNilUsesHelmValues | bool | `false` |  |
 | kube-prometheus-stack.prometheus.prometheusSpec.probeSelectorNilUsesHelmValues | bool | `false` |  |
 | kube-prometheus-stack.prometheus.prometheusSpec.ruleSelectorNilUsesHelmValues | bool | `false` |  |
 | kube-prometheus-stack.prometheus.prometheusSpec.scrapeConfigSelectorNilUsesHelmValues | bool | `false` |  |
 | kube-prometheus-stack.prometheus.prometheusSpec.serviceMonitorSelectorNilUsesHelmValues | bool | `false` |  |
+| kube-prometheus-stack.prometheusOperator.admissionWebhooks.deployment.affinity | object | `{}` |  |
+| kube-prometheus-stack.prometheusOperator.admissionWebhooks.patch.affinity | object | `{}` |  |
+| kube-prometheus-stack.prometheusOperator.affinity | object | `{}` |  |
+| kube-prometheus-stack.thanosRuler.thanosRulerSpec.affinity | object | `{}` |  |
 | nameOverride | string | `""` |  |
 | provisioning | object | `{"dashboards":{"availability":{"enabled":false},"enabled":true,"fastapi":{"enabled":true},"jupyterhub":{"enabled":false},"minio":{"enabled":false},"opensearch":{"enabled":true}}}` | Dashboards to be installed |
 | provisioning.dashboards.availability | object | `{"enabled":false}` | Availability dashboard shows uptime of services |

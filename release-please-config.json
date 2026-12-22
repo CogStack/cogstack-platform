@@ -215,6 +215,23 @@
                 { "type": "revert", "section": "Reverts" }
             ]
         },
+        "deployment/charts/openbao": {
+            "release-type": "helm",
+            "component": "helm-charts/openbao",
+            "initial-version": "0.1.0",
+            "changelog-path": "CHANGELOG.md",
+            "bump-minor-pre-major": false,
+            "bump-patch-for-minor-pre-major": false,
+            "draft": false,
+            "prerelease": false,
+            "changelog-sections": [
+                { "type": "feat", "section": "Features" },
+                { "type": "fix", "section": "Bug Fixes" },
+                { "type": "build", "section": "Dependencies" },
+                { "type": "refactor", "section": "Code Refactoring" },
+                { "type": "revert", "section": "Reverts" }
+            ]
+        },
         "deployment/charts/pgsql": {
             "release-type": "helm",
             "component": "helm-charts/pgsql",

@@ -3,6 +3,15 @@ clusterDomain: cluster.local
 
 jupyterhub:
   hub:
+    extraPodSpec: &corePodSpec {}
+    # -- CPU and memory for the Hub container. Notebook pods use singleuser.cpu and singleuser.memory.
+    resources:
+      requests:
+        cpu: "0.5"
+        memory: "1Gi"
+      limits:
+        cpu: "1"
+        memory: "1Gi"
     image:
       name: cogstacksystems/jupyter-hub
       tag: "2.6.2"
@@ -38,10 +47,16 @@ jupyterhub:
             - protocol: TCP
               port: http
   proxy:
+    chp:
+      extraPodSpec: *corePodSpec
+    traefik:
+      extraPodSpec: *corePodSpec
     service:
       type: ClusterIP
 
   singleuser:
+    extraNodeAffinity:
+      required: []
     image:
       name: cogstacksystems/jupyter-singleuser
       tag: "2.6.2"
@@ -101,7 +116,11 @@ jupyterhub:
     # @default -- false, so pods stay running indefinitely
     enabled: false
   scheduling:
+    corePods:
+      nodeAffinity:
+        matchNodePurpose: prefer
     userScheduler:
+      extraPodSpec: *corePodSpec
       replicas: 1
   prePuller:
     # -- Enable pulling the singleuser image before they are used to improve startup time

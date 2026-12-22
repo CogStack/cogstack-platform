@@ -29,17 +29,17 @@ spec:
       labels:
         app: cogstack-nifi
     spec:
-      {{- with .Values.allowedNodes }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
       affinity:
-        nodeAffinity:
-          requiredDuringSchedulingIgnoredDuringExecution:
-            nodeSelectorTerms:
-              {{- range . }}
-              - matchFields:
-                  - key: metadata.name
-                    operator: In
-                    values: [{{ . | quote }}]
-              {{- end }}
+        {{- toYaml . | nindent 8 }}
       {{- end }}
       securityContext:
         {{- toYaml .Values.podSecurityContext | nindent 8 }}
@@ -77,6 +77,10 @@ spec:
               value: {{ .Values.nifi.internalPort | int | quote }}
             - name: NIFI_WEB_PROXY_HOST
               value: {{ .Values.nifi.web_proxy_host | toString | quote }}
+            - name: NIFI_JVM_HEAP_INIT
+              value: {{ .Values.nifi.jvmHeapInit | quote }}
+            - name: NIFI_JVM_HEAP_MAX
+              value: {{ .Values.nifi.jvmHeapMax | quote }}
 
           volumeMounts:
             {{- range $directory := $directories }}

@@ -42,6 +42,14 @@ services:
     build:
       context: ../NL2DSL
     container_name: cohorter-nl2dsl
+    deploy: &cohorter-deploy
+      resources:
+        limits:
+          cpus: "${COHORTER_CPU_MAX:-1}"
+          memory: "${COHORTER_RAM:-1g}"
+        reservations:
+          cpus: "${COHORTER_CPU_MIN:-0.25}"
+          memory: "${COHORTER_RAM:-1g}"
     ports:
       - "3002:3002"
     environment:
@@ -64,6 +72,7 @@ services:
         VITE_OAUTH2_LOGIN_PATH: "${VITE_OAUTH2_LOGIN_PATH}"
         VITE_OAUTH2_LOGOUT_PATH: "${VITE_OAUTH2_LOGOUT_PATH}"
     container_name: cohorter-webapp
+    deploy: *cohorter-deploy
     ports:
       - "3000:3000"
     environment:

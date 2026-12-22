@@ -8,6 +8,10 @@ on:
       - "helm-charts/*-v*.*.*" # e.g., helm-charts/medcat-trainer-v0.1.2
     paths: &paths
       - "deployment/charts/**"
+      - "deployment/scripts/utils/render_helm_values.sh"
+      - "deployment/scripts/tests/test_node_affinity.sh"
+      - "deployment/env/*.env"
+      - "apps/*/env/*.env"
       - "apps/opensearch/config/opensearch.yml"
       - "apps/opensearch/security/**"
       - "apps/pgsql/docker/init/**"
@@ -67,7 +71,7 @@ jobs:
           check-latest: true
 
       - name: Install Python deps for chart scripts
-        run: pip install pyyaml
+        run: pip install pyyaml yq
         working-directory: .
 
       - name: Set up chart-testing
@@ -89,6 +93,10 @@ jobs:
           import yaml
 
           outputs = {}
+          placement_charts = {
+              "jupyter-hub", "medcat-service", "medcat-trainer", "nifi", "observability",
+              "ocr-service", "openbao", "opensearch", "opensearch-dashboards", "pgsql",
+          }
           if os.environ["GITHUB_REF_TYPE"] == "tag":
               # Release tags use the Chart.yaml name, which can differ from the folder.
               tag = os.environ["GITHUB_REF_NAME"]
@@ -109,16 +117,29 @@ jobs:
               cmd = ["ct", "list-changed", "--config", ".github/linters/ct.yaml", "--since", os.environ["BEFORE"]]
               charts = set(subprocess.check_output(cmd, text=True).splitlines())
 
+              placement_inputs = [
+                  "deployment/scripts/utils/render_helm_values.sh",
+                  "deployment/scripts/tests/test_node_affinity.sh",
+              ]
               # Exercise CI changes with the small NGINX chart.
               extra_inputs = {
+                  "cohorter": [
+                      "apps/cohorter/env/cohorter.env", "deployment/env/cohorter.env",
+                      "deployment/scripts/utils/render_helm_values.sh",
+                  ],
                   "nginx": [
                       ".github/workflows/build_helm_charts.yml",
                       ".github/linters/ct.yaml",
                       ".github/scripts/helper_helm_build_dependencies.py",
                   ],
                   "opensearch": ["apps/opensearch/config/opensearch.yml", "apps/opensearch/security"],
+                  "opensearch-dashboards": ["apps/opensearch/env/opensearch.env"],
                   "pgsql": ["apps/pgsql/docker/init"],
               }
+              for service in placement_charts:
+                  extra_inputs.setdefault(service, []).extend([
+                      f"apps/{service}/env/{service}.env", f"deployment/env/{service}.env", *placement_inputs,
+                  ])
               for chart, paths in extra_inputs.items():
                   diff = ["git", "diff", "--name-only", "--no-renames", os.environ["DIFF_BASE"], "HEAD", "--", *paths]
                   if subprocess.check_output(diff):
@@ -127,6 +148,7 @@ jobs:
 
           # HAPI FHIR requires an external database Secret and cannot scale to zero.
           outputs["lint"] = ",".join(charts)
+          outputs["placement"] = " ".join(sorted(placement_charts.intersection(Path(c).name for c in charts)))
           outputs["install"] = ",".join(c for c in charts if Path(c).name != "hapi-fhir")
           with open(os.environ["GITHUB_OUTPUT"], "a") as output:
               for key, value in outputs.items():
@@ -137,10 +159,16 @@ jobs:
         working-directory: .
         env:
           CHARTS: ${{ steps.charts.outputs.lint }}
+          SERVICES: ${{ steps.charts.outputs.placement }}
         run: |
           IFS=, read -r -a charts <<< "$CHARTS"
           .github/scripts/helper_helm_build_dependencies.py "${charts[@]}"
           ct lint --config .github/linters/ct.yaml --charts "$CHARTS"
+          if [[ -n "$SERVICES" ]]; then
+            command -v envsubst >/dev/null || sudo apt-get install -y gettext-base
+            read -r -a services <<< "$SERVICES"
+            bash deployment/scripts/tests/test_node_affinity.sh "${services[@]}"
+          fi
 
       - name: Create kind cluster
         if: steps.charts.outputs.install != ''
