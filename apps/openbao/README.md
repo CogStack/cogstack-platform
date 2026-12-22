@@ -6,6 +6,9 @@ for TLS, storage and hostname placement.
 The Docker Compose stack runs OpenBao in an in-memory development mode or as a
 persistent server with TLS and Raft storage.
 
+Set `OPENBAO_CPU_MIN`, `OPENBAO_CPU_MAX` and `OPENBAO_RAM` in
+[openbao.env](env/openbao.env) for both Compose modes and Helm/K3s.
+
 Configure [openbao.env](env/openbao.env) and the shared
 [general.env](../../deployment/env/general.env). From the repository root, run
 the following commands.

@@ -123,6 +123,10 @@ jobs:
               ]
               # Exercise CI changes with the small NGINX chart.
               extra_inputs = {
+                  "cohorter": [
+                      "apps/cohorter/env/cohorter.env", "deployment/env/cohorter.env",
+                      "deployment/scripts/utils/render_helm_values.sh",
+                  ],
                   "nginx": [
                       ".github/workflows/build_helm_charts.yml",
                       ".github/linters/ct.yaml",

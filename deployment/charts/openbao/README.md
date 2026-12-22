@@ -12,8 +12,9 @@ certificate for the Service DNS names, including `openbao` and
 `openbao.cogstack.svc` for the default namespace. Supply the certificate
 chain and private key as the `openbao-tls` Secret.
 
-Set `OPENBAO_K3S_WHITELIST` or `OPENBAO_K3S_BLACKLIST` in
-`apps/openbao/env/openbao.env` for [node placement](../../README.md#node-placement).
+Set `OPENBAO_CPU_MIN`, `OPENBAO_CPU_MAX` and `OPENBAO_RAM` in
+`apps/openbao/env/openbao.env` for the server. Use `OPENBAO_K3S_WHITELIST` or
+`OPENBAO_K3S_BLACKLIST` in the same file for [node placement](../../README.md#node-placement).
 Run from the repository root, substituting the paths to your TLS files.
 
 ```bash
