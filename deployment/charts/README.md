@@ -79,11 +79,11 @@ Pass `${SERVICE_K3S_AFFINITY}` to each workload's `affinity` field, replacing
 `SERVICE` with the prefix. Check the dependency's values for wrapper charts.
 
 With dependencies built, run the placement checks from the repository root.
-They use Python with PyYAML, Helm, `jq` and `envsubst`. Omit the chart names
-to check every supported service.
+They use Bash, Helm, `jq`, `envsubst` and [`yq`](https://github.com/kislyuk/yq)
+(`pip install yq`). Omit the chart names to check every supported service.
 
 ```bash
-python3 deployment/scripts/tests/test_node_affinity.py pgsql medcat-trainer
+bash deployment/scripts/tests/test_node_affinity.sh pgsql medcat-trainer
 ```
 
 ## Validation and releases
