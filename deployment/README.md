@@ -66,6 +66,7 @@ the `cogstack-nginx` Deployment after loading the Secret to use the new certific
 | `env/opensearch-dashboards.env` | `OPENSEARCH_DASHBOARDS_CPU_MIN`, `OPENSEARCH_DASHBOARDS_CPU_MAX`, and `OPENSEARCH_DASHBOARDS_RAM`. |
 | `env/medcat-service.env` | `MEDCAT_SERVICE_CPU_MIN`, `MEDCAT_SERVICE_CPU_MAX`, and `MEDCAT_SERVICE_RAM` per model container. |
 | `env/medcat-trainer.env` | `MEDCAT_TRAINER_CPU_MIN`, `MEDCAT_TRAINER_CPU_MAX`, and `MEDCAT_TRAINER_RAM` for the Trainer container. |
+| `env/jupyter-hub.env` | `JUPYTER_HUB_CPU_MIN`, `JUPYTER_HUB_CPU_MAX`, and `JUPYTER_HUB_RAM` for the Hub container. |
 
 `make prepare` and the full install read login credentials from
 `env/authentication.env` by default. To use a private copy, export its absolute

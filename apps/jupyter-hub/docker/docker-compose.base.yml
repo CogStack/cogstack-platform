@@ -3,6 +3,14 @@ services:
     image: ${JUPYTER_HUB_DOCKER_IMAGE:?Load ../env/jupyter-hub.env}
     container_name: cogstack-jupyter-hub
     restart: always
+    deploy:
+      resources:
+        limits:
+          cpus: "${JUPYTER_HUB_CPU_MAX}"
+          memory: "${JUPYTER_HUB_RAM}"
+        reservations:
+          cpus: "${JUPYTER_HUB_CPU_MIN}"
+          memory: "${JUPYTER_HUB_RAM}"
     environment:
       http_proxy: ${HTTP_PROXY:-}
       https_proxy: ${HTTPS_PROXY:-}

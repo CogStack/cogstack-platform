@@ -33,6 +33,13 @@ release. The alias resolves to the upstream JupyterHub proxy. Set
 
 ## Configuration
 
+### Hub resources
+
+Set `JUPYTER_HUB_CPU_MIN`, `JUPYTER_HUB_CPU_MAX` and `JUPYTER_HUB_RAM` in
+`deployment/env/jupyter-hub.env` and run `make -C deployment helm-values jupyter-hub`.
+These settings apply to the Hub container. Configure notebook pods separately
+with `jupyterhub.singleuser.cpu` and `jupyterhub.singleuser.memory`.
+
 ### Change the Docker image version
 
 The most common change is bumping the hub and single-user image tags:
@@ -119,6 +126,7 @@ See [Enabling OIDC Authentication](https://github.com/CogStack/cogstack-jupyter-
 | jupyterhub.hub.networkPolicy.ingress[0].from[0].podSelector.matchLabels."app.kubernetes.io/name" | string | `"prometheus"` |  |
 | jupyterhub.hub.networkPolicy.ingress[0].ports[0].port | string | `"http"` |  |
 | jupyterhub.hub.networkPolicy.ingress[0].ports[0].protocol | string | `"TCP"` |  |
+| jupyterhub.hub.resources | object | `{"limits":{"cpu":"1","memory":"1Gi"},"requests":{"cpu":"0.5","memory":"1Gi"}}` | CPU and memory for the Hub container. Notebook pods use singleuser.cpu and singleuser.memory. |
 | jupyterhub.prePuller.continuous.enabled | bool | `false` |  |
 | jupyterhub.prePuller.hook | object | `{"enabled":false}` | Enable pulling the singleuser image before they are used to improve startup time |
 | jupyterhub.proxy.chp.extraPodSpec | object | `{}` |  |
