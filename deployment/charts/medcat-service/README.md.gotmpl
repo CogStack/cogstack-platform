@@ -32,8 +32,9 @@ Use `MEDCAT_SERVICE_K3S_WHITELIST` or `MEDCAT_SERVICE_K3S_BLACKLIST` for
 [node placement](../../README.md#node-placement).
 
 The chart and Compose share the image, model pack, internal port, logging and worker
-defaults from `apps/medcat-service/env/medcat-service.env`. After editing that file
-or `values.env.yaml`, regenerate `values.yaml` from the repository root.
+defaults from `apps/medcat-service/env/medcat-service.env`. Set `MEDCAT_SERVICE_CPU_MIN`,
+`MEDCAT_SERVICE_CPU_MAX` and `MEDCAT_SERVICE_RAM` there for each container.
+After editing that file or `values.env.yaml`, regenerate `values.yaml` from the repository root.
 
 ```sh
 make -C deployment helm-values medcat-service

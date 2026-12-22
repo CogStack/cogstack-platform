@@ -35,6 +35,10 @@ ZooKeeper and the optional Solr collection job.
 
 ## Configuration
 
+Set `MEDCAT_TRAINER_CPU_MIN`, `MEDCAT_TRAINER_CPU_MAX` and `MEDCAT_TRAINER_RAM`
+in `deployment/env/medcat-trainer.env` and run `make -C deployment helm-values medcat-trainer`.
+These settings apply only to the Trainer container.
+
 See these values for common configurations to change:
 
 | Setting                    | description                                                                                                                                   |
@@ -133,7 +137,7 @@ These features are not yet existing but to be added in future:
 | readinessProbe.httpGet.path | string | `"/api/health/ready/?format=json"` |  |
 | readinessProbe.httpGet.port | string | `"api"` |  |
 | replicaCount | int | `1` | This will set the replicaset count more information can be found here: https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/ |
-| resources | object | `{}` | Resources for the pod. More information can be found here: https://kubernetes.io/docs/concepts/containers/ Recommendation for a minimal production setup is { requests: { cpu: 2, memory: 2Gi }, limits: { cpu: null <unset>, memory: 4Gi } } |
+| resources | object | `{"limits":{"cpu":"3","memory":"4Gi"},"requests":{"cpu":"2","memory":"4Gi"}}` | CPU and memory for the Trainer container. The NGINX sidecar uses nginx.resources. |
 | runtimeClassName | string | `""` | Runtime class name for the pod (e.g., "nvidia" for GPU workloads) |
 | securityContext | object | `{}` |  |
 | service.apiPort | int | `8000` |  |

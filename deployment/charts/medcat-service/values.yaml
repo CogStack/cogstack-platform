@@ -109,7 +109,14 @@ ingress:
           pathType: ImplementationSpecific
   tls: []
 
-resources: {}
+# -- CPU and memory per MedCAT Service container.
+resources:
+  requests:
+    cpu: "1"
+    memory: "2Gi"
+  limits:
+    cpu: "2"
+    memory: "2Gi"
 
 livenessProbe:
   httpGet:
