@@ -1,6 +1,20 @@
 repos:
   - repo: local
     hooks:
+      - id: uv-lock
+        name: Update uv.lock
+        language: system
+        files: '(^|/)(pyproject\.toml|uv\.lock)$'
+        require_serial: true
+        entry: bash -ec
+        args:
+          - |
+            for file in "$@"; do dirname "$file"; done | sort -u |
+            while IFS= read -r project; do
+              git ls-files --error-unmatch "$project/uv.lock" >/dev/null 2>&1 || continue
+              uv lock --project "$project"
+            done
+          - uv-lock
       - id: nifi-proxy-hosts
         name: Check NiFi proxy hosts match nifi.env
         language: system

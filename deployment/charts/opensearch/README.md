@@ -66,11 +66,17 @@ scaling up with Helm. The default is one replica. Required pod anti-affinity
 places each replica on a separate Kubernetes node, so two replicas require
 two schedulable nodes.
 
-To exclude nodes, set `OPENSEARCH_K3S_BLACKLIST` in the same env file to
-comma-separated names from `kubectl get nodes`, such as `worker-1,worker-2`.
-An empty list allows all otherwise eligible nodes. Rerender the values and
-upgrade the release after editing the list. A replica with a PVC tied to an
-excluded node can stay Pending.
+Run `kubectl get nodes -L kubernetes.io/hostname` and use values from the
+**HOSTNAME** column for required node affinity. In the same env file, set
+one of the following lists or leave both empty for unrestricted placement.
+
+- `OPENSEARCH_K3S_WHITELIST=worker-1,worker-2` allows only those hosts.
+  Supply at least one distinct hostname per replica.
+- `OPENSEARCH_K3S_BLACKLIST=worker-1,worker-2` excludes those hosts.
+
+Rendering fails if both lists are set. After editing, run
+`make -C deployment helm-values opensearch && make -C deployment install opensearch`.
+A replica with a PVC tied to an excluded node can stay Pending.
 
 Both members of a two-node cluster are needed for quorum. Use three replicas
 on three nodes to tolerate one node failure.
@@ -101,6 +107,11 @@ existing volume, update its PVC's storage request if the StorageClass supports
 expansion. [PVC expansion](https://kubernetes.io/docs/concepts/storage/persistent-volumes/#expanding-persistent-volumes-claims)
 
 ## Configuration
+
+Set `OPENSEARCH_JAVA_OPTS` in `deployment/env/opensearch.env` and run
+`make -C deployment helm-values opensearch` to use the same JVM options as
+Compose. The default heap flags are `-Xms512m -Xmx512m`. For direct Helm
+installs, set `opensearch.opensearchJavaOpts` to the full options string.
 
 `helm-install-opensearch` loads the bundled configuration with `--set-file` and
 applies `OPENSEARCH_LOG_LEVEL` from `deployment/env/opensearch.env`. The chart

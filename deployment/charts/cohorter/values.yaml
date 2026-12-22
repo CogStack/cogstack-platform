@@ -1,6 +1,4 @@
-# Default values for cogstack-cohorter-helm.
-# This is a YAML-formatted file.
-# Declare variables to be passed into your templates.
+# Render with make -C deployment helm-values cohorter.
 
 # ---------------------------------------------------------------------------
 # Global
@@ -154,13 +152,13 @@ webapp:
     initialDelaySeconds: 30
     periodSeconds: 10
 
-  resources: {}
-    # limits:
-    #   cpu: 500m
-    #   memory: 512Mi
-    # requests:
-    #   cpu: 250m
-    #   memory: 256Mi
+  resources: &cohorterResources
+    requests:
+      cpu: "0.25"
+      memory: "1Gi"
+    limits:
+      cpu: "1"
+      memory: "1Gi"
 
   # Optional init containers run before the webapp container starts.
   # Useful for seeding the data volume (see ci/ci-values.yaml for an example).
@@ -214,13 +212,7 @@ nl2dsl:
     initialDelaySeconds: 10
     periodSeconds: 5
 
-  resources: {}
-    # limits:
-    #   cpu: 500m
-    #   memory: 512Mi
-    # requests:
-    #   cpu: 250m
-    #   memory: 256Mi
+  resources: *cohorterResources
 
   nodeSelector: {}
   tolerations: []

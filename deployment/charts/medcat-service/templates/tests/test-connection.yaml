@@ -3,14 +3,23 @@ kind: Pod
 metadata:
   name: "{{ include "medcat-service.fullname" . }}-test-connection"
   labels:
-    {{- include "medcat-service.labels" . | nindent 4 }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: test
   annotations:
     "helm.sh/hook": test
     "helm.sh/hook-weight": "1"
 spec:
-  containers:
-    - name: wget
-      image: busybox
-      command: ['wget']
-      args: ['{{ include "medcat-service.fullname" . }}:{{ .Values.service.port }}/api/health/live', '-U helm-test {{ .Chart.Name }}-v{{ .Chart.Version }}']
   restartPolicy: Never
+  {{- with .Values.imagePullSecrets }}
+  imagePullSecrets:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  containers:
+    - name: health
+      image: {{ include "medcat-service.image" . | quote }}
+      imagePullPolicy: {{ .Values.image.pullPolicy }}
+      command: ["python", "-c"]
+      args:
+        - |
+          from urllib.request import urlopen
+          urlopen("http://{{ include "medcat-service.fullname" . }}:{{ .Values.service.port }}/api/health/live", timeout=10).close()

@@ -3,6 +3,14 @@ x-medcat: &medcat
   restart: unless-stopped
   shm_size: ${DOCKER_SHM_SIZE:-1g}
   env_file: ../env/medcat-service.env
+  deploy:
+    resources:
+      limits:
+        cpus: "${MEDCAT_SERVICE_CPU_MAX}"
+        memory: "${MEDCAT_SERVICE_RAM}"
+      reservations:
+        cpus: "${MEDCAT_SERVICE_CPU_MIN}"
+        memory: "${MEDCAT_SERVICE_RAM}"
   volumes:
     - ../models:/cat/models/custom
   healthcheck:

@@ -53,6 +53,7 @@ spec:
     metadata:
       labels: {{ $selector | nindent 8 }}
     spec:
+      {{- include "medcat-trainer.placement" . | nindent 6 }}
       serviceAccountName: {{ $name }}
       automountServiceAccountToken: false
       securityContext:

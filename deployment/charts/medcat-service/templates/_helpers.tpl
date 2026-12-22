@@ -1,6 +1,14 @@
-{{/*
-Expand the name of the chart.
-*/}}
+{{/* Keep pinned images intact unless a tag is supplied. */}}
+{{- define "medcat-service.image" -}}
+{{- $image := .Values.image.repository -}}
+{{- $repository := regexReplaceAll "[:@][^/]+$" $image "" -}}
+{{- if or .Values.image.tag (eq $image $repository) -}}
+{{- printf "%s:%v" $repository (.Values.image.tag | default .Chart.AppVersion) -}}
+{{- else -}}
+{{- $image -}}
+{{- end -}}
+{{- end -}}
+
 {{- define "medcat-service.name" -}}
 {{- default .Chart.Name .Values.nameOverride | trunc 63 | trimSuffix "-" }}
 {{- end }}

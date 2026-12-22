@@ -222,10 +222,16 @@ Pre-requisites (for Linux and Windows): - for Linux, you need to install the nvi
 
 In [jupyter-hub.env](env/jupyter-hub.env), enable `JUPYTERHUB_DOCKER_ENABLE_GPU_SUPPORT` and set `JUPYTER_HUB_SINGLEUSER_DOCKER_NOTEBOOK_IMAGE` to `cogstacksystems/jupyter-singleuser-gpu:latest`. Run `make -C apps/jupyter-hub/docker start` from the repository root.
 
+## Hub resources
+
+Set `JUPYTER_HUB_CPU_MIN`, `JUPYTER_HUB_CPU_MAX` and `JUPYTER_HUB_RAM` in
+[jupyter-hub.env](env/jupyter-hub.env) for the Hub container in Compose and Helm/K3s.
+For Helm, run `make -C deployment helm-values jupyter-hub` after changing them.
+
 ## User resource limits
 
-Users can have their resources limited (currently only CPU + RAM), there is a default `USER` and `ADMIN` role, future work will add more configurable roles.\
-Change the corresponding variables in [env/jupyter-hub.env](./env/jupyter-hub.env):
+Helm uses `jupyterhub.singleuser.cpu` and `jupyterhub.singleuser.memory` for notebook pods.
+For DockerSpawner, configure notebook limits in [jupyter-hub.env](env/jupyter-hub.env).
 
     *   General user resource cap per container, default 2 cores, 2GB ram:
         - `JUPYTER_HUB_SINGLEUSER_RESOURCE_ALLOCATION_USER_CPU_LIMIT`="2"

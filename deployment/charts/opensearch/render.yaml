@@ -305,10 +305,10 @@ spec:
         resources:
           limits:
             cpu: "1"
-            memory: 2Gi
+            memory: 2G
           requests:
             cpu: "1"
-            memory: 2Gi
+            memory: 2G
         env:
         - name: node.name
           valueFrom:
@@ -323,9 +323,11 @@ spec:
         - name: network.host
           value: "0.0.0.0"
         - name: OPENSEARCH_JAVA_OPTS
-          value: "-Xmx512M -Xms512M"
+          value: "-Xms512m -Xmx512m -Des.failure_store_feature_flag_enabled=true --enable-native-access=ALL-UNNAMED"
         - name: node.roles
           value: "master,ingest,data,remote_cluster_client,"
+        - name: http.port
+          value: "9200"
         - name: DISABLE_INSTALL_DEMO_CONFIG
           value: "true"
         - name: plugins.security.ssl.http.enabled

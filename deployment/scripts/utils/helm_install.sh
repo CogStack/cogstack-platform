@@ -7,6 +7,7 @@ chart_name=${1:?Set a chart name}
 chart="charts/$chart_name"
 release="$chart_name"
 args=()
+wait_args=(--wait)
 
 case "$chart_name" in
     nifi|nginx)
@@ -15,6 +16,15 @@ case "$chart_name" in
     opensearch|opensearch-dashboards)
         helm repo add opensearch https://opensearch-project.github.io/helm-charts/
         helm dependency build "$chart"
+        ;;
+    observability)
+        helm dependency build "$chart"
+        ;;
+    openbao)
+        helm repo add openbao https://openbao.github.io/openbao-helm
+        helm dependency build "$chart"
+        # An operator must initialize and unseal the server before it becomes Ready.
+        wait_args=()
         ;;
     medcat-trainer)
         . ./env/authentication.env
@@ -73,4 +83,4 @@ elif [ "$chart_name" = opensearch ]; then
 fi
 if [ -n "${HELM_VALUES:-}" ]; then args+=(-f "$HELM_VALUES"); fi
 helm upgrade --install "$release" "$chart" -n "$namespace" \
-    --wait --timeout "${HELM_TIMEOUT:-10m}" "${args[@]}"
+    "${wait_args[@]}" --timeout "${HELM_TIMEOUT:-10m}" "${args[@]}"

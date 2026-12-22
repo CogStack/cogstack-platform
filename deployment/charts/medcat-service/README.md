@@ -1,127 +1,105 @@
 # MedCAT Service Helm Chart
 
-A Helm chart to deploy CogStack medcat-service
+Deploy MedCAT Service for concept extraction or de-identification.
 
 **Homepage:** <https://docs.cogstack.org/>
 
-## Installation
+## Install
+
+From the repository root, deploy to the platform namespace (default `cogstack`).
 
 ```sh
-helm install medcat-service-helm oci://registry-1.docker.io/cogstacksystems/medcat-service-helm
+make -C deployment setup-k3s-namespace
+make -C deployment helm-values medcat-service
+make -C deployment install medcat-service
+helm test medcat-service -n cogstack --logs
 ```
 
-## Usage
-For local testing, by default you can port forward the service using this command:
+For a standalone release in the current namespace, use the published chart.
 
 ```sh
-kubectl port-forward svc/medcat-service-helm 5000:5000
+helm install medcat-service oci://registry-1.docker.io/cogstacksystems/medcat-service-helm --wait
+helm test medcat-service --logs
 ```
 
-Then navigate to http://localhost:5000 to try the service. You can also use http://localhost:5000/docs to view the REST APIs
+To open the demo UI and API documentation for the platform install, run
+`kubectl -n cogstack port-forward svc/medcat-service 5000:5000`. Visit
+[the demo](http://localhost:5000) or [the API docs](http://localhost:5000/docs).
 
-## Configuration
+## Configure
 
-To configure medcat service, create a values.yaml file and install with helm.
+Use `MEDCAT_SERVICE_K3S_WHITELIST` or `MEDCAT_SERVICE_K3S_BLACKLIST` for
+[node placement](../../README.md#node-placement).
 
-### Model Pack
-You should specify a model pack to be used by the service. By default it will use a small bundled model, which can be used for testing
+The chart and Compose share the image, model pack, internal port, logging and worker
+defaults from `apps/medcat-service/env/medcat-service.env`. Set `MEDCAT_SERVICE_CPU_MIN`,
+`MEDCAT_SERVICE_CPU_MAX` and `MEDCAT_SERVICE_RAM` there for each container.
+After editing that file or `values.env.yaml`, regenerate `values.yaml` from the repository root.
 
----
-#### Default: Use the demo model pack
+```sh
+make -C deployment helm-values medcat-service
+```
 
-There is a model pack already bundled into medcat service, and is the default in this chart.
+For a single installation, pass an override file with
+`make -C deployment install medcat-service HELM_VALUES=/path/to/overrides.yaml`.
+The service listens on `service.port`. Compose host ports apply only to Docker.
 
-This pack is only really used for testing, and has just a few concepts built in.
+### Model packs
 
-####  Recommended: Download Model on Startup
+The bundled examples are for testing with synthetic text. The default pack
+extracts concepts. To run de-identification, use the following overrides.
 
-Enable MedCAT to download the model from a remote URL on container startup.
+```yaml
+env:
+  APP_MEDCAT_MODEL_PACK: /cat/models/examples/example-deid-model-pack.zip
+  MEDCAT_DEID_MODE: true
+  MEDCAT_DEID_REDACT: true
+```
 
-Create a values file like `values-model-download.yaml` and set these values:
+To download a pack on startup, set `model.downloadUrl`. The init container
+saves the pack under `/models` and overrides `env.APP_MEDCAT_MODEL_PACK`.
+
 ```yaml
 model:
-  downloadUrl: "http://localhost:9000/models/my-model.zip"
+  downloadUrl: https://example.org/models/my-model.zip
+  name: my-model.zip
 ```
 
-Use this if you prefer dynamic loading of models at runtime.
-
-#### Advanced: Create a custom volume and load a model into it
-
-The service can use a model pack if you want to setup your own download flow. For example, setup an initContainer pattern that downloads to a volume, then mount the volume yourself.
-
-1. Create a persistent volume and PVC in kubernetes following the official documentation. Alternatively specifiy it in `values.extraManifests` and it will be created.
-
-2. Create a values file like the following, which mounts the volume, and defines a custom init container.
+For a pack on an existing persistent volume claim, mount it into the pod.
+Use `extraInitContainers` to populate the volume if needed. The chart's
+`ci/initcontainer-values.yaml` shows a complete example with `extraManifests`.
 
 ```yaml
 env:
-  APP_MEDCAT_MODEL_PACK: "/my/models/custom-model.zip"
+  APP_MEDCAT_MODEL_PACK: /my/models/custom-model.zip
 volumeMounts:
-  name: model-volume
-  mountPath: /my/models
-
+  - name: model-volume
+    mountPath: /my/models
 volumes:
-- name: model-volume
-  persistentVolumeClaim:
-    claimName: my-custom-pvc
-extraInitContainers:
- - name: model-downloader
-   image: busybox:1.28
-   # In this command, you can write custom code required to download a file. For example you could configure authentication.
-   command: ["sh", "-c", "wget -O /my/models/custom-model.zip http://example.com"]
-   volumeMounts:
-    - name: model-volume
-      mountPath: /my/models
-
+  - name: model-volume
+    persistentVolumeClaim:
+      claimName: my-custom-pvc
 ```
 
-### DeID Mode
+### GPU support
 
-The service can perform DeID of EHRs by swithcing to the following values
-
-```
-env:
-  APP_MEDCAT_MODEL_PACK: "/cat/models/examples/example-deid-model-pack.zip"
-  DEID_MODE: "true"
-  DEID_REDACT: "true"
-```
-
-### GPU Support
-
-To run MedCAT Service with GPU acceleration, use the GPU-enabled image and set the pod runtime class accordingly.
-
-Note GPU support is only used for deidentification
-
-Create a values file like `values-gpu.yaml` with the following content:
+For GPU de-identification, combine the DeID overrides with a compatible GPU
+image and the runtime class configured on your cluster. For example, with
+the NVIDIA device plugin and container runtime installed, use the following.
 
 ```yaml
 image:
   repository: ghcr.io/cogstack/medcat-service-gpu
-
 runtimeClassName: nvidia
-
 resources:
   limits:
-      nvidia.com/gpu: 1
+    nvidia.com/gpu: 1
 env:
   APP_CUDA_DEVICE_COUNT: 1
   APP_TORCH_THREADS: -1
-  DEID_MODE: true
 ```
 
-> To use GPU acceleration, your Kubernetes cluster should be configured with the NVIDIA GPU Operator or the following components:
-> - [NVIDIA device plugin for Kubernetes](https://github.com/NVIDIA/k8s-device-plugin)
-> - [NVIDIA GPU Feature Discovery](https://github.com/NVIDIA/gpu-feature-discovery)
-> - The [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/)
-
-#### Test GPU support
-You can verify that the MedCAT Service pod has access to the GPU by executing `nvidia-smi` inside the pod.
-
-```sh
-kubectl exec -it <POD_NAME> -- nvidia-smi
-```
-
-You should see the NVIDIA GPU device listing if the GPU is properly accessible.
+Check GPU access with `kubectl exec <pod-name> -- nvidia-smi`.
 
 ## Values
 
@@ -136,9 +114,12 @@ You should see the NVIDIA GPU device listing if the GPU is properly accessible.
 | demoUi.footer.custom | bool | `false` | Set to true to mount a custom markdown footer for the DemoUI. |
 | demoUi.footer.existingConfigMap | object | `{}` | Optional: Reference an existing configmap for the custom footer markdown. Overrides demoUi.footer.content. |
 | env.APP_ENABLE_DEMO_UI | bool | `true` |  |
-| env.APP_ENABLE_METRICS | bool | `true` | Observability Env Vars |
+| env.APP_ENABLE_METRICS | bool | `true` |  |
 | env.APP_ENABLE_TRACING | bool | `false` |  |
-| env.APP_MEDCAT_MODEL_PACK | string | `"/cat/models/examples/example-medcat-v2-model-pack.zip"` | This defines the Model Pack used by the medcat service Example (download on startup): uncomment `ENABLE_MODEL_DOWNLOAD` and the `MODEL_*` URLs below. Example (DeID mode): uncomment `DEID_MODE`/`DEID_REDACT` and use the DeID model pack referenced below. |
+| env.APP_LOG_LEVEL | string | `"INFO"` |  |
+| env.APP_MEDCAT_MODEL_PACK | string | `"/cat/models/examples/example-medcat-v2-model-pack.zip"` |  |
+| env.MEDCAT_ANNOTATIONS_ENTITY_OUTPUT_MODE | string | `"dict"` |  |
+| env.MEDCAT_LOG_LEVEL | string | `"40"` |  |
 | env.OTEL_EXPERIMENTAL_RESOURCE_DETECTORS | string | `"containerid,os"` |  |
 | env.OTEL_EXPORTER_OTLP_ENDPOINT | string | `"http://<unused>:4317"` |  |
 | env.OTEL_EXPORTER_OTLP_PROTOCOL | string | `"grpc"` |  |
@@ -148,16 +129,20 @@ You should see the NVIDIA GPU device listing if the GPU is properly accessible.
 | env.OTEL_RESOURCE_ATTRIBUTES | string | `"k8s.pod.uid=$(K8S_POD_UID),k8s.pod.name=$(K8S_POD_NAME),k8s.namespace.name=$(K8S_POD_NAMESPACE),k8s.node.name=$(K8S_NODE_NAME)"` |  |
 | env.OTEL_SERVICE_NAME | string | `"medcat-service"` |  |
 | env.OTEL_TRACES_EXPORTER | string | `"otlp"` |  |
-| env.SERVER_GUNICORN_MAX_REQUESTS | string | `"100000"` | Set SERVER_GUNICORN_MAX_REQUESTS to a high number instead of the default 1000. Trust k8s instead to restart pod when needed. Example (tuning): see the commented `SERVER_GUNICORN_EXTRA_ARGS` setting below. |
+| env.SERVER_GUNICORN_MAX_REQUESTS | string | `"100000"` |  |
+| env.SERVER_PORT | string | `"{{ .Values.service.port }}"` |  |
+| env.SERVER_THREADS | string | `"1"` |  |
+| env.SERVER_WORKERS | string | `"1"` |  |
+| env.SERVER_WORKER_TIMEOUT | string | `"300"` |  |
 | envValueFrom | object | `{"K8S_NODE_NAME":{"fieldRef":{"fieldPath":"spec.nodeName"}},"K8S_POD_NAME":{"fieldRef":{"fieldPath":"metadata.name"}},"K8S_POD_NAMESPACE":{"fieldRef":{"fieldPath":"metadata.namespace"}},"K8S_POD_UID":{"fieldRef":{"fieldPath":"metadata.uid"}}}` | Allow setting env values from field/configmap/secret references. Defaults to include k8s details for observability. |
-| extraInitContainers | list | `[]` | Additional init containers to run before the main container. Can be templated |
-| extraManifests | list | `[]` | Additional manifests to deploy to kubernetes. Can be templated |
+| extraInitContainers | list | `[]` | Additional templated init containers. |
+| extraManifests | list | `[]` | Additional templated Kubernetes resources. |
 | fullnameOverride | string | `""` |  |
-| hostAliases | list | `[]` | Host aliases for the pod |
-| image | object | `{"pullPolicy":"IfNotPresent","repository":"cogstacksystems/medcat-service"}` | This sets the container image more information can be found here: https://kubernetes.io/docs/concepts/containers/images/ |
-| image.pullPolicy | string | `"IfNotPresent"` | This sets the pull policy for images. |
-| image.repository | string | `"cogstacksystems/medcat-service"` | Image repository for the MedCAT service container |
-| imagePullSecrets | list | `[]` | This is for the secrets for pulling an image from a private repository more information can be found here: https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/ |
+| hostAliases | list | `[]` |  |
+| image.pullPolicy | string | `"IfNotPresent"` |  |
+| image.repository | string | `"cogstacksystems/medcat-service@sha256:7d90685182344e47c8357bc3dc8adcf8d3db1be82728edf942c6d3dd657b167c"` | Full image reference or repository. A bare repository uses the chart appVersion. |
+| image.tag | string | `""` | Override the image tag or digest with this tag. |
+| imagePullSecrets | list | `[]` |  |
 | ingress.annotations | object | `{}` |  |
 | ingress.className | string | `""` |  |
 | ingress.enabled | bool | `false` |  |
@@ -167,42 +152,37 @@ You should see the NVIDIA GPU device listing if the GPU is properly accessible.
 | ingress.tls | list | `[]` |  |
 | livenessProbe.httpGet.path | string | `"/api/health/live"` |  |
 | livenessProbe.httpGet.port | string | `"http"` |  |
-| model | object | `{}` | Enable downloading of public models using wget on startup. Model will be downloaded to /models/<name> and used for APP_MEDCAT_MODEL_PACK Example: uncomment `model.downloadUrl` and `model.name` below to fetch a model pack at startup. |
-| nameOverride | string | `""` | This is to override the chart name. |
-| networkPolicy.egress.egressRules | list | `[]` | Append any custom egress rules following the standard format |
-| networkPolicy.egress.enabled | bool | `false` | Choose to block egress by enabling it in the network policy |
-| networkPolicy.enabled | bool | `true` | Choose to create a default network policy blocking all ingress other than to the service port. |
+| model | object | `{}` | Set downloadUrl and optionally name to download a model pack at startup. |
+| nameOverride | string | `""` |  |
+| networkPolicy.egress.egressRules | list | `[]` |  |
+| networkPolicy.egress.enabled | bool | `false` |  |
+| networkPolicy.enabled | bool | `true` |  |
 | nodeSelector | object | `{}` |  |
-| podAnnotations | object | `{}` | This is for setting Kubernetes Annotations to a Pod. For more information checkout: https://kubernetes.io/docs/concepts/overview/working-with-objects/annotations/ |
-| podLabels | object | `{}` | This is for setting Kubernetes Labels to a Pod. For more information checkout: https://kubernetes.io/docs/concepts/overview/working-with-objects/labels/ |
+| podAnnotations | object | `{}` |  |
+| podLabels | object | `{}` |  |
 | podSecurityContext | object | `{}` |  |
 | readinessProbe.httpGet.path | string | `"/api/health/ready"` |  |
 | readinessProbe.httpGet.port | string | `"http"` |  |
-| replicaCount | int | `1` | This will set the replicaset count more information can be found here: https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/ |
-| resources | object | `{}` | Configure resources for the pod. More information can be found here: https://kubernetes.io/docs/concepts/containers/ Recommendation for a default production model is { requests: { cpu: 1, memory: 4Gi }, limits: { cpu: null <unset>, memory: 4Gi } } |
-| runtimeClassName | string | `""` | Runtime class name for the pod (e.g., "nvidia" for GPU workloads) More information: https://kubernetes.io/docs/concepts/containers/runtime-class/ |
+| replicaCount | int | `1` |  |
+| resources | object | `{"limits":{"cpu":"2","memory":"2Gi"},"requests":{"cpu":"1","memory":"2Gi"}}` | CPU and memory per MedCAT Service container. |
+| runtimeClassName | string | `""` |  |
 | securityContext | object | `{}` |  |
-| service.port | int | `5000` | This sets the ports more information can be found here: https://kubernetes.io/docs/concepts/services-networking/service/#field-spec-ports |
-| service.type | string | `"ClusterIP"` | This sets the service type more information can be found here: https://kubernetes.io/docs/concepts/services-networking/service/#publishing-services-service-types |
-| serviceAccount.annotations | object | `{}` | Annotations to add to the service account |
-| serviceAccount.automount | bool | `true` | Automatically mount a ServiceAccount's API credentials? |
-| serviceAccount.create | bool | `true` | Specifies whether a service account should be created |
-| serviceAccount.name | string | `""` | The name of the service account to use. If not set and create is true, a name is generated using the fullname template |
-| serviceMonitor | object | `{"enabled":false,"interval":"10s","labels":{},"path":"/metrics","scheme":"http","tlsConfig":{}}` | Create a Prometheus ServiceMonitor for the medcat service. Requires the Prometheus Operator to be installed Ensure APP_ENABLE_METRICS is set to true to expose the /metrics endpoint. |
-| serviceMonitor.enabled | bool | `false` | Set to true to enable creation of a ServiceMonitor resource |
-| serviceMonitor.interval | string | `"10s"` | Frequency at which Prometheus will scrape metrics. |
-| serviceMonitor.labels | object | `{}` | Additional labels to be added to the ServiceMonitor |
-| serviceMonitor.path | string | `"/metrics"` | HTTP path where metrics are exposed. |
-| serviceMonitor.scheme | string | `"http"` | Scheme to use for scraping. |
+| service.port | int | `5000` |  |
+| service.type | string | `"ClusterIP"` |  |
+| serviceAccount.annotations | object | `{}` |  |
+| serviceAccount.automount | bool | `true` |  |
+| serviceAccount.create | bool | `true` |  |
+| serviceAccount.name | string | `""` |  |
+| serviceMonitor | object | `{"enabled":false,"interval":"10s","labels":{},"path":"/metrics","scheme":"http","tlsConfig":{}}` | Requires the Prometheus Operator and APP_ENABLE_METRICS. |
 | startupProbe.failureThreshold | int | `30` |  |
 | startupProbe.httpGet.path | string | `"/api/health/ready"` |  |
 | startupProbe.httpGet.port | string | `"http"` |  |
 | startupProbe.initialDelaySeconds | int | `2` |  |
 | startupProbe.periodSeconds | int | `10` |  |
 | tolerations | list | `[]` |  |
-| updateStrategy.type | string | `"RollingUpdate"` | Used for Kubernetes deployment .spec.strategy.type. Allowed values are "Recreate" or "RollingUpdate". |
-| volumeMounts | list | `[]` | Additional volumeMounts on the output Deployment definition. |
-| volumes | list | `[]` | Additional volumes on the output Deployment definition. |
+| updateStrategy.type | string | `"RollingUpdate"` |  |
+| volumeMounts | list | `[]` |  |
+| volumes | list | `[]` |  |
 
 ----------------------------------------------
 Autogenerated from chart metadata using [helm-docs v1.14.2](https://github.com/norwoodj/helm-docs/releases/v1.14.2)

@@ -46,11 +46,11 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "${NIFI_DOCKER_CPU_MAX}"
-          memory: "${NIFI_DOCKER_RAM}"
+          cpus: "${NIFI_CPU_MAX}"
+          memory: "${NIFI_RAM}"
         reservations:
-          cpus: "${NIFI_DOCKER_CPU_MIN}"
-          memory: "${NIFI_DOCKER_RAM}"
+          cpus: "${NIFI_CPU_MIN}"
+          memory: "${NIFI_RAM}"
     volumes:
       - ${SECURITY_DIR:-../../../deployment/security}/certificates/nifi:/security/certificates/nifi:ro
       - &root-ca
@@ -94,11 +94,11 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "${NGINX_DOCKER_CPU_MAX:-1}"
-          memory: "${NGINX_DOCKER_RAM:-1g}"
+          cpus: "${NGINX_CPU_MAX:-1}"
+          memory: "${NGINX_RAM:-1g}"
         reservations:
-          cpus: "${NGINX_DOCKER_CPU_MIN:-1}"
-          memory: "${NGINX_DOCKER_RAM:-1g}"
+          cpus: "${NGINX_CPU_MIN:-1}"
+          memory: "${NGINX_RAM:-1g}"
     volumes:
       - ${SECURITY_DIR:-../../../deployment/security}/certificates/nginx:/certificates/nginx:ro
       - <<: *root-ca

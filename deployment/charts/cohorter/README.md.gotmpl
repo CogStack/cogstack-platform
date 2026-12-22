@@ -34,7 +34,11 @@ helm install cogstack-cohorter oci://registry-1.docker.io/cogstacksystems/cohort
 
 ## Configuration
 
-All configurable values are in [`values.yaml`](./values.yaml). Key sections:
+Set `COHORTER_CPU_MIN`, `COHORTER_CPU_MAX` and `COHORTER_RAM` in
+`deployment/env/cohorter.env` and run `make -C deployment helm-values cohorter`
+from the repository root. WebApp and NL2DSL each get these resources.
+Use `webapp.resources` and `nl2dsl.resources` in a Helm override file to
+size them independently. MedCAT and Ollama keep their own resources.
 
 ### Ollama
 
