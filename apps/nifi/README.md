@@ -15,9 +15,9 @@ Compose loads `deployment/env/general.env` and `apps/nifi/env/nifi.env`.
 The [NGINX gateway](../nginx/README.md) has its own settings.
 
 ```dotenv
-NIFI_DOCKER_CPU_MIN=1
-NIFI_DOCKER_CPU_MAX=2
-NIFI_DOCKER_RAM=4g
+NIFI_CPU_MIN=1
+NIFI_CPU_MAX=2
+NIFI_RAM=4g
 
 NIFI_UID=1000
 NIFI_GID=1000

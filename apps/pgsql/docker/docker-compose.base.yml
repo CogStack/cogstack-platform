@@ -18,7 +18,7 @@ services:
       - --
     command: [postgres]
     restart: unless-stopped
-    mem_limit: ${POSTGRES_DOCKER_RAM}
+    mem_limit: ${POSTGRES_RAM}
     shm_size: ${POSTGRES_DOCKER_SHM_SIZE}
     environment:
       POSTGRES_DB: ${POSTGRES_DB}

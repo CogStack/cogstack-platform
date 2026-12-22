@@ -116,7 +116,7 @@ variables=$(envsubst --variables "$(cat "$template")")
 for name in $variables; do
     if [ "$name" = OPENSEARCH_K3S_STORAGE_CLASS ]; then continue; fi
     value="${!name:?Set $name in $env_file before rendering}"
-    if [[ "$name" == *_DOCKER_RAM && "$value" =~ ^([0-9]+([.][0-9]+)?)([kmgtp])[bB]?$ ]]; then
+    if [[ "$name" == *_RAM && "$value" =~ ^([0-9]+([.][0-9]+)?)([kmgtp])[bB]?$ ]]; then
         unit=$(printf '%s' "${BASH_REMATCH[3]}" | tr kmgtp KMGTP)
         export "$name=${BASH_REMATCH[1]}${unit}i"
     fi

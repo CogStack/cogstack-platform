@@ -48,11 +48,11 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "${NGINX_DOCKER_CPU_MAX:-1}"
-          memory: "${NGINX_DOCKER_RAM:-1g}"
+          cpus: "${NGINX_CPU_MAX:-1}"
+          memory: "${NGINX_RAM:-1g}"
         reservations:
-          cpus: "${NGINX_DOCKER_CPU_MIN:-1}"
-          memory: "${NGINX_DOCKER_RAM:-1g}"
+          cpus: "${NGINX_CPU_MIN:-1}"
+          memory: "${NGINX_RAM:-1g}"
     volumes:
       - medcat-api-media:/home/api/media
       - medcat-api-static:/home/api/static

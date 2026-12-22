@@ -16,9 +16,9 @@ Keep shared defaults in the app's `apps/<service>/env/<service>.env`. Keep crede
 
 Trace each variable through the Compose files and overlays, Make targets, startup scripts, Helm values and templates that consume it. Check the rendered configuration. Loading a file for Compose interpolation does not automatically pass every variable into the container.
 
-For example, both deployment paths use `OPENSEARCH_DOCKER_RAM`, while only Helm uses `OPENSEARCH_DOCKER_CPU_MIN` and `OPENSEARCH_DOCKER_CPU_MAX`.
-
 For new project settings, use `<SERVICE>_<SETTING>` for shared values. Reserve `_DOCKER_` and `_K3S_` for settings specific to one deployment method. Keep names required by upstream software.
+
+Use `<SERVICE>_CPU_MIN`, `<SERVICE>_CPU_MAX` and `<SERVICE>_RAM` for resource settings. Use `_RAM_MIN` and `_RAM_MAX` for separate memory requests and limits. Group each setting by actual use. For example, both deployment paths use `OPENSEARCH_RAM`, while only Helm uses `OPENSEARCH_CPU_MIN` and `OPENSEARCH_CPU_MAX`.
 
 ### Organise the file
 

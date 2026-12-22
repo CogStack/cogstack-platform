@@ -2,7 +2,7 @@ services:
   opensearch-dashboards:
     image: ${OPENSEARCH_DASHBOARDS_DOCKER_IMAGE:?Load ../env/opensearch-dashboards.env}
     restart: unless-stopped
-    mem_limit: ${OPENSEARCH_DASHBOARDS_DOCKER_RAM:-1g}
+    mem_limit: ${OPENSEARCH_DASHBOARDS_RAM:-1g}
     environment:
       OPENSEARCH_DASHBOARDS_SERVER_NAME: ${OPENSEARCH_DASHBOARDS_SERVER_NAME:-cogstack-opensearch-dashboards}
       OPENSEARCH_HOSTS: '${OPENSEARCH_HOSTS:-["https://opensearch-shared:9200"]}'

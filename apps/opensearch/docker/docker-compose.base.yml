@@ -2,7 +2,7 @@ services:
   opensearch:
     image: ${OPENSEARCH_DOCKER_IMAGE:?Load ../env/opensearch.env}
     restart: unless-stopped
-    mem_limit: ${OPENSEARCH_DOCKER_RAM:-2g}
+    mem_limit: ${OPENSEARCH_RAM:-2g}
     shm_size: ${OPENSEARCH_DOCKER_SHM_SIZE:-512m}
     environment:
       discovery.type: single-node
