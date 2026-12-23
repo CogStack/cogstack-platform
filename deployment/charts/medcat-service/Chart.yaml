@@ -2,7 +2,7 @@ apiVersion: v2
 name: medcat-service-helm
 description: Deploy MedCAT Service for concept extraction or de-identification.
 type: application
-version: 0.7.0
+version: 0.8.0
 appVersion: "1.3.2"
 
 keywords:
