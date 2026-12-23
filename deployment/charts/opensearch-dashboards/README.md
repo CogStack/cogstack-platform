@@ -5,6 +5,12 @@ serves HTTP on its ClusterIP Service and connects to OpenSearch over HTTP.
 Clients open `https://dashboards.cogstack/` through Traefik and NGINX, which
 redirects to `/dashboards/`. The session cookie is Secure.
 
+The chart enables the same Workspaces, Explore, new home page and Assistant UI
+as Compose. **Before upgrading from multi-tenancy**, follow the
+[saved-object and workspace access guide](../../../apps/opensearch-dashboards/README.md#workspaces-and-access).
+For an existing release with `dashboards-auth` in place, run only the
+`helm-values` and `install` commands below.
+
 From the repository root, load the `dashboards-auth` Secret in the namespace set
 in `deployment/env/general.env`. The target uses `OPENSEARCH_KIBANA_PASSWORD` from the
 environment, `deployment/env/authentication.env`, or the existing Secret, and

@@ -25,20 +25,13 @@ server.name: ${OPENSEARCH_DASHBOARDS_SERVER_NAME}
 # The URLs of the OpenSearch instances to use for all your queries.
 opensearch.hosts: ${OPENSEARCH_HOSTS}
 
-opensearch_security.multitenancy.enabled: true
-opensearch_security.multitenancy.tenants.enable_global: true
-opensearch_security.multitenancy.tenants.enable_private: true
-opensearch_security.multitenancy.tenants.preferred: ["Global"]
+# Workspaces replace Dashboards tenant switching.
+opensearch_security.multitenancy.enabled: false
 opensearch_security.readonly_mode.roles: ["kibana_read_only"]
-opensearch_security.multitenancy.enable_filter: true
 opensearch_security.cookie.secure: true
 
-# OpenSearch Dashboards uses an index in OpenSearch to store saved searches, visualizations and
-# dashboards. OpenSearch Dashboards creates a new index if the index doesn't already exist.
-
-# We changed this from .opensearch_dashboards to .kibana because of a permission bug in OpenSearch Dashboards 2.19.x and 3.0.0
-# report: https://github.com/opensearch-project/security/issues/5360
-opensearchDashboards.index: ".opensearch_dashboards"
+# Compose defaults to .kibana to match the kibana_server role.
+opensearchDashboards.index: ${OPENSEARCHDASHBOARDS_INDEX}
 
 # The default application to load.
 #opensearchDashboards.defaultAppId: "home"
@@ -86,7 +79,7 @@ opensearch.requestTimeout: 420000
 
 # List of OpenSearch Dashboards client-side headers to send to OpenSearch. To send *no* client-side
 # headers, set this value to [] (an empty list).
-opensearch.requestHeadersAllowlist: ["securitytenant", "Authorization"]
+opensearch.requestHeadersAllowlist: [authorization]
 
 # Header names and values that are sent to OpenSearch. Any custom headers cannot be overwritten
 # by client-side headers, regardless of the opensearch.requestHeadersAllowlist configuration.
@@ -138,14 +131,13 @@ assistant.next.enabled: true
 assistant.text2viz.enabled: true
 observability.query_assist.enabled: true
 
-savedObjects.permission.enabled: true
-
-# Set the value to true to enable multiple data source feature
 data_source.enabled: false
-# Set the value to true to enable workspace feature
 workspace.enabled: true
-# Set the value to true to enable explore feature
 explore.enabled: true
+uiSettings:
+  overrides:
+    "home:useNewHomePage": true
 
+savedObjects.permission.enabled: true
 opensearchDashboards.dashboardAdmin.users: ["admin"]
-opensearchDashboards.dashboardAdmin.groups: ["admin","all_access"]
+opensearchDashboards.dashboardAdmin.groups: ["admin", "all_access"]
