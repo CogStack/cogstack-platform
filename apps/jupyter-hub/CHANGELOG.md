@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.7.1](https://github.com/CogStack/cogstack-platform/compare/cogstack-jupyter-hub-v2.7.0...cogstack-jupyter-hub-v2.7.1) (2026-12-23)
+
+
+### Dependencies
+
+* **jupyter:** bump tornado from 6.5.7 to 6.6.1 in /apps/jupyter-hub ([#381](https://github.com/CogStack/cogstack-platform/issues/381)) ([ec91ce6](https://github.com/CogStack/cogstack-platform/commit/ec91ce6629173eb5ebc69f2e1a831ec7b33d595b))
+
 ## [2.7.0](https://github.com/CogStack/cogstack-platform/compare/cogstack-jupyter-hub-v2.6.2...cogstack-jupyter-hub-v2.7.0) (2026-12-23)
 
 
