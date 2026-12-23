@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.0](https://github.com/CogStack/cogstack-platform/compare/helm-charts/nginx-v0.3.0...helm-charts/nginx-v0.4.0) (2026-12-23)
+
+
+### Features
+
+* Helm additions ([#357](https://github.com/CogStack/cogstack-platform/issues/357)) ([68d4b8d](https://github.com/CogStack/cogstack-platform/commit/68d4b8d1128c60fbaab7cf25e311e86bdb3892b3))
+* nginx proxy upstream standardisations. ([4a2aa12](https://github.com/CogStack/cogstack-platform/commit/4a2aa12a7b6986533f9c00fb1464edce9eb28f5e))
+
 ## [0.3.0](https://github.com/CogStack/cogstack-platform/compare/helm-charts/nginx-v0.2.0...helm-charts/nginx-v0.3.0) (2026-12-16)
 
 
