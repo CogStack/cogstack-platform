@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.5.0](https://github.com/CogStack/cogstack-platform/compare/ocr-service-v1.4.0...ocr-service-v1.5.0) (2026-12-23)
+
+
+### Features
+
+* ocr-service docker/k3s alignment II. ([c0e9619](https://github.com/CogStack/cogstack-platform/commit/c0e9619d3b9b07c2b9b48f3c3ff7a49c164530a0))
+* ocr-service docker/k3s alignment. ([84b41e3](https://github.com/CogStack/cogstack-platform/commit/84b41e3dfa70682b8aaa1b8b973e9269a67cddfc))
+* updated ocr-service release img version. ([982e07a](https://github.com/CogStack/cogstack-platform/commit/982e07abefdbe174982786d6742492bc197409ea))
+
 ## [1.4.0](https://github.com/CogStack/cogstack-platform/compare/ocr-service-v1.3.0...ocr-service-v1.4.0) (2026-12-23)
 
 
