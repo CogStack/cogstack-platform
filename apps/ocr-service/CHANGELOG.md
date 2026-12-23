@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.0](https://github.com/CogStack/cogstack-platform/compare/ocr-service-v1.3.0...ocr-service-v1.4.0) (2026-12-23)
+
+
+### Features
+
+* updated ocr-service with flags to switch between operation modes. ([#374](https://github.com/CogStack/cogstack-platform/issues/374)) ([2d5668b](https://github.com/CogStack/cogstack-platform/commit/2d5668bf23090985fc0ae25144e447618dcc7f56))
+
 ## [1.3.0](https://github.com/CogStack/cogstack-platform/compare/ocr-service-v1.2.0...ocr-service-v1.3.0) (2026-12-23)
 
 
