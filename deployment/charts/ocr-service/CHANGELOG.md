@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/CogStack/cogstack-platform/compare/helm-charts/ocr-service-v0.4.0...helm-charts/ocr-service-v0.5.0) (2026-12-23)
+
+
+### Features
+
+* updated ocr-service with flags to switch between operation modes. ([#374](https://github.com/CogStack/cogstack-platform/issues/374)) ([2d5668b](https://github.com/CogStack/cogstack-platform/commit/2d5668bf23090985fc0ae25144e447618dcc7f56))
+
 ## [0.4.0](https://github.com/CogStack/cogstack-platform/compare/helm-charts/ocr-service-v0.3.0...helm-charts/ocr-service-v0.4.0) (2026-12-23)
 
 
