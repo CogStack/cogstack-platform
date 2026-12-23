@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/CogStack/cogstack-platform/compare/helm-charts/nginx-v0.4.0...helm-charts/nginx-v0.5.0) (2026-12-23)
+
+
+### Features
+
+* ocr-service docker/k3s alignment. ([84b41e3](https://github.com/CogStack/cogstack-platform/commit/84b41e3dfa70682b8aaa1b8b973e9269a67cddfc))
+
 ## [0.4.0](https://github.com/CogStack/cogstack-platform/compare/helm-charts/nginx-v0.3.0...helm-charts/nginx-v0.4.0) (2026-12-23)
 
 
