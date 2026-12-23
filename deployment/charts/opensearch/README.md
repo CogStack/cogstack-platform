@@ -48,15 +48,14 @@ External clients use the NGINX `/opensearch/` route over HTTPS.
 
 ### NiFi access
 
-The `nifi` user can create indexes, read documents, and bulk index or update
-documents under `nifi_*` and `cogstack_*`. Set the NiFi processor's **Index**
-to a matching name, such as `nifi_${generatetablefetch.tableName:toLower()}`.
+The `cogstack_ingest` role lets `nifi` and `cogstack_pipeline` create indexes
+and read, bulk index, or update documents across all index names (`*`).
+The analyst account remains limited to `nifi_*` and `cogstack_*`.
 
-On an existing cluster, use OpenSearch Dashboards **Security → Roles** to
-add `cluster:monitor/main` to `cogstack_ingest` for NiFi connection verification.
-Create `cogstack_nifi_read` with the permissions in
-[`roles.yml`](../../../apps/opensearch/security/roles.yml) and map it to
-`nifi` only. Keep the existing `cogstack_ingest` mapping for bulk writes.
+For an existing cluster, open **Security → Roles → cogstack_ingest** in
+OpenSearch Dashboards. Match the cluster and index permissions in
+[`roles.yml`](../../../apps/opensearch/security/roles.yml) and save.
+The existing user mappings and data stay in place.
 
 ## Replicas
 
