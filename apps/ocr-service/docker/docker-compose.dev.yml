@@ -3,14 +3,9 @@ name: ocr-service-dev
 services:
   ocr-service:
     container_name: ocr-service-dev
-    image: &local-image cogstacksystems/ocr-service:local
+    image: cogstacksystems/ocr-service:local
     pull_policy: build
     build: ..
-
-  ocr-service-text-only:
-    container_name: ocr-service-text-only-dev
-    image: *local-image
-    pull_policy: never
 
 networks:
   cognet:

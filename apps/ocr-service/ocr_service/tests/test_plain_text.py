@@ -1,10 +1,9 @@
 import codecs
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import Mock
 
 from ocr_service.dto.process_context import ProcessContext
 from ocr_service.processor.converter import DocumentConverter
-from ocr_service.settings import settings
 from ocr_service.utils.utils import is_file_content_plain_text, normalise_file_name_with_ext
 
 
@@ -22,13 +21,11 @@ class TestPlainText(unittest.TestCase):
         for mode in ("OCR", "NO_OCR"):
             for stream in payloads:
                 for original_name in ("request-id", "request-id.txt"):
-                    with self.subTest(mode=mode, prefix=stream[:4], name=original_name), patch.object(
-                        settings, "OCR_SERVICE_OPERATION_MODE", mode
-                    ):
+                    with self.subTest(mode=mode, prefix=stream[:4], name=original_name):
                         name = normalise_file_name_with_ext(original_name, stream)
                         converter = DocumentConverter(Mock(), {})
                         converter._preprocess_doc = Mock(return_value=b"")
-                        ctx = ProcessContext(stream=stream, file_name=name, file_type=None)
+                        ctx = ProcessContext(stream=stream, file_name=name, file_type=None, operation_mode=mode)
 
                         converter.prepare(ctx)
 
@@ -36,6 +33,7 @@ class TestPlainText(unittest.TestCase):
                         self.assertEqual(ctx.output_text, text)
                         self.assertEqual(ctx.metadata["content-type"], "text/plain")
                         self.assertEqual(ctx.metadata["pages"], 1)
+                        self.assertTrue(ctx.metadata["ocr_skipped"])
                         self.assertNotIn("fallback_reason", ctx.metadata)
                         converter._preprocess_doc.assert_not_called()
 

@@ -4,14 +4,15 @@ import logging
 import traceback
 import uuid
 from multiprocessing import Pool
-from typing import IO, Any
+from typing import IO, Annotated
 
 import orjson
-from fastapi import APIRouter, File, Request, UploadFile
+from fastapi import APIRouter, File, Query, Request, UploadFile
 from fastapi.responses import ORJSONResponse, Response
 from pydantic import ValidationError
 from starlette.datastructures import FormData
 
+from ocr_service.dto.process_context import OperationMode
 from ocr_service.dto.process_request import ProcessRequest
 from ocr_service.dto.process_response import ProcessResponse
 from ocr_service.processor.processor import Processor
@@ -21,9 +22,40 @@ from ocr_service.utils.utils import build_response, setup_logging
 process_api = APIRouter(prefix="/api")
 log = setup_logging(__name__, log_level=settings.LOG_LEVEL)
 
+OperationModeQuery = Annotated[
+    OperationMode,
+    Query(alias="OCR_OPERATION_MODE", description="Use NO_OCR to extract available text without running Tesseract."),
+]
+
+
+def _process_document(
+    processor: Processor,
+    stream: bytes | None,
+    file_name: str,
+    operation_mode: OperationMode,
+    footer: dict | None = None,
+) -> ORJSONResponse:
+    text = ""
+    metadata: dict = {}
+    if stream is None:
+        metadata = {"ocr_skipped": True, "skip_reason": "no_binary_data"}
+    elif stream:
+        try:
+            text, metadata = processor.process_stream(stream, file_name, operation_mode=operation_mode)
+        except Exception:
+            return ORJSONResponse(content={"detail": "Service is busy, try again"}, status_code=503)
+
+    skipped = bool(metadata.get("ocr_skipped"))
+    result = build_response(text, footer=footer, metadata=metadata, allow_empty_text=skipped)
+    return ORJSONResponse(content={"result": result}, status_code=200 if text or not stream or skipped else 500)
+
 
 @process_api.post("/process", response_model=ProcessResponse, response_class=ORJSONResponse)
-def process(request: Request, file: UploadFile | None = File(default=None)) -> ORJSONResponse:
+def process(
+    request: Request,
+    file: Annotated[UploadFile | None, File()] = None,
+    operation_mode: OperationModeQuery = "OCR",
+) -> ORJSONResponse:
     """
      Processes raw binary input stream, file, or
         JSON containing the binary_data field in base64 format
@@ -34,9 +66,7 @@ def process(request: Request, file: UploadFile | None = File(default=None)) -> O
 
     footer: dict = {}
     file_name: str = ""
-    stream: bytes = b""
-    output_text: str = ""
-    doc_metadata: dict = {}
+    stream: bytes | None
 
     if file:
         file_name = file.filename if file.filename else ""
@@ -70,10 +100,7 @@ def process(request: Request, file: UploadFile | None = File(default=None)) -> O
             encoded: str | None = payload.binary_data
 
             if encoded is None:
-                doc_metadata = {
-                    "ocr_skipped": True,
-                    "skip_reason": "no_binary_data",
-                }
+                stream = None
                 log.info("binary_data is null; OCR skipped")
             elif encoded == "":
                 return ORJSONResponse(
@@ -102,61 +129,16 @@ def process(request: Request, file: UploadFile | None = File(default=None)) -> O
                 stream = raw_body
                 log.warning("Could not convert raw body to utf-8, using raw input.")
 
-    processor: Processor = request.app.state.processor
-
-    try:
-        if stream:
-            output_text, doc_metadata = processor.process_stream(stream=stream, file_name=file_name)
-    except Exception:
-        return ORJSONResponse(content={"detail": "Service is busy, try again"}, status_code=503)
-    
-    log.debug(f"Stream size: {len(stream)} bytes")
-
-    ocr_skipped = bool(doc_metadata.get("ocr_skipped"))
-    code = 200 if len(output_text) > 0 or not stream or ocr_skipped else 500
-
-    response: dict[Any, Any] = {
-        "result": build_response(
-            output_text,
-            footer=footer,
-            metadata=doc_metadata,
-            allow_empty_text=ocr_skipped,
-        )
-    }
-
-    return ORJSONResponse(content=response, status_code=code, media_type="application/json")
+    return _process_document(request.app.state.processor, stream, file_name, operation_mode, footer)
 
 
 @process_api.post("/process_file", response_model=ProcessResponse, response_class=ORJSONResponse)
-def process_file(request: Request, file: UploadFile = File(...)) -> ORJSONResponse:
-
-    file_name: str = file.filename if file.filename else ""
-    stream: bytes = file.file.read()
-    log.info(f"Processing file: {file_name}")
-
-    processor: Processor = request.app.state.processor
-
-    output_text: str = ""
-    doc_metadata: dict = {}
-
-    try:
-        if stream:
-            output_text, doc_metadata = processor.process_stream(stream=stream, file_name=file_name)
-    except Exception:
-        return ORJSONResponse(content={"detail": "Service is busy, try again"}, status_code=503)
-
-    ocr_skipped = bool(doc_metadata.get("ocr_skipped"))
-    code = 200 if len(output_text) > 0 or not stream or ocr_skipped else 500
-
-    response: dict[Any, Any] = {
-        "result": build_response(
-            output_text,
-            metadata=doc_metadata,
-            allow_empty_text=ocr_skipped,
-        )
-    }
-
-    return ORJSONResponse(content=response, status_code=code, media_type="application/json")
+def process_file(
+    request: Request,
+    file: Annotated[UploadFile, File()],
+    operation_mode: OperationModeQuery = "OCR",
+) -> ORJSONResponse:
+    return _process_document(request.app.state.processor, file.file.read(), file.filename or "", operation_mode)
 
 
 @process_api.post("/process_bulk")

@@ -1,13 +1,12 @@
 # mypy: disable-error-code=prop-decorator
 
 import ast
-from enum import Enum
 import logging
 import multiprocessing
 import os
 from pathlib import Path
 from sys import platform
-from typing import Any, Literal
+from typing import Any
 
 from pydantic import AliasChoices, Field, computed_field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -25,7 +24,6 @@ class Settings(BaseSettings):
     OCR_SERVICE_DEBUG_MODE: bool = Field(False)
     OCR_TMP_DIR: str | None = None
 
-    OCR_SERVICE_OPERATION_MODE: Literal["OCR", "NO_OCR"] = Field("OCR")
     OCR_SERVICE_PORT: int = Field(8090, ge=1, le=65535)
 
     OCR_TESSDATA_PREFIX: str = Field("/opt/homebrew/share/tessdata", min_length=1)
@@ -56,11 +54,6 @@ class Settings(BaseSettings):
         "/Applications/LibreOffice.app/Contents/MacOS/soffice",
         min_length=1,
     )
-
-    @field_validator("OCR_SERVICE_OPERATION_MODE", mode="before")
-    @classmethod
-    def normalize_operation_mode(cls, value: str) -> str:
-        return str(value).upper()
 
     @field_validator("OCR_WEB_SERVICE_THREADS")
     @classmethod
@@ -157,12 +150,6 @@ class Settings(BaseSettings):
     @property
     def WORKER_PORT_MAP_FILE_PATH(self) -> str:
         return os.path.join(self.TMP_FILE_DIR, "worker_process_data.txt")
-
-    @computed_field  # type: ignore[prop-decorator]
-    @property
-    def OPERATION_MODE(self) -> str:
-        # possible vals : "OCR", "NO_OCR"
-        return self.OCR_SERVICE_OPERATION_MODE
 
     @computed_field  # type: ignore[prop-decorator]
     @property

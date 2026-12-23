@@ -41,11 +41,11 @@ jobs:
         run: make -C docker start-dev-build
 
       - &health
-        name: Wait for both OCR endpoints
+        name: Wait for the OCR service
         timeout-minutes: 10
         run: make -C docker health-check HEALTH_FLAGS="--max-time 10 --retry 60 --retry-delay 10 --retry-all-errors"
 
-      - name: Check info and process sample text
+      - name: Check service info and both processing modes
         run: |
           set -euo pipefail
           source env/ocr-service.env
@@ -55,6 +55,12 @@ jobs:
             "$api/process")"
           grep -q '"text"' <<< "$response" || { echo "Smoke test failed: missing text field"; exit 1; }
           grep -q "Bart Davidson" <<< "$response" || { echo "Smoke test failed: expected substring not found"; exit 1; }
+
+          image=ocr_service/tests/resources/docs/generic/pat_id_1.png
+          curl -fsS -F "file=@$image" "$api/process?OCR_OPERATION_MODE=NO_OCR" |
+            jq -e '.result | .success == "True" and .metadata.ocr_skipped == true and .text == ""'
+          curl -fsS -F "file=@$image" "$api/process" |
+            jq -e '.result | .success == "True" and (.text | length) > 0'
 
       - name: Logs on failure
         if: failure()

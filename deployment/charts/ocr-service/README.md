@@ -24,8 +24,12 @@ Then navigate to http://localhost:8090 to try the service. You can also use http
 For [node placement](../../README.md#node-placement), set
 `OCR_SERVICE_K3S_WHITELIST` or `OCR_SERVICE_K3S_BLACKLIST` in
 `deployment/env/ocr-service.env`. Run `make -C deployment helm-values ocr-service`
-before `make -C deployment install ocr-service`. The rule also applies when
-using `values-text-only.yaml`.
+before `make -C deployment install ocr-service`.
+
+One deployment handles both modes. Append `?OCR_OPERATION_MODE=NO_OCR` to
+`/api/process` or `/api/process_file` to extract text without running OCR.
+Requests default to `OCR`. Use an image that supports the query parameter
+before migrating text-only clients.
 
 To configure the service, create a values.yaml file and install with helm.
 
@@ -51,7 +55,6 @@ To configure the service, create a values.yaml file and install with helm.
 | env.OCR_SERVICE_IMAGE_DPI | string | `"200"` |  |
 | env.OCR_SERVICE_LIBRE_OFFICE_PROCESS_TIMEOUT | string | `"20"` |  |
 | env.OCR_SERVICE_LOG_LEVEL | string | `"20"` |  |
-| env.OCR_SERVICE_OPERATION_MODE | string | `"OCR"` |  |
 | env.OCR_SERVICE_PORT | string | `"8090"` |  |
 | env.OCR_SERVICE_TESSERACT_CUSTOM_CONFIG_FLAGS | string | `""` |  |
 | env.OCR_SERVICE_TESSERACT_LANG | string | `"eng"` |  |
