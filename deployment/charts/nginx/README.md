@@ -103,5 +103,5 @@ Install OCR Service in the same namespace with `make -C deployment install ocr-s
 The gateway serves OCR's REST API at `/ocr/api/`, including
 `GET /ocr/api/health` and `POST /ocr/api/process`. Run
 `make -C deployment helm-values nginx` to render the upstream port from
-`OCR_SERVICE_PORT` in `deployment/env/ocr-service.env`. Use the same port in
-the OCR chart's `service.port` and `env.OCR_SERVICE_PORT` if you override it.
+`OCR_SERVICE_PORT` in `deployment/env/ocr-service.env`. Re-render and upgrade
+both charts after a port change. The OCR listener follows `service.port`.

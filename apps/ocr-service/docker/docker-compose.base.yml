@@ -19,8 +19,7 @@ services:
           cpus: "${OCR_SERVICE_CPU_MIN:-0.5}"
           memory: "${OCR_SERVICE_RAM_MIN:-512m}"
     environment:
-      # tesseract threading is disabled as the processing will take care of distribution
-      - OMP_THREAD_LIMIT=1
+      - OCR_TMP_DIR=${OCR_TMP_DIR:-/ocr_service/tmp}
       - OCR_SERVICE_PORT=${OCR_SERVICE_PORT:-8090}
       - http_proxy=${HTTP_PROXY:-}
       - https_proxy=${HTTPS_PROXY:-}

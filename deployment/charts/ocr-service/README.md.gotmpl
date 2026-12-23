@@ -22,19 +22,30 @@ Then navigate to http://localhost:8090 to try the service. You can also use http
 
 ## Configuration
 
-For [node placement](../../README.md#node-placement), set
-`OCR_SERVICE_K3S_WHITELIST` or `OCR_SERVICE_K3S_BLACKLIST` in
-`deployment/env/ocr-service.env`. Run `make -C deployment helm-values ocr-service`
-before `make -C deployment install ocr-service`.
+The chart shares [ocr-service.env](../../env/ocr-service.env) with Docker Compose.
+Edit the file or export individual settings before rendering. To use a separate
+copy, set `COGSTACK_OCR_SERVICE_ENV_FILE` to its absolute path. From the repository
+root, render the values and upgrade the release.
+
+```sh
+make -C deployment helm-values ocr-service
+make -C deployment install ocr-service
+```
+
+Each container requests 0.5 CPU and 512Mi of memory, with limits of 1 CPU
+and 1Gi. `OCR_SERVICE_TMPFS_SIZE` sets the size limit for the pod's temporary
+`emptyDir` and Compose's tmpfs. Gunicorn access logs default to `/dev/null`.
+Set `OCR_SERVICE_GUNICORN_LOG_FILE_PATH=-` for stdout.
+
+The chart starts one replica. Set `autoscaling.enabled=true` to scale from one
+to four replicas using CPU metrics. For [node placement](../../README.md#node-placement),
+set `OCR_SERVICE_K3S_WHITELIST` or `OCR_SERVICE_K3S_BLACKLIST`.
+After changing `OCR_SERVICE_PORT`, also re-render and upgrade the NGINX chart.
 
 One deployment handles both modes. Append `?OCR_OPERATION_MODE=NO_OCR` to
 `/api/process` or `/api/process_file` to extract text without running OCR.
 Requests default to `OCR`. Use an image that supports the query parameter
 before migrating text-only clients.
-
-To configure the service, create a values.yaml file and install with helm.
-
-
 
 {{ template "chart.requirementsSection" . }}
 

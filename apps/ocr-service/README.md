@@ -318,8 +318,20 @@ Since images do not go through the doc conversion process, you can increase `OCR
 
 ## Config variables
 
-These are the primary service settings read from the environment by `ocr_service/settings.py`.
-Defaults shown below are the code defaults; the env templates in `env/*.env` may override them.
+[ocr-service.env](env/ocr-service.env) sets the image release, port, CPU and memory,
+temporary storage size, OCR settings and Gunicorn options for both Compose and
+[Helm/K3s](../../deployment/charts/ocr-service/README.md#configuration). You can
+export individual shared settings or set `COGSTACK_OCR_SERVICE_ENV_FILE` to the
+absolute path of a complete copy of the file.
+
+Compose reads the file when you run `make start`. For K3s, run
+`make -C deployment helm-values ocr-service` from the repository root before
+installing or upgrading. If you change `OCR_SERVICE_PORT`, also recreate the
+Compose gateway or re-render and upgrade the NGINX chart. Changing
+`OCR_SERVICE_EXTERNAL_PORT` only affects the Docker host.
+
+The defaults below come from `ocr_service/settings.py`. The env file overrides
+some of them for deployed containers.
 
 ```text
 OCR_SERVICE_DEBUG_MODE - default false; enables FastAPI debug mode and relaxed LibreOffice startup behavior.
@@ -338,13 +350,13 @@ OCR_SERVICE_PORT - default 8090
 
 OCR_SERVICE_TESSERACT_TIMEOUT - default 30 seconds, how much should we wait to OCR a document's image (not the doc itself) before timing out and cancelling the request
 
-OCR_SERVICE_TESSERACT_NICE - default -18, this is just for Linux systems, we need a high priority for our service so it gets prioritized, -19 is the highest possible, lowest is 0 -> +∞
+OCR_SERVICE_TESSERACT_NICE - priority for custom engines (default -18). The bundled engine ignores it.
 
-OCR_SERVICE_TESSERACT_CUSTOM_CONFIG_FLAGS - extra parameters that you might want to pass to tesseract
+OCR_SERVICE_TESSERACT_CUSTOM_CONFIG_FLAGS - optional flags for custom engines. The bundled engine ignores them.
 
-OCR_SERVICE_CPU_THREADS - defaults to core count divided by OCR_WEB_SERVICE_WORKERS; this variable is used by tesseract to spread CPU usage per worker
+OCR_SERVICE_CPU_THREADS - OCR threads per worker (default 1)
 
-OCR_SERVICE_CONVERTER_THREADS - defaults to core count divided by OCR_WEB_SERVICE_WORKERS; used for PDF to image conversion
+OCR_SERVICE_CONVERTER_THREADS - PDF conversion threads per worker (default 1)
 
 OCR_SERVICE_IMAGE_DPI - default 200 DPI, tesseract image DPI rendering resolution, higher values might mean better text quality at the cost of processing speed
 
@@ -361,12 +373,12 @@ LIBRE_OFFICE_NETWORK_INTERFACE - default "localhost"; interface used by unoserve
 LIBRE_OFFICE_PYTHON_PATH / LIBRE_OFFICE_EXEC_PATH - optional overrides for LibreOffice paths.
 ```
 
-Gunicorn/runtime env vars used by start scripts and docker:
+The production startup script reads these Gunicorn settings on both platforms.
 
 ```text
 OCR_SERVICE_HOST - bind host (default "0.0.0.0" in env templates)
 OCR_SERVICE_WORKER_CLASS - "sync" or "gthread" (env default is "sync")
-OCR_SERVICE_GUNICORN_LOG_FILE_PATH - Gunicorn access log target (Compose defaults to "/dev/null", Helm to "-" for stdout)
+OCR_SERVICE_GUNICORN_LOG_FILE_PATH - access log target ("/dev/null" on both platforms, use "-" for stdout)
 OCR_SERVICE_GUNICORN_LOG_LEVEL
 OCR_SERVICE_GUNICORN_MAX_REQUESTS, OCR_SERVICE_GUNICORN_MAX_REQUESTS_JITTER
 OCR_SERVICE_GUNICORN_TIMEOUT, OCR_SERVICE_GUNICORN_GRACEFUL_TIMEOUT

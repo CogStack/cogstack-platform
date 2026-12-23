@@ -21,17 +21,30 @@ Then navigate to http://localhost:8090 to try the service. You can also use http
 
 ## Configuration
 
-For [node placement](../../README.md#node-placement), set
-`OCR_SERVICE_K3S_WHITELIST` or `OCR_SERVICE_K3S_BLACKLIST` in
-`deployment/env/ocr-service.env`. Run `make -C deployment helm-values ocr-service`
-before `make -C deployment install ocr-service`.
+The chart shares [ocr-service.env](../../env/ocr-service.env) with Docker Compose.
+Edit the file or export individual settings before rendering. To use a separate
+copy, set `COGSTACK_OCR_SERVICE_ENV_FILE` to its absolute path. From the repository
+root, render the values and upgrade the release.
+
+```sh
+make -C deployment helm-values ocr-service
+make -C deployment install ocr-service
+```
+
+Each container requests 0.5 CPU and 512Mi of memory, with limits of 1 CPU
+and 1Gi. `OCR_SERVICE_TMPFS_SIZE` sets the size limit for the pod's temporary
+`emptyDir` and Compose's tmpfs. Gunicorn access logs default to `/dev/null`.
+Set `OCR_SERVICE_GUNICORN_LOG_FILE_PATH=-` for stdout.
+
+The chart starts one replica. Set `autoscaling.enabled=true` to scale from one
+to four replicas using CPU metrics. For [node placement](../../README.md#node-placement),
+set `OCR_SERVICE_K3S_WHITELIST` or `OCR_SERVICE_K3S_BLACKLIST`.
+After changing `OCR_SERVICE_PORT`, also re-render and upgrade the NGINX chart.
 
 One deployment handles both modes. Append `?OCR_OPERATION_MODE=NO_OCR` to
 `/api/process` or `/api/process_file` to extract text without running OCR.
 Requests default to `OCR`. Use an image that supports the query parameter
 before migrating text-only clients.
-
-To configure the service, create a values.yaml file and install with helm.
 
 ## Values
 
@@ -39,39 +52,44 @@ To configure the service, create a values.yaml file and install with helm.
 |-----|------|---------|-------------|
 | affinity | object | `{}` |  |
 | autoscaling.enabled | bool | `false` |  |
-| autoscaling.maxReplicas | int | `100` |  |
+| autoscaling.maxReplicas | int | `4` |  |
 | autoscaling.minReplicas | int | `1` |  |
 | autoscaling.targetCPUUtilizationPercentage | int | `80` |  |
 | env.OCR_SERVICE_CONVERTER_THREADS | string | `"1"` |  |
 | env.OCR_SERVICE_CPU_THREADS | string | `"1"` |  |
 | env.OCR_SERVICE_DEBUG_MODE | string | `"false"` |  |
 | env.OCR_SERVICE_GUNICORN_GRACEFUL_TIMEOUT | string | `"30"` |  |
-| env.OCR_SERVICE_GUNICORN_LOG_FILE_PATH | string | `"-"` |  |
+| env.OCR_SERVICE_GUNICORN_LOG_FILE_PATH | string | `"/dev/null"` |  |
 | env.OCR_SERVICE_GUNICORN_LOG_LEVEL | string | `"info"` |  |
 | env.OCR_SERVICE_GUNICORN_MAX_REQUESTS | string | `"50000"` |  |
 | env.OCR_SERVICE_GUNICORN_MAX_REQUESTS_JITTER | string | `"5000"` |  |
 | env.OCR_SERVICE_GUNICORN_TIMEOUT | string | `"300"` |  |
 | env.OCR_SERVICE_HOST | string | `"0.0.0.0"` |  |
 | env.OCR_SERVICE_IMAGE_DPI | string | `"200"` |  |
+| env.OCR_SERVICE_IMAGE_RELEASE_VERSION | string | `"{{ default .Chart.AppVersion .Values.image.tag }}"` |  |
 | env.OCR_SERVICE_LIBRE_OFFICE_PROCESS_TIMEOUT | string | `"20"` |  |
 | env.OCR_SERVICE_LOG_LEVEL | string | `"20"` |  |
-| env.OCR_SERVICE_PORT | string | `"8090"` |  |
+| env.OCR_SERVICE_PORT | string | `"{{ .Values.service.port }}"` |  |
 | env.OCR_SERVICE_TESSERACT_CUSTOM_CONFIG_FLAGS | string | `""` |  |
 | env.OCR_SERVICE_TESSERACT_LANG | string | `"eng"` |  |
 | env.OCR_SERVICE_TESSERACT_NICE | string | `"-18"` |  |
 | env.OCR_SERVICE_TESSERACT_TIMEOUT | string | `"30"` |  |
 | env.OCR_SERVICE_WORKER_CLASS | string | `"sync"` |  |
-| env.OCR_TMP_DIR | string | `"/ocr_service/tmp"` |  |
+| env.OCR_TESSDATA_PREFIX | string | `"/usr/local/share/tessdata"` |  |
+| env.OCR_TMP_DIR | string | `"{{ .Values.tmp.mountPath }}"` |  |
+| env.OCR_WEB_SERVICE_THREADS | string | `"1"` |  |
 | env.OCR_WEB_SERVICE_WORKERS | string | `"1"` |  |
+| env.OMP_THREAD_LIMIT | string | `"1"` |  |
 | envValueFrom | object | `{"K8S_NODE_NAME":{"fieldRef":{"fieldPath":"spec.nodeName"}},"K8S_POD_NAME":{"fieldRef":{"fieldPath":"metadata.name"}},"K8S_POD_NAMESPACE":{"fieldRef":{"fieldPath":"metadata.namespace"}},"K8S_POD_UID":{"fieldRef":{"fieldPath":"metadata.uid"}}}` | Allow setting env values from field/configmap/secret references. Defaults to include k8s details for observability. |
 | extraInitContainers | list | `[]` | Additional init containers to run before the main container. Can be templated |
 | extraManifests | list | `[]` | Additional manifests to deploy to kubernetes. Can be templated |
 | fullnameOverride | string | `""` |  |
 | hostAliases | list | `[]` | Host aliases for the pod |
 | httpRoute | object | `{"annotations":{},"enabled":false,"hostnames":["chart-example.local"],"parentRefs":[{"name":"gateway","sectionName":"http"}],"rules":[{"matches":[{"path":{"type":"PathPrefix","value":"/headers"}}]}]}` | Expose the service via gateway-api HTTPRoute Requires Gateway API resources and suitable controller installed within the cluster (see: https://gateway-api.sigs.k8s.io/guides/) |
-| image | object | `{"pullPolicy":"IfNotPresent","repository":"cogstacksystems/ocr-service"}` | This sets the container image more information can be found here: https://kubernetes.io/docs/concepts/containers/images/ |
+| image | object | `{"pullPolicy":"IfNotPresent","repository":"cogstacksystems/ocr-service","tag":"1.4.0"}` | This sets the container image more information can be found here: https://kubernetes.io/docs/concepts/containers/images/ |
 | image.pullPolicy | string | `"IfNotPresent"` | This sets the pull policy for images. |
 | image.repository | string | `"cogstacksystems/ocr-service"` | Image repository for the OCR service container |
+| image.tag | string | `"1.4.0"` | OCR release shared with Docker Compose. |
 | imagePullSecrets | list | `[]` | This is for the secrets for pulling an image from a private repository more information can be found here: https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/ |
 | ingress.annotations | object | `{}` |  |
 | ingress.className | string | `""` |  |
@@ -99,7 +117,7 @@ To configure the service, create a values.yaml file and install with helm.
 | readinessProbe.periodSeconds | int | `10` |  |
 | readinessProbe.timeoutSeconds | int | `5` |  |
 | replicaCount | int | `1` | This will set the replicaset count more information can be found here: https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/ |
-| resources | object | `{}` | Configure resources for the pod. More information can be found here: https://kubernetes.io/docs/concepts/containers/ Recommendation for a default production model is { requests: { cpu: 500m, memory: 512Mi }, limits: { cpu: null <unset>, memory: 1Gi } } |
+| resources | object | `{"limits":{"cpu":"1.0","memory":"1Gi"},"requests":{"cpu":"0.5","memory":"512Mi"}}` | CPU and memory per OCR container. |
 | runtimeClassName | string | `""` | Runtime class name for the pod (e.g., "nvidia" for GPU workloads) More information: https://kubernetes.io/docs/concepts/containers/runtime-class/ |
 | securityContext.allowPrivilegeEscalation | bool | `false` |  |
 | securityContext.capabilities.drop[0] | string | `"ALL"` |  |
