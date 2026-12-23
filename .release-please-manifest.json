@@ -12,7 +12,7 @@
     "deployment/charts/opensearch": "0.0.0",
     "deployment/charts/opensearch-dashboards": "0.0.0",
     "deployment/charts/openbao": "0.0.0",
-    "deployment/charts/pgsql": "0.0.0",
+    "deployment/charts/pgsql": "0.1.0",
     "apps/cohorter": "0.1.1",
     "apps/nifi": "2.5.0",
     "apps/ocr-service": "1.2.0",
