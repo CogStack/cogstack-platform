@@ -1,5 +1,29 @@
 # Changelog
 
+## [2.7.0](https://github.com/CogStack/cogstack-platform/compare/cogstack-jupyter-hub-v2.6.2...cogstack-jupyter-hub-v2.7.0) (2026-12-23)
+
+
+### Features
+
+* Helm additions ([#357](https://github.com/CogStack/cogstack-platform/issues/357)) ([68d4b8d](https://github.com/CogStack/cogstack-platform/commit/68d4b8d1128c60fbaab7cf25e311e86bdb3892b3))
+
+
+### Bug Fixes
+
+* Gha revisions consolidate ([#350](https://github.com/CogStack/cogstack-platform/issues/350)) ([a5ad2ce](https://github.com/CogStack/cogstack-platform/commit/a5ad2ce155aa2430558438b92925619f83773db3))
+
+
+### Dependencies
+
+* **jupyter:** bump cryptography from 48.0.1 to 50.0.0 in /apps/jupyter-hub ([#332](https://github.com/CogStack/cogstack-platform/issues/332)) ([4e4bde6](https://github.com/CogStack/cogstack-platform/commit/4e4bde6d5315c5a186b8a3b73e7c89b62edfcb4b))
+* **jupyter:** bump cryptography in /apps/jupyter-hub ([4e4bde6](https://github.com/CogStack/cogstack-platform/commit/4e4bde6d5315c5a186b8a3b73e7c89b62edfcb4b))
+* **jupyter:** bump dulwich from 1.2.5 to 1.2.9 in /apps/jupyter-hub ([#349](https://github.com/CogStack/cogstack-platform/issues/349)) ([8485994](https://github.com/CogStack/cogstack-platform/commit/8485994c1db1058b66b95a3dc89d6fad9884ec5b))
+* **jupyter:** bump nbconvert from 7.17.1 to 7.17.2 in /apps/jupyter-hub ([#347](https://github.com/CogStack/cogstack-platform/issues/347)) ([6a6a779](https://github.com/CogStack/cogstack-platform/commit/6a6a77905fd67b2962031951e13f0da761b83e1b))
+* **jupyter:** bump nbconvert in /apps/jupyter-hub ([6a6a779](https://github.com/CogStack/cogstack-platform/commit/6a6a77905fd67b2962031951e13f0da761b83e1b))
+* **jupyter:** bump notebook from 7.6.0 to 7.6.3 in /apps/jupyter-hub ([#351](https://github.com/CogStack/cogstack-platform/issues/351)) ([bde11ee](https://github.com/CogStack/cogstack-platform/commit/bde11eeeb7ee20422b910bd0663b38504ab97ac9))
+* **jupyter:** bump soupsieve from 2.8.4 to 4.0 in /apps/jupyter-hub ([#353](https://github.com/CogStack/cogstack-platform/issues/353)) ([31d1805](https://github.com/CogStack/cogstack-platform/commit/31d180558f6d7394fd18e544dbecd47b8b442bad))
+* **jupyter:** bump urllib3 from 2.7.0 to 2.8.0 in /apps/jupyter-hub ([#354](https://github.com/CogStack/cogstack-platform/issues/354)) ([f27ccb6](https://github.com/CogStack/cogstack-platform/commit/f27ccb631cd47f38b61e2e847a19b3b4d63e18fc))
+
 ## [2.6.2](https://github.com/CogStack/cogstack-platform/compare/cogstack-jupyter-hub-v2.6.1...cogstack-jupyter-hub-v2.6.2) (2026-12-15)
 
 
