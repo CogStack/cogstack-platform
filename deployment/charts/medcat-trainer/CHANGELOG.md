@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.8.0](https://github.com/CogStack/cogstack-platform/compare/helm-charts/medcat-trainer-v0.7.0...helm-charts/medcat-trainer-v0.8.0) (2026-12-23)
+
+
+### Features
+
+* general chart improvements + pgsql addition(s) ([#288](https://github.com/CogStack/cogstack-platform/issues/288)) ([50ad458](https://github.com/CogStack/cogstack-platform/commit/50ad458e73508d2929fa5e4bfad97ba3e607a792))
+* Helm additions ([#357](https://github.com/CogStack/cogstack-platform/issues/357)) ([68d4b8d](https://github.com/CogStack/cogstack-platform/commit/68d4b8d1128c60fbaab7cf25e311e86bdb3892b3))
+* mcat trainer chart review ([#326](https://github.com/CogStack/cogstack-platform/issues/326)) ([4776e44](https://github.com/CogStack/cogstack-platform/commit/4776e443e1a36ee9085110af88e29f492249dfcc))
+* nginx proxy upstream standardisations. ([4a2aa12](https://github.com/CogStack/cogstack-platform/commit/4a2aa12a7b6986533f9c00fb1464edce9eb28f5e))
+
 ## [0.7.0](https://github.com/CogStack/cogstack-platform/compare/helm-charts/medcat-trainer-helm-v0.6.0...helm-charts/medcat-trainer-helm-v0.7.0) (2026-12-16)
 
 
