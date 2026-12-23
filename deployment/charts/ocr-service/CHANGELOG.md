@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.0](https://github.com/CogStack/cogstack-platform/compare/helm-charts/ocr-service-v0.5.0...helm-charts/ocr-service-v0.6.0) (2026-12-23)
+
+
+### Features
+
+* ocr-service docker/k3s alignment. ([84b41e3](https://github.com/CogStack/cogstack-platform/commit/84b41e3dfa70682b8aaa1b8b973e9269a67cddfc))
+* updated ocr-service release img version. ([982e07a](https://github.com/CogStack/cogstack-platform/commit/982e07abefdbe174982786d6742492bc197409ea))
+
 ## [0.5.0](https://github.com/CogStack/cogstack-platform/compare/helm-charts/ocr-service-v0.4.0...helm-charts/ocr-service-v0.5.0) (2026-12-23)
 
 
