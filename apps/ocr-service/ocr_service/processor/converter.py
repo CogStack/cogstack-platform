@@ -68,56 +68,49 @@ class DocumentConverter:
 
         return output_text.encode("utf-8", errors="replace").decode("utf-8").strip()
 
-    def _extract_text_fallback(self, 
-                               stream: bytes, *,
-                               is_html: bool = False,
-                               is_xml: bool = False, 
-                               is_rtf: bool = False) -> str:
+    @staticmethod
+    def _markup_to_text(stream: bytes, parser: str) -> str:
+        text = BeautifulSoup(stream, parser).get_text(separator="\n")
+        text = re.sub(r"<[^>]+/>", "", text)
+        text = re.sub(r"</?[\w:.-]+>", "", text)
+        return unescape(text)
+
+    @staticmethod
+    def _rtf_to_text(stream: bytes) -> str:
+        return unescape(rtf_to_text(stream.decode("utf-8", "ignore")))
+
+    def _extract_text_fallback(
+        self, stream: bytes, *, is_html: bool = False, is_xml: bool = False, is_rtf: bool = False
+    ) -> str:
         """Best-effort text extraction when LO conversion fails."""
-        text = ""
-
         if is_html or is_xml:
-            parser = "html.parser" if is_html else "lxml-xml"
-            try:
-                soup = BeautifulSoup(stream, parser)
-            except Exception:
-                self.log.warning("Failed to parse HTML/XML during fallback with %s; retrying with html.parser", parser)
+            parsers = ("lxml-xml", "html.parser") if is_xml else ("html.parser",)
+            for parser in parsers:
                 try:
-                    soup = BeautifulSoup(stream, "html.parser")
-                    text = soup.get_text(separator="\n")
+                    return self._markup_to_text(stream, parser)
                 except Exception:
-                    self.log.warning("Failed to parse HTML/XML during fallback; using raw decode")
-            else:
-                text = soup.get_text(separator="\n")
-
-            # remove XML-ish self-closing tags
-            text = re.sub(r"<[^>]+/>", "", text)
-            # remove empty XML tags
-            text = re.sub(r"</?[\w:.-]+>", "", text)        
-
-        if not text and is_rtf:
+                    self.log.warning("Failed to parse markup during fallback with %s", parser)
+        elif is_rtf:
             try:
-                text = rtf_to_text(stream.decode("utf-8", "ignore"))
+                return self._rtf_to_text(stream)
             except Exception:
                 self.log.warning("Failed to parse RTF during fallback; using raw decode")
 
-        if not text:
-            text = decode_plain_text(stream) or stream.decode("utf-8", "ignore")
+        return unescape(decode_plain_text(stream) or stream.decode("utf-8", "ignore"))
 
-        return unescape(text)
-
-    def _extract_office_zip_text_fallback(self, stream: bytes, file_name: str) -> str:
+    def _extract_office_zip_text_fallback(self, stream: bytes, file_name: str) -> str | None:
+        """Return None if the archive cannot be read. An empty document yields an empty string."""
         ext = os.path.splitext(file_name)[1].lower()
         xml_path = {".docx": "word/document.xml", ".odt": "content.xml"}.get(ext)
         if not xml_path:
-            return ""
+            return None
 
         try:
             with zipfile.ZipFile(BytesIO(stream)) as archive:
                 return self._extract_text_fallback(archive.read(xml_path), is_xml=True)
         except Exception:
             self.log.warning("Failed to extract %s from %s during fallback", xml_path, file_name)
-            return ""
+            return None
 
     @staticmethod
     def initialize_pdf_worker(stream: bytes) -> None:
@@ -377,7 +370,7 @@ class DocumentConverter:
         return pdf_stream
 
     def _handle_image_stream(self, ctx: ProcessContext) -> list[Image.Image]:
-        if settings.OPERATION_MODE == "NO_OCR":
+        if ctx.operation_mode == "NO_OCR":
             self.log.info("Detected image content; OCR skipped in NO_OCR mode")
             ctx.metadata["pages"] = 1
             ctx.metadata["ocr_skipped"] = True
@@ -425,26 +418,31 @@ class DocumentConverter:
         )
         ctx.pdf_stream = b""
         ctx.images = []
-        ctx.output_text = self._extract_office_zip_text_fallback(ctx.stream, ctx.file_name)
-        if not ctx.output_text:
-            ctx.output_text = self._extract_text_fallback(
+        ctx.metadata["fallback_reason"] = reason
+        text = self._extract_office_zip_text_fallback(ctx.stream, ctx.file_name)
+        if text is None:
+            if not ctx.checks.is_text_like():
+                return
+            text = self._extract_text_fallback(
                 ctx.stream,
                 is_html=is_html,
                 is_xml=is_xml,
                 is_rtf=is_rtf,
             )
+        ctx.output_text = text
         ctx.metadata["pages"] = 1
         ctx.metadata["content-type"] = "text/plain"
-        ctx.metadata["fallback_reason"] = reason
+        if ctx.operation_mode == "NO_OCR":
+            ctx.metadata["ocr_skipped"] = True
 
 
     def _handle_pdf_stream(self, ctx: ProcessContext) -> None:
-        if settings.OPERATION_MODE == "OCR":
+        if ctx.operation_mode == "OCR":
             ctx.images, pdf_metadata = self._preprocess_pdf_to_img(ctx.pdf_stream)
-            ctx.metadata.update(pdf_metadata)
-        elif settings.OPERATION_MODE == "NO_OCR":
+        else:
             ctx.output_text, pdf_metadata = self._pdf_to_text(ctx.pdf_stream)
-            ctx.metadata.update(pdf_metadata)
+            ctx.metadata["ocr_skipped"] = True
+        ctx.metadata.update(pdf_metadata)
 
 
     def prepare(self, ctx: ProcessContext) -> None:
@@ -474,54 +472,42 @@ class DocumentConverter:
             ctx.pdf_stream = ctx.stream
 
         elif _is_xml:
+            if ctx.operation_mode == "NO_OCR":
+                ctx.set_extracted_text(self._xml_to_text(ctx), "text/xml")
+                return
+
             ctx.metadata["content-type"] = "text/xml"
-            if settings.OPERATION_MODE == "NO_OCR":
-                ctx.output_text = self._xml_to_text(ctx)
-                ctx.metadata["pages"] = 1
-            else:
-                self.log.info("Detected XML content; converting to PDF...")
-                ctx.pdf_stream = self._preprocess_xml_to_pdf(
-                    ctx.stream,
-                    file_name=ctx.file_name,
-                )
-                if not ctx.pdf_stream:
-                    self.log.warning(
-                        "XML->PDF conversion failed for %s; falling back to LibreOffice",
-                        ctx.file_name,
-                    )
-                    ctx.pdf_stream = self._preprocess_doc(
-                        ctx.stream,
-                        file_name=ctx.file_name,
-                    )
+            self.log.info("Detected XML content; converting to PDF...")
+            ctx.pdf_stream = self._preprocess_xml_to_pdf(ctx.stream, file_name=ctx.file_name)
+            if not ctx.pdf_stream:
+                self.log.warning("XML->PDF conversion failed for %s; falling back to LibreOffice", ctx.file_name)
+                ctx.pdf_stream = self._preprocess_doc(ctx.stream, file_name=ctx.file_name)
 
         elif _is_html:
+            if ctx.operation_mode == "NO_OCR":
+                ctx.set_extracted_text(self._markup_to_text(ctx.stream, "html.parser"), "text/html")
+                return
+
             ctx.metadata["content-type"] = "text/html"
-            if settings.OPERATION_MODE == "NO_OCR":
-                self.log.info("Detected HTML content, handling via fallback, NO_OCR mode")
-                ctx.output_text = self._extract_text_fallback(ctx.stream, is_html=True)
-                ctx.metadata["pages"] = 1
-            else:
-                self.log.info("Detected HTML content; converting to PDF via unoserver/LO")
-                ctx.pdf_stream = self._preprocess_doc(ctx.stream, file_name=ctx.file_name)
+            self.log.info("Detected HTML content; converting to PDF via unoserver/LO")
+            ctx.pdf_stream = self._preprocess_doc(ctx.stream, file_name=ctx.file_name)
 
         elif ctx.file_type in DOCUMENT or _is_rtf:
-            if settings.OPERATION_MODE == "NO_OCR" and _is_rtf:
-                ctx.output_text = self._extract_text_fallback(ctx.stream, is_rtf=True)
-                ctx.metadata["pages"] = 1
-                ctx.metadata["content-type"] = "text/plain"
-            else:
-                ctx.pdf_stream = self._preprocess_doc(ctx.stream, file_name=ctx.file_name)
+            if ctx.operation_mode == "NO_OCR" and _is_rtf:
+                ctx.set_extracted_text(self._rtf_to_text(ctx.stream), "text/plain")
+                return
+            ctx.pdf_stream = self._preprocess_doc(ctx.stream, file_name=ctx.file_name)
 
         elif ctx.file_type in IMAGE:
             ctx.images = self._handle_image_stream(ctx)
+            return
 
         elif _is_plain:
             self.log.info(
                 "Unknown text-like content; treating as plain text, skipping unoserver/LO conversion"
             )
-            ctx.output_text = decode_plain_text(ctx.stream) or ""
-            ctx.metadata["pages"] = 1
-            ctx.metadata["content-type"] = "text/plain"
+            ctx.set_extracted_text(decode_plain_text(ctx.stream) or "", "text/plain")
+            return
 
         else:
             self.log.info("Unknown file type; attempting to convert to PDF via unoserver/LO")
@@ -554,7 +540,7 @@ class DocumentConverter:
                     reason="converted_pdf_handling_failed",
                 )
             else:
-                if text_fallback_allowed and not ctx.output_text and not ctx.images:
+                if text_fallback_allowed and ctx.operation_mode == "OCR" and not ctx.images:
                     self._apply_text_fallback(
                         ctx,
                         is_html=_is_html,

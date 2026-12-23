@@ -122,8 +122,8 @@ cd docker
 make <target>
 ```
 
-Compose loads `deployment/env/general.env` and `env/ocr-service.env`. The text-only container also loads `env/ocr-service-text-only.env`.
-Override these paths with `COGSTACK_GENERAL_ENV_FILE`, `COGSTACK_OCR_SERVICE_ENV_FILE` and `COGSTACK_OCR_SERVICE_TEXT_ONLY_ENV_FILE`.
+Compose loads `deployment/env/general.env` and `env/ocr-service.env`.
+Override these paths with `COGSTACK_GENERAL_ENV_FILE` and `COGSTACK_OCR_SERVICE_ENV_FILE`.
 The default entry point includes the base configuration. The Makefile applies
 the dev and prod overlays over that base. Run `make help` for the full list of commands.
 
@@ -142,9 +142,7 @@ Available targets:
 - `make logs` - follow the default stack logs.
 - `make logs-dev` - follow the development stack logs.
 - `make logs-prod` - follow the production stack logs.
-- `make logs-text` - tail logs for `ocr-service-text-only`.
-- `make logs-text-dev` - tail logs for `ocr-service-text-only-dev`.
-- `make health-check` - call both `/api/health` endpoints and print JSON output.
+- `make health-check` - call `/api/health` and print JSON output.
 - `make show-env` - show the image and ports.
 
 Default and production use the Compose project name `ocr-service`.
@@ -178,12 +176,43 @@ The service exposes:
 - *GET* `/api/health` - returns `{"status": "healthy"}`,
 - *GET* `/api/ready` - returns readiness for OCR processing (`200` when ready, `503` when not ready),
 - *GET* `/api/info` - returns information about the service with its configuration,
-- *POST* `/api/process` - processes a binary data stream with the binary document content ("Content-Type: application/octet-stream"), also accepts binary files directly via the 'file' parameter, if sending via curl. It
-- *POST* `/api/process_file` - processes a file via multipart/form-data,
-- *POST* `/api/process_bulk` - placeholder; returns `{"response": "Not yet implemented"}`,
-also has the extra functionality of accepting json, in case you want to process records and want to keep additional data in the footer , e.g
+- *POST* `/api/process` accepts raw bytes, a multipart `file` or a JSON record.
+- *POST* `/api/process_file` requires a multipart `file`.
+- *POST* `/api/process_bulk` is a placeholder.
 
-original record payload must contain the "binary_data" key. Use a base64 buffer when a document is present, or `null` when the record has no attachment and OCR should be skipped. The "footer" keeps the other record fields:
+### Choose the mode per request
+
+Both processing endpoints accept the optional `OCR_OPERATION_MODE` query parameter.
+The same service handles both modes on port `8090`.
+
+- `OCR` (default) runs Tesseract on images and rendered pages.
+- `NO_OCR` extracts available text, including the text layer of a PDF, without
+  running Tesseract. Images and scanned PDFs without a text layer return empty text.
+
+Values are case-sensitive. An unsupported value returns HTTP 422.
+
+```bash
+curl -fsS -F file=@ocr_service/tests/resources/docs/generic/pat_id_1.pdf \
+  'http://localhost:8090/api/process?OCR_OPERATION_MODE=NO_OCR' | jq
+```
+
+When the service intentionally bypasses OCR, `result.metadata.ocr_skipped` is
+`true` even if it extracted text. This includes plain text in either mode.
+A successful extraction with no text returns HTTP 200 and `success: "True"`.
+
+#### Upgrading from separate containers
+
+Use `make -C docker start-dev-build` to run this checkout. Older images ignore
+the query parameter. Check that `/docs` lists `OCR_OPERATION_MODE` before moving
+text-only callers from port `8091` to `8090` with `?OCR_OPERATION_MODE=NO_OCR`.
+In NiFi, use `http://ocr-service:8090/api/process?OCR_OPERATION_MODE=NO_OCR`.
+Retire the previous text-only container or Helm release after migrating callers.
+
+### JSON records
+
+For `/api/process`, include `binary_data` with the base64-encoded document.
+Use `null` when the record has no attachment. The response preserves the other
+record fields in `footer`.
 
 ```json
 {
@@ -217,9 +246,6 @@ the result will have the following format:
   }
 }
 ```
-
-When OCR is intentionally skipped (for example `OCR_SERVICE_OPERATION_MODE=NO_OCR` with an image input),
-the response returns an empty `text`, `success` remains `True`, and `metadata.ocr_skipped` is set to `true`.
 
 Supports most document formats: pdf, html, doc(x), rtf, odt and also the image formats: png, jpeg/jpg, jpx, tiff, bmp.
 
@@ -296,8 +322,6 @@ These are the primary service settings read from the environment by `ocr_service
 Defaults shown below are the code defaults; the env templates in `env/*.env` may override them.
 
 ```text
-OCR_SERVICE_OPERATION_MODE - default "OCR"; use "NO_OCR" to skip OCR and return empty text for images.
-
 OCR_SERVICE_DEBUG_MODE - default false; enables FastAPI debug mode and relaxed LibreOffice startup behavior.
 
 OCR_TMP_DIR - default "./tmp" relative to the repo; temp files and LibreOffice profiles live here.
@@ -342,7 +366,7 @@ Gunicorn/runtime env vars used by start scripts and docker:
 ```text
 OCR_SERVICE_HOST - bind host (default "0.0.0.0" in env templates)
 OCR_SERVICE_WORKER_CLASS - "sync" or "gthread" (env default is "sync")
-OCR_SERVICE_GUNICORN_LOG_FILE_PATH - Gunicorn access log target (use "-" for stdout; default in env templates)
+OCR_SERVICE_GUNICORN_LOG_FILE_PATH - Gunicorn access log target (Compose defaults to "/dev/null", Helm to "-" for stdout)
 OCR_SERVICE_GUNICORN_LOG_LEVEL
 OCR_SERVICE_GUNICORN_MAX_REQUESTS, OCR_SERVICE_GUNICORN_MAX_REQUESTS_JITTER
 OCR_SERVICE_GUNICORN_TIMEOUT, OCR_SERVICE_GUNICORN_GRACEFUL_TIMEOUT

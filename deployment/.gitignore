@@ -14,5 +14,4 @@
 !/env/opensearch.env
 !/env/opensearch-dashboards.env
 !/env/ocr-service.env
-!/env/ocr-service-text-only.env
 !/env/pgsql.env
