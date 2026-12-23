@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/CogStack/cogstack-platform/compare/helm-charts/medcat-service-helm-v0.7.0...helm-charts/medcat-service-helm-v0.8.0) (2026-12-23)
+
+
+### Features
+
+* Helm additions ([#357](https://github.com/CogStack/cogstack-platform/issues/357)) ([68d4b8d](https://github.com/CogStack/cogstack-platform/commit/68d4b8d1128c60fbaab7cf25e311e86bdb3892b3))
+
 ## [0.7.0](https://github.com/CogStack/cogstack-platform/compare/helm-charts/medcat-service-helm-v0.6.0...helm-charts/medcat-service-helm-v0.7.0) (2026-12-09)
 
 
