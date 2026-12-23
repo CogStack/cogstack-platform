@@ -1,9 +1,9 @@
 ---
 name: cogstack-deployment-standards
 description: >-
-  Write, organise or review CogStack service .env files. Use when adding
-  deployment variables, documenting defaults or checking which settings
-  apply to Docker Compose, Helm/K3s or custom deployments.
+  Write, organise or review CogStack service .env files. Use when aligning
+  Docker Compose and Helm/K3s settings, tracing overrides or documenting
+  shared and platform-specific deployment defaults.
 ---
 
 # CogStack deployment standards
@@ -12,29 +12,37 @@ description: >-
 
 Keep shared defaults in the app's `apps/<service>/env/<service>.env`. Keep credentials and encryption keys in private deployment settings. See [file locations and symlinks](../navigate-cogstack-platform/SKILL.md#service-environment-files) for variants and deployment links.
 
-### Classify settings by use
+### Align Docker Compose and Helm/K3s
 
-Trace each variable through the Compose files and overlays, Make targets, startup scripts, Helm values and templates that consume it. Check the rendered configuration. Loading a file for Compose interpolation does not automatically pass every variable into the container.
+Trace each setting through Make, the Compose files and overlays, Helm values and templates, and the startup scripts that consume it. Loading a file for Compose interpolation does not automatically pass every variable into the container.
 
-For new project settings, use `<SERVICE>_<SETTING>` for shared values. Reserve `_DOCKER_` and `_K3S_` for settings specific to one deployment method. Keep names required by upstream software.
+When both platforms run the same workload, use the service env file for the shared image release, internal ports, runtime options and resource defaults. Reference those settings in Compose and the chart's `values.env.yaml` where present. Regenerate `values.yaml` from the template. Preserve intentional differences such as local image builds, host port mappings and Kubernetes autoscaling.
 
-Group each setting by actual use. For example, both deployment paths use `OPENSEARCH_RAM`, while only Helm uses `OPENSEARCH_CPU_MIN` and `OPENSEARCH_CPU_MAX`.
+For new project settings, use `<SERVICE>_<SETTING>` for shared values. Reserve `_DOCKER_` and `_K3S_` for settings specific to one deployment method. Keep names required by upstream software. Where both paths support shell overrides, use `NAME=${NAME:-default}` if an empty value should select the default.
+
+Keep independent stacks runnable on their own. Before adding a dependency on another service's env file, check whether an existing endpoint setting or exported override suffices. Keep service defaults in the app. Extend the shared renderer only for behaviour the existing configuration cannot express.
 
 ### CPU and memory
 
-Document which containers each setting affects. For example, WebApp and NL2DSL each get the full `COHORTER_RAM` allowance. JupyterHub configures notebook resources separately from the Hub.
+Apply these mappings per container. Document which containers receive each allowance, especially when a service runs several workloads. Express CPU in cores, such as `0.25`.
 
-- Use CPU cores such as `0.25`. Map `<SERVICE>_CPU_MIN` to the Compose reservation and Kubernetes request, and `<SERVICE>_CPU_MAX` to the limit.
-- Use `<SERVICE>_RAM` for the memory limit and for the reservation or request when they match. Use `_RAM_MIN` and `_RAM_MAX` for separate settings.
-- Use lowercase units for shared RAM defaults, as in `OPENBAO_RAM=${OPENBAO_RAM:-512m}`. The [Helm renderer](../../../deployment/scripts/utils/render_helm_values.sh) converts `512m` to `512Mi` and `1g` to `1Gi` only for names ending in `_RAM`.
+| Variable suffix | Docker Compose | Kubernetes |
+| --- | --- | --- |
+| `_CPU_MIN` | CPU reservation | CPU request |
+| `_CPU_MAX` | CPU limit | CPU limit |
+| `_RAM` | Memory limit and reservation if equal | Memory limit and request if equal |
+| `_RAM_MIN` | Memory reservation | Memory request |
+| `_RAM_MAX` | Memory limit | Memory limit |
+
+Use `_RAM_MIN` and `_RAM_MAX` for independently configurable requests and limits. Use lowercase size units in shared defaults. The [Helm renderer](../../../deployment/scripts/utils/render_helm_values.sh) converts `512m` to `512Mi` and `1g` to `1Gi` for names ending in `_RAM`, `_RAM_MIN`, `_RAM_MAX` or `_TMPFS_SIZE`. The last suffix controls temporary storage size.
 
 ### Organise the file
 
 Start with the service name and a short guide to the sections a new user needs. Use numbered comment headings in this order, skipping empty sections.
 
 1. **Shared by Docker Compose and Helm/K3s** — Define common settings once. Explain differences in how each deployment uses them.
-2. **Docker Compose only** — Group image, host port and other Compose settings. Label any values that need a custom overlay.
-3. **Helm/K3s only** — Group replica count, node placement, storage and other chart settings. Mention any dependent charts that need re-rendering.
+2. **Docker Compose only** — Group local build options, published host ports and other Compose settings. Label any values that need a custom overlay.
+3. **Helm/K3s only** — Group replicas, autoscaling, node placement and chart-specific storage settings. Mention any dependent charts that need re-rendering.
 4. **Advanced settings for custom deployments** — Identify settings that require custom configuration or scripts to take effect.
 5. **Optional integrations** — Group settings by feature and explain any separate setup.
 
@@ -44,4 +52,7 @@ Put common choices first. Use short comments for units, examples and non-obvious
 
 For a reorganisation, preserve names, defaults, quoting and shell overrides. Define variables before other assignments that expand them. Check for custom consumers before treating an unreferenced setting as obsolete.
 
-Compare affected Compose modes and Helm manifests before and after using the same inputs. Run `make -C apps/<service>/docker check-config` where available. Render Helm values in a temporary copy if needed to protect local `values.yaml` edits. Test defaults and overrides. Verify that only the intended settings and containers change.
+1. For Compose, run `make -C apps/<service>/docker check-config` where available. Inspect `docker compose config` for each affected mode using the same env files and overlays as Make.
+2. For Helm, regenerate templated values with `make -C deployment helm-values <service>`. Use a temporary copy to protect local `values.yaml` edits. Run `helm lint` and inspect the workload from `helm template`.
+3. For shared settings, compare the rendered image, ports, environment, arguments and equivalent resource quantities across platforms. Test defaults and the same non-default override on both paths. Matching defaults alone can hide a hardcoded value.
+4. Check that only the intended settings and containers changed. When changing shared rendering logic, compare affected charts before and after with the same inputs.
