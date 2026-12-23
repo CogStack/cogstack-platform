@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.3.0](https://github.com/CogStack/cogstack-platform/compare/ocr-service-v1.2.0...ocr-service-v1.3.0) (2026-12-23)
+
+
+### Features
+
+* gha revisions ([#337](https://github.com/CogStack/cogstack-platform/issues/337)) ([e212f43](https://github.com/CogStack/cogstack-platform/commit/e212f43a6a738ed87ef84dfdf8922f0c74d72df2))
+* Helm additions ([#357](https://github.com/CogStack/cogstack-platform/issues/357)) ([68d4b8d](https://github.com/CogStack/cogstack-platform/commit/68d4b8d1128c60fbaab7cf25e311e86bdb3892b3))
+
+
+### Bug Fixes
+
+* Gha revisions consolidate ([#350](https://github.com/CogStack/cogstack-platform/issues/350)) ([a5ad2ce](https://github.com/CogStack/cogstack-platform/commit/a5ad2ce155aa2430558438b92925619f83773db3))
+
 ## [1.2.0](https://github.com/CogStack/cogstack-platform/compare/ocr-service-v1.1.4...ocr-service-v1.2.0) (2026-12-09)
 
 

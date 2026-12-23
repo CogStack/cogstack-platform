@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.6.0](https://github.com/CogStack/cogstack-platform/compare/nifi-v2.5.0...nifi-v2.6.0) (2026-12-23)
+
+
+### Features
+
+* gha revisions ([#337](https://github.com/CogStack/cogstack-platform/issues/337)) ([e212f43](https://github.com/CogStack/cogstack-platform/commit/e212f43a6a738ed87ef84dfdf8922f0c74d72df2))
+* Helm additions ([#357](https://github.com/CogStack/cogstack-platform/issues/357)) ([68d4b8d](https://github.com/CogStack/cogstack-platform/commit/68d4b8d1128c60fbaab7cf25e311e86bdb3892b3))
+
 ## [2.5.0](https://github.com/CogStack/cogstack-platform/compare/nifi-v2.4.0...nifi-v2.5.0) (2026-12-16)
 
 
