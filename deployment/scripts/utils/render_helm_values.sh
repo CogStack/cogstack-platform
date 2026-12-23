@@ -3,6 +3,10 @@ set -eo pipefail
 
 service=${1:?Set a chart name}
 env_file="./env/$service.env"
+ocr_env_file=${COGSTACK_OCR_SERVICE_ENV_FILE:-./env/ocr-service.env}
+if [[ "$service" == ocr-service ]]; then
+    env_file=$ocr_env_file
+fi
 
 set -a
 if [[ "$service" == nginx || "$service" == opensearch-dashboards ]]; then
@@ -12,7 +16,7 @@ if [[ "$service" == nginx ]]; then
     # Read backend ports first. Gateway settings come from nginx.env below.
     . ./env/nifi.env
     . ./env/opensearch-dashboards.env
-    . ./env/ocr-service.env
+    . "$ocr_env_file"
 fi
 . "$env_file"
 set +a
@@ -61,6 +65,11 @@ affinity=$(render_affinity "$prefix" "$minimum_hosts")
 export "${prefix}_K3S_AFFINITY=$affinity"
 
 case "$service" in
+    ocr-service)
+        # Flags can be empty or contain quotes. Encode them as a YAML string.
+        OCR_SERVICE_TESSERACT_CUSTOM_CONFIG_FLAGS_YAML=$(jq -n '$ENV.OCR_SERVICE_TESSERACT_CUSTOM_CONFIG_FLAGS // ""')
+        export OCR_SERVICE_TESSERACT_CUSTOM_CONFIG_FLAGS_YAML
+        ;;
     nifi)
         local_assets_path=${NIFI_K3S_LOCAL_ASSETS_PATH:-}
         local_assets_path=${local_assets_path//\'/\'\'}
@@ -116,7 +125,7 @@ variables=$(envsubst --variables "$(cat "$template")")
 for name in $variables; do
     if [ "$name" = OPENSEARCH_K3S_STORAGE_CLASS ]; then continue; fi
     value="${!name:?Set $name in $env_file before rendering}"
-    if [[ "$name" == *_RAM && "$value" =~ ^([0-9]+([.][0-9]+)?)([kmgtp])[bB]?$ ]]; then
+    if [[ "$name" =~ (_RAM(_MIN|_MAX)?|_TMPFS_SIZE)$ && "$value" =~ ^([0-9]+([.][0-9]+)?)([kmgtp])[bB]?$ ]]; then
         unit=$(printf '%s' "${BASH_REMATCH[3]}" | tr kmgtp KMGTP)
         export "$name=${BASH_REMATCH[1]}${unit}i"
     fi

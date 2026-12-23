@@ -107,6 +107,7 @@ For a local production run, load the settings in the same shell.
 ```bash
 set -a
 source ../../deployment/env/general.env
+OCR_TMP_DIR="${OCR_TMP_DIR:-$PWD/tmp}"
 source env/ocr-service.env
 set +a
 bash start_service_production.sh
@@ -326,8 +327,9 @@ absolute path of a complete copy of the file.
 
 Compose reads the file when you run `make start`. For K3s, run
 `make -C deployment helm-values ocr-service` from the repository root before
-installing or upgrading. If you change `OCR_SERVICE_PORT`, also recreate the
-Compose gateway or re-render and upgrade the NGINX chart. Changing
+installing or upgrading. If you change `OCR_SERVICE_PORT`, export it when
+starting the Compose gateway or update `NGINX_OCR_UPSTREAM` in `nginx.env`.
+For K3s, also re-render and upgrade the NGINX chart. Changing
 `OCR_SERVICE_EXTERNAL_PORT` only affects the Docker host.
 
 The defaults below come from `ocr_service/settings.py`. The env file overrides
