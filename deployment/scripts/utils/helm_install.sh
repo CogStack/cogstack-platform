@@ -70,7 +70,8 @@ case "$chart_name" in
 esac
 
 if [ "$chart_name" = nifi ]; then
-    . ./env/nifi.env
+    # shellcheck source=../../env/nifi.env
+    . "${COGSTACK_NIFI_ENV_FILE:-./env/nifi.env}"
     . scripts/utils/discover_public_ips.sh
     if [ -n "$public_ips" ]; then
         proxy_values=$(mktemp)

@@ -81,6 +81,10 @@ spec:
               value: {{ .Values.nifi.jvmHeapInit | quote }}
             - name: NIFI_JVM_HEAP_MAX
               value: {{ .Values.nifi.jvmHeapMax | quote }}
+            {{- range $name, $value := .Values.env }}
+            - name: {{ $name }}
+              value: {{ $value | quote }}
+            {{- end }}
 
           volumeMounts:
             {{- range $directory := $directories }}

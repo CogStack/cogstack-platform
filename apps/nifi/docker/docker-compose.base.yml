@@ -1,15 +1,15 @@
 x-nifi-logging-common: &nifi-logging-common
   driver: "json-file"
   options:
-    max-size: ${NIFI_DOCKER_LOG_SIZE_PER_FILE:-250m}
-    max-file: ${NIFI_DOCKER_LOG_NUM_FILES:-10}
+    max-size: ${DOCKER_LOG_SIZE_PER_FILE:-100m}
+    max-file: ${DOCKER_LOG_NUM_FILES:-10}
 
 services:
   nifi:
     image: ${NIFI_IMAGE:?Load ../env/nifi.env}
     hostname: nifi
     restart: unless-stopped
-    shm_size: ${NIFI_DOCKER_SHM_SIZE:-1g}
+    shm_size: ${DOCKER_SHM_SIZE:-512m}
     env_file:
       - "${COGSTACK_GENERAL_ENV_FILE:-../../../deployment/env/general.env}"
       - "${COGSTACK_NIFI_ENV_FILE:-../env/nifi.env}"
@@ -34,7 +34,6 @@ services:
       POSTGRES_INGEST_USER_SAMPLES:
       POSTGRES_INGEST_PASSWORD_SAMPLES:
       PYTHONPATH: ${NIFI_PYTHONPATH:-/opt/nifi/nifi-current/python/framework}
-      JVM_OPTS: ${NIFI_JVM_OPTS:--XX:+UseG1GC -XX:MaxGCPauseMillis=200 -XX:+ParallelRefProcEnabled -Djava.security.egd=file:/dev/./urandom}
     ulimits:
       nofile:
         soft: 65535

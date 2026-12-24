@@ -95,6 +95,11 @@ starting NiFi, including the bootstrap marker in `conf`.
 
 Run `make -C deployment helm-values nifi` to render `values.env.yaml` using
 `deployment/env/nifi.env`, which links to `apps/nifi/env/nifi.env`.
+To use a different file, export `COGSTACK_NIFI_ENV_FILE` with its absolute
+path for both rendering and installation. Re-render NGINX if the NiFi port changes.
+The chart shares the HTTPS listener, proxy context, Site-to-Site socket,
+JVM heap sizes and processor settings with Compose. The Kubernetes Service
+exposes only HTTPS.
 
 `NIFI_JVM_HEAP_INIT` and `NIFI_JVM_HEAP_MAX` set the initial and maximum Java
 heap. For direct Helm installs, use `nifi.jvmHeapInit` and `nifi.jvmHeapMax`
