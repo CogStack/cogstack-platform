@@ -80,6 +80,18 @@ for NiFi, `OPENSEARCH_KIBANA_PASSWORD` for the Dashboards service account, and
 The NiFi loader prompts if its password is empty or still uses the checked-in
 Compose sample.
 
+### Published image versions
+
+After OCR, NiFi or JupyterHub publishes a release, the
+[`update_image_version` workflow](../.github/workflows/update_image_version.yml)
+pulls the versioned images for Linux amd64 and arm64. JupyterHub requires both
+the Hub and the default notebook image. If any pull fails, the current versions
+stay in place.
+
+The workflow opens a PR for the shared `.env` file and generated Helm defaults
+after the checks pass. To retry or catch up on an existing release, run
+`update_image_version` on `main` in GitHub Actions and select the app.
+
 ### Node placement
 
 Run `kubectl get nodes -L kubernetes.io/hostname` and copy values from the

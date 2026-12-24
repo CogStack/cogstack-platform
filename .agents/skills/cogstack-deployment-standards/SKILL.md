@@ -22,6 +22,12 @@ For new project settings, use `<SERVICE>_<SETTING>` for shared values. Reserve `
 
 Keep independent stacks runnable on their own. Before adding a dependency on another service's env file, check whether an existing endpoint setting or exported override suffices. Keep service defaults in the app. Extend the shared renderer only for behaviour the existing configuration cannot express.
 
+### Published image versions
+
+For services that deploy versioned images built in this repository, define `<SERVICE>_IMAGE_RELEASE_VERSION` once in the service `.env`. Reference it in the Compose image names and Helm `values.env.yaml` tags that share the release. Preserve existing shell overrides.
+
+Use the [post-publication workflow](../add-to-release-please/SKILL.md#update-deployment-image-versions) to advance both platforms to the same verified release. If publication or verification fails for any required image or architecture, keep the previous version in both Compose and Helm.
+
 ### CPU and memory
 
 Apply these mappings per container. Document which containers receive each allowance, especially when a service runs several workloads. Express CPU in cores, such as `0.25`.
