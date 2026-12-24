@@ -149,7 +149,6 @@ Check GPU access with `kubectl exec <pod-name> -- nvidia-smi`.
 | env.SERVER_GUNICORN_MAX_REQUESTS | string | `"100000"` |  |
 | env.SERVER_GUNICORN_MAX_REQUESTS_JITTER | string | `"50"` |  |
 | env.SERVER_PORT | string | `"{{ .Values.service.port }}"` |  |
-| env.SERVER_THREADS | string | `"1"` |  |
 | env.SERVER_WORKERS | string | `"1"` |  |
 | env.SERVER_WORKER_TIMEOUT | string | `"300"` |  |
 | envValueFrom | object | `{"K8S_NODE_NAME":{"fieldRef":{"fieldPath":"spec.nodeName"}},"K8S_POD_NAME":{"fieldRef":{"fieldPath":"metadata.name"}},"K8S_POD_NAMESPACE":{"fieldRef":{"fieldPath":"metadata.namespace"}},"K8S_POD_UID":{"fieldRef":{"fieldPath":"metadata.uid"}}}` | Allow setting env values from field/configmap/secret references. Defaults to include k8s details for observability. |
