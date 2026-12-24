@@ -63,3 +63,14 @@ jobs:
         ]
       manifest-tags: *tags
     secrets: *dockerhub
+
+  update-image-version:
+    # The shared version covers the Hub and CPU notebook images.
+    needs: build
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    uses: ./.github/workflows/update_image_version.yml
+    with:
+      app: jupyter-hub
+    secrets:
+      COGSTACK_CI_APP_CLIENT_ID: ${{ secrets.COGSTACK_CI_APP_CLIENT_ID }}
+      COGSTACK_CI_APP_PRIVATE_KEY: ${{ secrets.COGSTACK_CI_APP_PRIVATE_KEY }}
