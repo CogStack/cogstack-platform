@@ -1,5 +1,6 @@
 APP_NAME := OpenSearch Dashboards
 COMPOSE_ENV_FILE := ../env/opensearch-dashboards.env
+EXTRA_ENV_FILES := --env-file ../../opensearch/env/opensearch.env
 COMPOSE_MODES := dev prod
 UP_FLAGS := --wait
 TLS_FILES := opensearch/es_kibana_client.pem opensearch/es_kibana_client.key root/root-ca.pem

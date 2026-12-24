@@ -49,7 +49,7 @@ make -C apps/nginx/docker start
 ```
 
 The gateway listens on `https://localhost` and routes to the backends you run.
-Compose reads NiFi settings from `nifi.env` and the OCR port from `ocr-service.env`.
+Compose reads the NiFi, OCR and OpenSearch ports from their service env files.
 Set other upstream addresses in `env/nginx.env`. For Trainer on Docker, set
 `BEHIND_RP=1` in Trainer and point `NGINX_TRAINER_UPSTREAM` at its HTTP frontend.
 Use `NGINX_GATEWAY_PUBLIC_PORT` to choose a different host port and include the

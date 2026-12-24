@@ -26,9 +26,7 @@ make -C deployment install nifi-stack
 The `nifi.tlsSecret` setting defaults to `nifi-tls`. It supplies
 `nifi-keystore.jks`, `nifi-truststore.jks`, `KEYSTORE_PASSWORD`,
 `TRUSTSTORE_PASSWORD` and `ca.crt`. The certificate must cover `localhost`
-for readiness checks and `cogstack-nifi` for the gateway. The standalone
-minimum deployment sets `nifi.tlsSecret` to an empty string to use NiFi's
-generated certificate without the gateway.
+for readiness checks and `cogstack-nifi` for the gateway.
 
 The namespace needs a StorageClass or persistent volumes for the chart's claims.
 Use a cluster that enforces NetworkPolicy so the chart can restrict access to

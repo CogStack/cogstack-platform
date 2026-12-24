@@ -6,10 +6,11 @@ services:
     shm_size: ${OPENSEARCH_DOCKER_SHM_SIZE:-512m}
     environment:
       discovery.type: single-node
+      http.port: ${OPENSEARCH_OUTPUT_PORT}
       DISABLE_INSTALL_DEMO_CONFIG: 'true'
       OPENSEARCH_JAVA_OPTS: ${OPENSEARCH_JAVA_OPTS:--Xms512m -Xmx512m}
     ports:
-      - '127.0.0.1:${OPENSEARCH_NODE_1_OUTPUT_PORT:-9200}:9200'
+      - '127.0.0.1:${OPENSEARCH_OUTPUT_PORT}:${OPENSEARCH_OUTPUT_PORT}'
     volumes:
       - data:/usr/share/opensearch/data
       - &bind
