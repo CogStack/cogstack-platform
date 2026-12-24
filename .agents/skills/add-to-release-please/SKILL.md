@@ -4,8 +4,8 @@ description: >-
   Register apps, libraries and Helm charts with release-please in CogStack.
   Use when adding or updating a release path in release-please-config.json
   or .release-please-manifest.json, aligning publish workflows with release
-  tags, troubleshooting Release Please runs, or keeping uv.lock in sync with
-  release version bumps.
+  tags, automating deployment image updates after publication, troubleshooting
+  Release Please runs, or keeping uv.lock in sync with release version bumps.
 ---
 
 # Add to release-please
@@ -132,6 +132,14 @@ If a workflow still uses the old prefix, update the affected parts.
 - Match `<component>-v` in `on.push.tags` and any release filters. Preserve the existing version pattern, for example `ocr-service-v*.*.*`.
 - Extract the version after `<component>-v` in shell commands and Docker metadata patterns.
 - Attach any artifacts to the GitHub release created by release-please. Avoid creating a separate draft release.
+
+### Update deployment image versions
+
+Keep deployment image versions out of `extra-files` because the release PR merges before Docker publishes the images. To enable automatic updates for a service, follow the [NiFi workflow](../../../.github/workflows/docker_build_nifi.yml).
+
+1. In the app's Docker workflow, call [update_image_version.yml](../../../.github/workflows/update_image_version.yml) on release tag pushes after all jobs publishing the required images succeed. Pass the app directory name and the CI app secrets.
+2. Add the app to the workflow's `workflow_dispatch` choices. In [update_image_version.sh](../../../.github/scripts/update_image_version.sh), list every image that shares the service's release version.
+3. For a Git tag `<component>-vX.Y.Z`, verify that the updater pulls and inspects each `<image>:X.Y.Z` on both `linux/amd64` and `linux/arm64`. A failed check must leave the pins unchanged and prevent the update PR.
 
 ## Verify the registration
 
