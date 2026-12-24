@@ -78,7 +78,7 @@ services:
       file: ../../nginx/docker/docker-compose.proxy.yml
       service: nginx
     restart: always
-    shm_size: ${NGINX_SHM_SIZE:-512mb}
+    shm_size: ${DOCKER_SHM_SIZE:-512m}
     environment:
       NGINX_ENVSUBST_TEMPLATE_DIR: /etc/nginx/templates/nifi
       NIFI_INTERNAL_PORT_NGINX: ${NIFI_INTERNAL_PORT_NGINX:-8443}

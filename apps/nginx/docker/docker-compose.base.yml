@@ -3,6 +3,7 @@ services:
     extends:
       file: docker-compose.proxy.yml
       service: nginx-local
+    shm_size: ${DOCKER_SHM_SIZE:-512m}
     environment:
       NGINX_ENVSUBST_TEMPLATE_DIR: /etc/nginx/templates/gateway
       NGINX_GATEWAY_PORT: ${NGINX_GATEWAY_PORT}
@@ -38,6 +39,11 @@ services:
         bind:
           create_host_path: false
     networks: [cognet]
+    logging:
+      driver: "json-file"
+      options:
+        max-size: ${DOCKER_LOG_SIZE_PER_FILE:-100m}
+        max-file: ${DOCKER_LOG_NUM_FILES:-10}
 
 networks:
   cognet:

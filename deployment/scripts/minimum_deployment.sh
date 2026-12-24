@@ -73,7 +73,8 @@ helm template opensearch charts/opensearch --skip-tests \
     > rendered/opensearch.yaml
 kubectl -n "$ns" apply -f rendered/opensearch.yaml
 
-nifi_chart=(charts/nifi)
+# This standalone deployment has no NGINX gateway or platform certificate bundle.
+nifi_chart=(charts/nifi --set-string nifi.tlsSecret=)
 if [[ -n "${INGRESS_DOMAIN:-}" ]]; then
     nifi_chart+=(--set-literal "nifi.web_proxy_host=localhost:8443,127.0.0.1:8443,nifi.cogstack:8443,nifi.$INGRESS_DOMAIN")
 fi

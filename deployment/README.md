@@ -72,13 +72,14 @@ the `cogstack-nginx` Deployment after loading the Secret to use the new certific
 | `env/openbao.env` | `OPENBAO_CPU_MIN`, `OPENBAO_CPU_MAX`, and `OPENBAO_RAM` for the OpenBao server. |
 
 `make prepare` and the full install read login credentials from
-`env/authentication.env` by default. To use a private copy, export its absolute
-path as `NIFI_AUTH_FILE` and `OPENSEARCH_AUTH_FILE`. Set
+`env/authentication.env` by default. OpenSearch also accepts a private
+file through `OPENSEARCH_AUTH_FILE`. Set
 `NIFI_SINGLE_USER_CREDENTIALS_USERNAME` and `NIFI_SINGLE_USER_CREDENTIALS_PASSWORD`
 for NiFi, `OPENSEARCH_KIBANA_PASSWORD` for the Dashboards service account, and
 `OPENSEARCH_ANALYST_PASSWORD` to sign in to Dashboards as `cogstack_user`.
-The NiFi loader prompts if its password is empty or still uses the checked-in
-Compose sample.
+Set a private `NIFI_SENSITIVE_PROPS_KEY` before creating `nifi-auth`.
+Subsequent login updates preserve the existing key.
+[NiFi TLS setup and upgrades](charts/nifi/README.md#prerequisites)
 
 ### Published image versions
 
@@ -175,7 +176,7 @@ from a read-only checkout.
 | Makefile command | Values for the selector |
 | --- | --- |
 | `make helm-values nginx` | `all` (default) or any chart with a `values.env.yaml` template |
-| `make k3s-load-certs nginx` | `all` (default), `nginx`, `opensearch` |
+| `make k3s-load-certs nginx` | `all` (default), `nginx`, `nifi`, `opensearch` |
 | `make k3s-load-env opensearch` | `all` (default), `opensearch` |
 | `make k3s-load-auth nifi` | `all` (default), `nifi`, `opensearch`, `opensearch-dashboards` |
 

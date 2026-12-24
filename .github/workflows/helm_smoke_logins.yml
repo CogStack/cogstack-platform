@@ -76,7 +76,12 @@ jobs:
       - name: Install NiFi
         if: matrix.stack == 'nifi' || matrix.stack == 'nginx'
         run: |
+          make -C deployment -j1 certs-nifi k3s-load-certs-nifi
+          NIFI_SINGLE_USER_CREDENTIALS_USERNAME=initial-user NIFI_SENSITIVE_PROPS_KEY=$(openssl rand -hex 24) \
+            make -C deployment k3s-load-auth-nifi
+          key=$(kubectl get secret nifi-auth -o jsonpath='{.data.NIFI_SENSITIVE_PROPS_KEY}')
           make -C deployment k3s-load-auth-nifi
+          [[ -n "$key" && "$key" == "$(kubectl get secret nifi-auth -o jsonpath='{.data.NIFI_SENSITIVE_PROPS_KEY}')" ]]
           make -C deployment install nifi HELM_TIMEOUT=15m
 
       - name: Install OpenSearch and Dashboards
@@ -93,6 +98,7 @@ jobs:
       - name: NiFi login through NGINX
         if: matrix.stack == 'nifi' || matrix.stack == 'nginx'
         run: |
+          kubectl exec deployment/cogstack-nginx -- nginx -T | grep -F 'proxy_ssl_verify on;'
           kubectl port-forward svc/cogstack-nginx 8443:443 &
           trap 'kill "$!"' EXIT
           request=(curl -sS --noproxy '*' --cacert "$SECURITY_DIR/certificates/root/root-ca.pem"

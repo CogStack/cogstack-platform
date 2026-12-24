@@ -45,30 +45,42 @@ case "$action" in
         ;;
     k3s)
         bash scripts/security/create_nginx_certs.sh
+        bash scripts/security/create_nifi_certs.sh
         create_shared_opensearch
         ;;
     all)
-        bash scripts/security/create_nifi_certs.sh
         OPENSEARCH_DASHBOARDS_DNS_NAMES="${OPENSEARCH_DASHBOARDS_DNS_NAMES:-localhost}" \
             bash scripts/security/create_opensearch_client_admin_certs.sh
         ;;
     load)
         service=${2:-}
         case "$service" in
-            all) services=(nginx opensearch) ;;
-            nginx|opensearch) services=("$service") ;;
-            *) printf 'Usage: make k3s-load-certs <nginx|opensearch|all>\n' >&2; exit 2 ;;
+            all) services=(nginx nifi opensearch) ;;
+            nginx|nifi|opensearch) services=("$service") ;;
+            *) printf 'Usage: make k3s-load-certs <nginx|nifi|opensearch|all>\n' >&2; exit 2 ;;
         esac
         manifests=()
         for service in "${services[@]}"; do
             case "$service" in
                 nginx) secret=(tls nginx-tls --cert="$certs_dir/nginx/tls.crt" --key="$certs_dir/nginx/tls.key") ;;
+                nifi) secret=(generic nifi-tls
+                    --from-file="$certs_dir/nifi/nifi-keystore.jks"
+                    --from-file="$certs_dir/nifi/nifi-truststore.jks") ;;
                 opensearch) secret=(generic opensearch-node-tls
                     --from-file="node.crt=$certs_dir/opensearch/opensearch-shared.crt"
                     --from-file="node.key=$certs_dir/opensearch/opensearch-shared.key"
                     --from-file="ca.crt=$certs_dir/opensearch/elastic-stack-ca.crt.pem") ;;
             esac
-            manifest=$(kubectl -n "$KUBE_NAMESPACE" create secret "${secret[@]}" --dry-run=client -o yaml)
+            manifest=$(kubectl -n "$KUBE_NAMESPACE" create secret "${secret[@]}" --dry-run=client -o json)
+            if [[ "$service" == nginx || "$service" == nifi ]]; then
+                manifest=$(jq --rawfile ca "$certs_dir/root/root-ca.pem" '.data["ca.crt"] = ($ca | @base64)' <<< "$manifest")
+            fi
+            if [[ "$service" == nifi ]]; then
+                export KEYSTORE_PASSWORD=${KEYSTORE_PASSWORD:-${NIFI_KEYSTORE_PASSWORD:?Set NIFI_KEYSTORE_PASSWORD}}
+                export TRUSTSTORE_PASSWORD=${TRUSTSTORE_PASSWORD:-${NIFI_TRUSTSTORE_PASSWORD:?Set NIFI_TRUSTSTORE_PASSWORD}}
+                manifest=$(jq '.data.KEYSTORE_PASSWORD = (env.KEYSTORE_PASSWORD | @base64)
+                             | .data.TRUSTSTORE_PASSWORD = (env.TRUSTSTORE_PASSWORD | @base64)' <<< "$manifest")
+            fi
             manifests+=("$manifest")
         done
         printf -- '---\n%s\n' "${manifests[@]}" |
