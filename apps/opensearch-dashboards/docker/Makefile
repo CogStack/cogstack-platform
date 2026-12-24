@@ -7,4 +7,8 @@ CHECK_ENV := KIBANA_PASSWORD="$${KIBANA_PASSWORD:-check-config-placeholder}"
 
 include ../../make/docker.mk
 
+start start-dev start-prod: ../env/dashboards-cookie.env
 start-dev start-prod: check-tls
+
+../env/dashboards-cookie.env:
+	@umask 077; cookie=$$(openssl rand -hex 16) && printf 'COOKIE_PASS=%s\n' "$$cookie" > "$@"

@@ -29,6 +29,7 @@ opensearch.hosts: ${OPENSEARCH_HOSTS}
 opensearch_security.multitenancy.enabled: false
 opensearch_security.readonly_mode.roles: ["kibana_read_only"]
 opensearch_security.cookie.secure: true
+opensearch_security.cookie.password: ${COOKIE_PASS}
 
 # Compose defaults to .kibana to match the kibana_server role.
 opensearchDashboards.index: ${OPENSEARCHDASHBOARDS_INDEX}
@@ -71,11 +72,11 @@ opensearch.ssl.verificationMode: full
 
 # Time in milliseconds to wait for OpenSearch to respond to pings. Defaults to the value of
 # the opensearch.requestTimeout setting.
-opensearch.pingTimeout: 10000
+opensearch.pingTimeout: ${OPENSEARCH_DASHBOARDS_PING_TIMEOUT}
 
 # Time in milliseconds to wait for responses from the back end or OpenSearch. This value
 # must be a positive integer.
-opensearch.requestTimeout: 420000
+opensearch.requestTimeout: ${OPENSEARCH_DASHBOARDS_REQUEST_TIMEOUT}
 
 # List of OpenSearch Dashboards client-side headers to send to OpenSearch. To send *no* client-side
 # headers, set this value to [] (an empty list).
