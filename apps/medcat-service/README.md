@@ -29,11 +29,28 @@ done
 
 ## Configuration
 
-Set the image, ports and model packs in [medcat-service.env](env/medcat-service.env).
-Place custom packs in `apps/medcat-service/models/` and use their container
-paths, for example `MEDCAT_SERVICE_MODEL_PACK=/cat/models/custom/my-pack.zip`.
-The DeID service uses `MEDCAT_SERVICE_DEID_MODEL_PACK`. The example packs are
-for testing. Use synthetic text when trying them.
+Compose and [Helm/K3s](../../deployment/charts/medcat-service/README.md#configure)
+share [medcat-service.env](env/medcat-service.env). Edit it or export overrides
+before starting Compose or rendering Helm values. Both enable the demo at `/`
+and metrics at `/metrics` by default. Set `APP_ENABLE_DEMO_UI=false` or
+`APP_ENABLE_METRICS=false` to disable either endpoint.
+
+Compose starts both models. Helm runs one model per release. Use synthetic
+text with the bundled examples.
+
+To share local packs, place them in `apps/medcat-service/models/` and export
+the following from the repository root, adjusting the filenames as needed.
+
+```sh
+export MEDCAT_SERVICE_LOCAL_MODELS_PATH="$PWD/apps/medcat-service/models"
+export MEDCAT_SERVICE_MODEL_PACK=/cat/models/custom/concepts.zip
+export MEDCAT_SERVICE_DEID_MODEL_PACK=/cat/models/custom/deid.zip
+```
+
+Both platforms mount the directory at `/cat/models/custom`. MedCAT unpacks
+ZIP files beside the archives, so the directory must be writable and available
+at the same absolute path on each eligible K3s node. If the path is empty,
+Compose mounts `apps/medcat-service/models/` and K3s skips the host mount.
 
 Use `make -C apps/medcat-service/docker start-prod` to join an existing
 `cogstack-net` network. Use `stop` or `stop-prod` to stop the corresponding stack.

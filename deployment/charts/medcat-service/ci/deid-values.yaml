@@ -1,0 +1,2 @@
+env:
+  MEDCAT_DEID_MODE: true

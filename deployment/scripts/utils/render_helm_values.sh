@@ -65,6 +65,10 @@ affinity=$(render_affinity "$prefix" "$minimum_hosts")
 export "${prefix}_K3S_AFFINITY=$affinity"
 
 case "$service" in
+    medcat-service)
+        MEDCAT_SERVICE_LOCAL_MODELS_PATH_YAML=$(jq -n '$ENV.MEDCAT_SERVICE_LOCAL_MODELS_PATH // ""')
+        export MEDCAT_SERVICE_LOCAL_MODELS_PATH_YAML
+        ;;
     ocr-service)
         # Flags can be empty or contain quotes. Encode them as a YAML string.
         OCR_SERVICE_TESSERACT_CUSTOM_CONFIG_FLAGS_YAML=$(jq -n '$ENV.OCR_SERVICE_TESSERACT_CUSTOM_CONFIG_FLAGS // ""')

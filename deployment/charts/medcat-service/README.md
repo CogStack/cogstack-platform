@@ -31,10 +31,11 @@ To open the demo UI and API documentation for the platform install, run
 Use `MEDCAT_SERVICE_K3S_WHITELIST` or `MEDCAT_SERVICE_K3S_BLACKLIST` for
 [node placement](../../README.md#node-placement).
 
-The chart and Compose share the image, model pack, internal port, logging and worker
-defaults from `apps/medcat-service/env/medcat-service.env`. Set `MEDCAT_SERVICE_CPU_MIN`,
-`MEDCAT_SERVICE_CPU_MAX` and `MEDCAT_SERVICE_RAM` there for each container.
-After editing that file or `values.env.yaml`, regenerate `values.yaml` from the repository root.
+The chart and Compose share [medcat-service.env](../../env/medcat-service.env).
+Edit the file or export overrides for the image, model packs, port, workers,
+logging, demo UI, metrics and tracing. `MEDCAT_SERVICE_CPU_MIN`,
+`MEDCAT_SERVICE_CPU_MAX` and `MEDCAT_SERVICE_RAM` apply per container.
+Render the values from the repository root before installing or upgrading.
 
 ```sh
 make -C deployment helm-values medcat-service
@@ -44,18 +45,33 @@ For a single installation, pass an override file with
 `make -C deployment install medcat-service HELM_VALUES=/path/to/overrides.yaml`.
 The service listens on `service.port`. Compose host ports apply only to Docker.
 
+`MEDCAT_SERVICE_K3S_REPLICAS_MIN` sets the fixed replica count (default 1).
+Set `MEDCAT_SERVICE_K3S_AUTOSCALING_ENABLED=true` to scale between that minimum
+and `MEDCAT_SERVICE_K3S_REPLICAS_MAX` (default 100) at a CPU target of 80%.
+
 ### Model packs
 
-The bundled examples are for testing with synthetic text. The default pack
-extracts concepts. To run de-identification, use the following overrides.
+Use the bundled examples with synthetic text. Each release runs one model.
+Concept extraction uses `MEDCAT_SERVICE_MODEL_PACK` by default. Set
+`MEDCAT_SERVICE_K3S_DEID_MODE=true` before rendering to select
+`MEDCAT_SERVICE_DEID_MODEL_PACK` for de-identification. `MEDCAT_DEID_REDACT`
+defaults to `true` on both platforms.
 
-```yaml
-env:
-  APP_MEDCAT_MODEL_PACK: /cat/models/examples/example-deid-model-pack.zip
-  MEDCAT_DEID_MODE: true
-  MEDCAT_DEID_REDACT: true
+To run both services as in Compose, keep the default release and install a
+second release from the same rendered chart.
+
+```sh
+helm upgrade --install medcat-service-deid deployment/charts/medcat-service \
+  -n cogstack --wait --set fullnameOverride=medcat-service-deid --set env.MEDCAT_DEID_MODE=true
+helm test medcat-service-deid -n cogstack --logs
 ```
 
+For [local packs](../../../apps/medcat-service/README.md#configuration), set
+`MEDCAT_SERVICE_LOCAL_MODELS_PATH` to an absolute directory on each eligible
+node. Both Compose and Helm mount it at `/cat/models/custom`. MedCAT needs
+write access to unpack ZIP files. Leave it empty to skip the K3s host mount.
+
+An explicit `env.APP_MEDCAT_MODEL_PACK` overrides the selected pack.
 To download a pack on startup, set `model.downloadUrl`. The init container
 saves the pack under `/models` and overrides `env.APP_MEDCAT_MODEL_PACK`.
 
@@ -83,7 +99,7 @@ volumes:
 
 ### GPU support
 
-For GPU de-identification, combine the DeID overrides with a compatible GPU
+For GPU de-identification, combine `env.MEDCAT_DEID_MODE=true` with a compatible GPU
 image and the runtime class configured on your cluster. For example, with
 the NVIDIA device plugin and container runtime installed, use the following.
 
@@ -117,11 +133,12 @@ Check GPU access with `kubectl exec <pod-name> -- nvidia-smi`.
 | env.APP_ENABLE_METRICS | bool | `true` |  |
 | env.APP_ENABLE_TRACING | bool | `false` |  |
 | env.APP_LOG_LEVEL | string | `"INFO"` |  |
-| env.APP_MEDCAT_MODEL_PACK | string | `"/cat/models/examples/example-medcat-v2-model-pack.zip"` |  |
 | env.MEDCAT_ANNOTATIONS_ENTITY_OUTPUT_MODE | string | `"dict"` |  |
+| env.MEDCAT_DEID_MODE | bool | `false` |  |
+| env.MEDCAT_DEID_REDACT | bool | `true` |  |
 | env.MEDCAT_LOG_LEVEL | string | `"40"` |  |
 | env.OTEL_EXPERIMENTAL_RESOURCE_DETECTORS | string | `"containerid,os"` |  |
-| env.OTEL_EXPORTER_OTLP_ENDPOINT | string | `"http://<unused>:4317"` |  |
+| env.OTEL_EXPORTER_OTLP_ENDPOINT | string | `"http://localhost:4317"` |  |
 | env.OTEL_EXPORTER_OTLP_PROTOCOL | string | `"grpc"` |  |
 | env.OTEL_LOGS_EXPORTER | string | `"none"` |  |
 | env.OTEL_METRICS_EXPORTER | string | `"none"` |  |
@@ -130,6 +147,7 @@ Check GPU access with `kubectl exec <pod-name> -- nvidia-smi`.
 | env.OTEL_SERVICE_NAME | string | `"medcat-service"` |  |
 | env.OTEL_TRACES_EXPORTER | string | `"otlp"` |  |
 | env.SERVER_GUNICORN_MAX_REQUESTS | string | `"100000"` |  |
+| env.SERVER_GUNICORN_MAX_REQUESTS_JITTER | string | `"50"` |  |
 | env.SERVER_PORT | string | `"{{ .Values.service.port }}"` |  |
 | env.SERVER_THREADS | string | `"1"` |  |
 | env.SERVER_WORKERS | string | `"1"` |  |
@@ -152,7 +170,9 @@ Check GPU access with `kubectl exec <pod-name> -- nvidia-smi`.
 | ingress.tls | list | `[]` |  |
 | livenessProbe.httpGet.path | string | `"/api/health/live"` |  |
 | livenessProbe.httpGet.port | string | `"http"` |  |
-| model | object | `{}` | Set downloadUrl and optionally name to download a model pack at startup. |
+| model.deidPack | string | `"/cat/models/examples/example-deid-model-pack.zip"` | Default container path when env.MEDCAT_DEID_MODE is true. |
+| model.hostPath | string | `""` | Absolute node directory mounted at /cat/models/custom. Leave empty to skip the mount. |
+| model.pack | string | `"/cat/models/examples/example-medcat-v2-model-pack.zip"` | Default container path for concept extraction. |
 | nameOverride | string | `""` |  |
 | networkPolicy.egress.egressRules | list | `[]` |  |
 | networkPolicy.egress.enabled | bool | `false` |  |

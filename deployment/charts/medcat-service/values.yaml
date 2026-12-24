@@ -13,7 +13,8 @@ service:
   port: 5000
 
 env:
-  APP_MEDCAT_MODEL_PACK: "/cat/models/examples/example-medcat-v2-model-pack.zip"
+  MEDCAT_DEID_MODE: false
+  MEDCAT_DEID_REDACT: true
   APP_LOG_LEVEL: "INFO"
   MEDCAT_LOG_LEVEL: "40"
   MEDCAT_ANNOTATIONS_ENTITY_OUTPUT_MODE: "dict"
@@ -22,16 +23,12 @@ env:
   SERVER_THREADS: "1"
   SERVER_WORKER_TIMEOUT: "300"
   SERVER_GUNICORN_MAX_REQUESTS: "100000"
+  SERVER_GUNICORN_MAX_REQUESTS_JITTER: "50"
   APP_ENABLE_DEMO_UI: true
-
-  # De-identification overrides
-  # APP_MEDCAT_MODEL_PACK: "/cat/models/examples/example-deid-model-pack.zip"
-  # MEDCAT_DEID_MODE: true
-  # MEDCAT_DEID_REDACT: true
 
   APP_ENABLE_METRICS: true
   APP_ENABLE_TRACING: false
-  OTEL_EXPORTER_OTLP_ENDPOINT: "http://<unused>:4317"
+  OTEL_EXPORTER_OTLP_ENDPOINT: "http://localhost:4317"
   OTEL_SERVICE_NAME: "medcat-service"
   OTEL_TRACES_EXPORTER: "otlp"
   OTEL_EXPORTER_OTLP_PROTOCOL: "grpc"
@@ -41,8 +38,13 @@ env:
   OTEL_LOGS_EXPORTER: "none"
   OTEL_PYTHON_FASTAPI_EXCLUDED_URLS: "/api/health,/metrics"
 
-# -- Set downloadUrl and optionally name to download a model pack at startup.
-model: {}
+model:
+  # -- Absolute node directory mounted at /cat/models/custom. Leave empty to skip the mount.
+  hostPath: ""
+  # -- Default container path for concept extraction.
+  pack: "/cat/models/examples/example-medcat-v2-model-pack.zip"
+  # -- Default container path when env.MEDCAT_DEID_MODE is true.
+  deidPack: "/cat/models/examples/example-deid-model-pack.zip"
 
 demoUi:
   footer:
