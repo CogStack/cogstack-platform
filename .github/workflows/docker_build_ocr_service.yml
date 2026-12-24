@@ -48,3 +48,13 @@ jobs:
     secrets:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
       DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+
+  update-image-version:
+    needs: build
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    uses: ./.github/workflows/update_image_version.yml
+    with:
+      app: ocr-service
+    secrets:
+      COGSTACK_CI_APP_CLIENT_ID: ${{ secrets.COGSTACK_CI_APP_CLIENT_ID }}
+      COGSTACK_CI_APP_PRIVATE_KEY: ${{ secrets.COGSTACK_CI_APP_PRIVATE_KEY }}

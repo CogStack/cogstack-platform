@@ -1,0 +1,100 @@
+name: update_image_version
+
+on:
+  workflow_call:
+    inputs:
+      app:
+        type: string
+        required: true
+    secrets:
+      COGSTACK_CI_APP_CLIENT_ID:
+        required: true
+      COGSTACK_CI_APP_PRIVATE_KEY:
+        required: true
+  workflow_dispatch:
+    inputs:
+      app:
+        description: Check the latest release recorded on main
+        type: choice
+        required: true
+        options: [ocr-service, nifi, jupyter-hub]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-image-version-${{ inputs.app }}
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: >-
+      github.repository == 'CogStack/cogstack-platform' &&
+      ((github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted) ||
+       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    env:
+      APP: ${{ inputs.app }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Pull every release image for both platforms before changing defaults
+        id: release
+        run: bash .github/scripts/update_image_version.sh "$APP"
+
+      - uses: azure/setup-helm@v5.1.0
+        if: &changed steps.release.outputs.version != ''
+        with:
+          version: v3.17.0
+
+      - name: Render and check Compose and Helm defaults
+        if: *changed
+        shell: bash
+        run: |
+          chart="deployment/charts/$APP"
+          if ! command -v envsubst >/dev/null || ! /usr/bin/python3 -c 'import yaml'; then
+            sudo apt-get update -qq
+            sudo apt-get install -y gettext-base python3-yaml
+          fi
+          make -C "apps/$APP/docker" check-config
+          make -C deployment helm-values "$APP"
+          if [[ -f "$chart/Chart.lock" ]]; then
+            /usr/bin/python3 .github/scripts/helper_helm_build_dependencies.py "$chart"
+          fi
+          helm lint "$chart"
+          helm template "$APP" "$chart" --namespace cogstack > /dev/null
+          if [[ -f "$chart/README.md.gotmpl" ]]; then
+            docker run --rm --user "$(id -u):$(id -g)" -v "$PWD/$chart:/chart" -w /chart \
+              --entrypoint helm-docs jnorwood/helm-docs:v1.14.2 --chart-to-generate=.
+          fi
+          git diff --check
+
+      - uses: actions/create-github-app-token@v3
+        if: *changed
+        id: app-token
+        with:
+          client-id: ${{ secrets.COGSTACK_CI_APP_CLIENT_ID }}
+          private-key: ${{ secrets.COGSTACK_CI_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
+        if: *changed
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          base: main
+          branch: image-version/${{ inputs.app }}
+          title: &title 'chore(deps): use ${{ inputs.app }} ${{ steps.release.outputs.version }} in Compose and Helm'
+          commit-message: *title
+          body: |
+            Pulled all images sharing this release for Linux amd64 and arm64.
+            [View the checks](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}).
+          add-paths: |
+            apps/${{ inputs.app }}/env/${{ inputs.app }}.env
+            deployment/charts/${{ inputs.app }}/values.yaml
+            deployment/charts/${{ inputs.app }}/Chart.yaml
+            deployment/charts/${{ inputs.app }}/README.md
