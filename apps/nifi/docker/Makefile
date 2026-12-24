@@ -5,7 +5,7 @@ DEV_ENV_FILES := --env-file ../../../deployment/env/certificates.env \
 	--env-file ../../../deployment/env/authentication.env
 TLS_FILES := root/root-ca.pem nifi/nifi-{keystore,truststore}.jks nginx/tls.{crt,key}
 SHOW_ENV_VARS := NIFI_IMAGE NIFI_LOCAL_DOCKER_IMAGE NIFI_INTERNAL_PORT \
-	NIFI_INTERNAL_PORT_NGINX NIFI_OUTPUT_PORT
+	NIFI_INPUT_SOCKET_PORT NIFI_PROXY_PORT
 CLEANUP_COMMANDS := delete
 DELETE_SERVICES := nifi nifi-nginx
 EXTRA_TARGETS := start-dev-build stop-all build-image delete-dev-volumes delete-dev-images
