@@ -4,6 +4,14 @@ services:
       file: docker-compose.proxy.yml
       service: nginx-local
     shm_size: ${DOCKER_SHM_SIZE:-512m}
+    deploy:
+      resources:
+        limits:
+          cpus: "${NGINX_CPU_MAX}"
+          memory: "${NGINX_RAM}"
+        reservations:
+          cpus: "${NGINX_CPU_MIN}"
+          memory: "${NGINX_RAM}"
     environment:
       NGINX_ENVSUBST_TEMPLATE_DIR: /etc/nginx/templates/gateway
       NGINX_GATEWAY_PORT: ${NGINX_GATEWAY_PORT}
