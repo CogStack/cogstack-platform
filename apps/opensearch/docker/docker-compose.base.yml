@@ -2,13 +2,26 @@ services:
   opensearch:
     image: ${OPENSEARCH_DOCKER_IMAGE:?Load ../env/opensearch.env}
     restart: unless-stopped
-    mem_limit: ${OPENSEARCH_RAM:-2g}
-    shm_size: ${OPENSEARCH_DOCKER_SHM_SIZE:-512m}
+    shm_size: ${OPENSEARCH_DOCKER_SHM_SIZE:-${DOCKER_SHM_SIZE:-512m}}
+    deploy:
+      resources:
+        reservations:
+          cpus: "${OPENSEARCH_CPU_MIN}"
+          memory: "${OPENSEARCH_RAM}"
+        limits:
+          cpus: "${OPENSEARCH_CPU_MAX}"
+          memory: "${OPENSEARCH_RAM}"
     environment:
       discovery.type: single-node
       http.port: ${OPENSEARCH_OUTPUT_PORT}
       DISABLE_INSTALL_DEMO_CONFIG: 'true'
-      OPENSEARCH_JAVA_OPTS: ${OPENSEARCH_JAVA_OPTS:--Xms512m -Xmx512m}
+      OPENSEARCH_JAVA_OPTS: ${OPENSEARCH_JAVA_OPTS}
+      OPENSEARCH_LOG_LEVEL: ${OPENSEARCH_LOG_LEVEL}
+    logging:
+      driver: json-file
+      options:
+        max-size: ${DOCKER_LOG_SIZE_PER_FILE:-100m}
+        max-file: ${DOCKER_LOG_NUM_FILES:-10}
     ports:
       - '127.0.0.1:${OPENSEARCH_OUTPUT_PORT}:${OPENSEARCH_OUTPUT_PORT}'
     volumes:

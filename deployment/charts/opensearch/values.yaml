@@ -1,7 +1,7 @@
 opensearch:
   image:
-    # The upstream 3.10.0 chart defaults to the 3.10.0 image.
-    tag: "3.10.1"
+    tag: "3.10.1@sha256:02358b2be62b268a404a54581184d027ac0dfa8f875be15fe4c4fa3f8884f464"
+  majorVersion: "3"
   replicas: 1
   httpPort: 9200
   startupProbe:
@@ -46,7 +46,7 @@ opensearch:
   resources:
     requests:
       cpu: "1"
-      memory: "2G"
+      memory: "2Gi"
     limits:
       cpu: "1"
-      memory: "2G"
+      memory: "2Gi"

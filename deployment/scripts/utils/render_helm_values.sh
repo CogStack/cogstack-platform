@@ -93,6 +93,12 @@ case "$service" in
         fi
         ;;
     opensearch)
+        # The upstream chart cannot parse a digest-pinned tag as a semantic version.
+        export OPENSEARCH_IMAGE_MAJOR="${OPENSEARCH_IMAGE_TAG%%.*}"
+        # The upstream StatefulSet puts the parsed value inside another double-quoted string.
+        OPENSEARCH_JAVA_OPTS_YAML=$(jq -n --arg opts "${OPENSEARCH_JAVA_OPTS:?}" '$opts | tojson | .[1:-1]')
+        export OPENSEARCH_JAVA_OPTS_YAML
+
         # The upstream chart takes nodeAffinity separately from pod anti-affinity.
         OPENSEARCH_K3S_NODE_AFFINITY=$(jq -c '.nodeAffinity // {}' <<< "$affinity")
         export OPENSEARCH_K3S_NODE_AFFINITY
