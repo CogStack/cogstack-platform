@@ -7,9 +7,11 @@ nifi_env_file=${COGSTACK_NIFI_ENV_FILE:-./env/nifi.env}
 ocr_env_file=${COGSTACK_OCR_SERVICE_ENV_FILE:-./env/ocr-service.env}
 
 set -a
-if [[ "$service" == nifi ]]; then
+if [[ "$service" == nifi || "$service" == nginx ]]; then
     # shellcheck source=../../env/general.env
     . "${COGSTACK_GENERAL_ENV_FILE:-./env/general.env}"
+fi
+if [[ "$service" == nifi ]]; then
     env_file=$nifi_env_file
 elif [[ "$service" == ocr-service ]]; then
     env_file=$ocr_env_file

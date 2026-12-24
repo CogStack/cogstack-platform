@@ -5,4 +5,5 @@ include:
     env_file:
       - ${COGSTACK_GENERAL_ENV_FILE:-../../../deployment/env/general.env}
       - ${COGSTACK_NIFI_ENV_FILE:-../../nifi/env/nifi.env}
+      - ${COGSTACK_OCR_SERVICE_ENV_FILE:-../../ocr-service/env/ocr-service.env}
       - ../env/nginx.env

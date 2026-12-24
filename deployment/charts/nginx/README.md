@@ -85,8 +85,8 @@ the corresponding Traefik TLS hostname.
 Set `host` and `port` under `nifi`, `opensearch`, `dashboards`, `ocr`,
 `jupyterhub`, or `trainer` to override a destination. An empty `host`
 uses the default Service in the gateway's namespace. The standard releases
-use `jupyter-hub:80` and `medcat-trainer:8001`. Set `clusterDomain` to match
-the cluster's DNS domain. For a host override, supply the fully qualified
+use `jupyter-hub:80` and `medcat-trainer:8001`. The renderer reads `clusterDomain`
+from `CLUSTER_DOMAIN` in `general.env`. For a host override, supply the fully qualified
 Service DNS name.
 
 Set custom destinations in an NGINX Helm values file.
