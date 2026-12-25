@@ -14,7 +14,10 @@ services:
     environment:
       discovery.type: single-node
       http.port: ${OPENSEARCH_OUTPUT_PORT}
+      indices.query.bool.max_clause_count: "${OPENSEARCH_QUERY_BOOL_MAX_CLAUSE_COUNT:-4096}"
+      indices.memory.index_buffer_size: "${OPENSEARCH_INDICES_MEMORY_INDEX_BUFFER_SIZE:-10%}"
       DISABLE_INSTALL_DEMO_CONFIG: 'true'
+      OPENSEARCH_SYSTEM_CALL_FILTER: "${OPENSEARCH_SYSTEM_CALL_FILTER:-true}"
       OPENSEARCH_JAVA_OPTS: ${OPENSEARCH_JAVA_OPTS}
       OPENSEARCH_LOG_LEVEL: ${OPENSEARCH_LOG_LEVEL}
     logging:
