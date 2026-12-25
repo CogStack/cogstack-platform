@@ -3,6 +3,10 @@ services:
     image: ${OPENSEARCH_DOCKER_IMAGE:?Load ../env/opensearch.env}
     restart: unless-stopped
     shm_size: ${OPENSEARCH_DOCKER_SHM_SIZE:-${DOCKER_SHM_SIZE:-512m}}
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
     deploy:
       resources:
         reservations:
@@ -13,6 +17,7 @@ services:
           memory: "${OPENSEARCH_RAM}"
     environment:
       discovery.type: single-node
+      bootstrap.memory_lock: 'true'
       http.port: ${OPENSEARCH_OUTPUT_PORT}
       indices.query.bool.max_clause_count: "${OPENSEARCH_QUERY_BOOL_MAX_CLAUSE_COUNT:-4096}"
       indices.memory.index_buffer_size: "${OPENSEARCH_INDICES_MEMORY_INDEX_BUFFER_SIZE:-10%}"
