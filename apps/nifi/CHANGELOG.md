@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.7.1](https://github.com/CogStack/cogstack-platform/compare/nifi-v2.7.0...nifi-v2.7.1) (2026-12-26)
+
+
+### Dependencies
+
+* **deps:** bump snowflake-connector-python from 4.7.5 to 4.8.1 in /apps/nifi ([#386](https://github.com/CogStack/cogstack-platform/issues/386)) ([b68345f](https://github.com/CogStack/cogstack-platform/commit/b68345f2776ba00efdabe74064ef6d6ff25dcd3c))
+* **deps:** bump snowflake-connector-python in /apps/nifi ([b68345f](https://github.com/CogStack/cogstack-platform/commit/b68345f2776ba00efdabe74064ef6d6ff25dcd3c))
+
 ## [2.7.0](https://github.com/CogStack/cogstack-platform/compare/nifi-v2.6.0...nifi-v2.7.0) (2026-12-23)
 
 
