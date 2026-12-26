@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.7.2](https://github.com/CogStack/cogstack-platform/compare/cogstack-jupyter-hub-v2.7.1...cogstack-jupyter-hub-v2.7.2) (2026-12-26)
+
+
+### Dependencies
+
+* **jupyter:** bump mistune from 3.3.0 to 3.3.4 in /apps/jupyter-hub ([#387](https://github.com/CogStack/cogstack-platform/issues/387)) ([9d66d40](https://github.com/CogStack/cogstack-platform/commit/9d66d408352fd2e6e45fc2c16cc1eb9e12a439db))
+* **jupyter:** bump oauthlib from 3.3.1 to 4.0.1 in /apps/jupyter-hub ([#385](https://github.com/CogStack/cogstack-platform/issues/385)) ([377448d](https://github.com/CogStack/cogstack-platform/commit/377448d9dcf3a78cb15764138f71da669b38039b))
+
 ## [2.7.1](https://github.com/CogStack/cogstack-platform/compare/cogstack-jupyter-hub-v2.7.0...cogstack-jupyter-hub-v2.7.1) (2026-12-23)
 
 
