@@ -1,5 +1,5 @@
 {
-    "deployment/charts/medcat-service": "0.8.0",
+    "deployment/charts/medcat-service": "0.9.0",
     "deployment/charts/medcat-trainer": "0.8.0",
     "deployment/charts/ce": "0.8.0",
     "deployment/charts/cohorter": "0.7.0",
