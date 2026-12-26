@@ -9,7 +9,7 @@
     "deployment/charts/nifi": "0.7.0",
     "deployment/charts/nginx": "0.6.0",
     "deployment/charts/hapi-fhir": "0.2.0",
-    "deployment/charts/opensearch": "0.1.0",
+    "deployment/charts/opensearch": "0.2.0",
     "deployment/charts/opensearch-dashboards": "0.2.0",
     "deployment/charts/openbao": "0.1.0",
     "deployment/charts/pgsql": "0.1.0",
