@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.7.0](https://github.com/CogStack/cogstack-platform/compare/ocr-service-v1.6.0...ocr-service-v1.7.0) (2026-12-26)
+
+
+### Features
+
+* apps/ocr-service migrate to pyproject.toml. ([53a64bd](https://github.com/CogStack/cogstack-platform/commit/53a64bdc251c9c8c2715e23271c7914963bee097))
+
 ## [1.6.0](https://github.com/CogStack/cogstack-platform/compare/ocr-service-v1.5.0...ocr-service-v1.6.0) (2026-12-26)
 
 
