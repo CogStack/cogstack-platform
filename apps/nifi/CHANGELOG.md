@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.8.0](https://github.com/CogStack/cogstack-platform/compare/nifi-v2.7.1...nifi-v2.8.0) (2026-12-26)
+
+
+### Features
+
+* cross deployment style consolidations ([#384](https://github.com/CogStack/cogstack-platform/issues/384)) ([7127864](https://github.com/CogStack/cogstack-platform/commit/7127864c96b8777cdbd6f9a05534deae42a56aa3))
+
 ## [2.7.1](https://github.com/CogStack/cogstack-platform/compare/nifi-v2.7.0...nifi-v2.7.1) (2026-12-26)
 
 
