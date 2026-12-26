@@ -8,7 +8,7 @@ affinity: {}
 
 image:
   repository: cogstacksystems/nifi
-  tag: "2.7.1"
+  tag: "2.8.0"
   pullPolicy: Always
 
 
