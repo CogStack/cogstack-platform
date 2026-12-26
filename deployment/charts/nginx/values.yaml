@@ -47,7 +47,7 @@ ingress:
 resources:
   requests:
     cpu: 1
-    memory: 128Mi
+    memory: 512Mi
   limits:
     cpu: 1
     memory: 512Mi

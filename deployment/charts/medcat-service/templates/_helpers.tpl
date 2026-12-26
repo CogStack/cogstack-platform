@@ -9,6 +9,19 @@
 {{- end -}}
 {{- end -}}
 
+{{/* Downloads and explicit pack overrides take precedence over the mode defaults. */}}
+{{- define "medcat-service.modelPack" -}}
+{{- if .Values.model.downloadUrl -}}
+/models/{{ default "medcat-model.zip" .Values.model.name }}
+{{- else if .Values.env.APP_MEDCAT_MODEL_PACK -}}
+{{- .Values.env.APP_MEDCAT_MODEL_PACK -}}
+{{- else if eq (lower (toString .Values.env.MEDCAT_DEID_MODE)) "true" -}}
+{{- .Values.model.deidPack -}}
+{{- else -}}
+{{- .Values.model.pack -}}
+{{- end -}}
+{{- end -}}
+
 {{- define "medcat-service.name" -}}
 {{- default .Chart.Name .Values.nameOverride | trunc 63 | trimSuffix "-" }}
 {{- end }}

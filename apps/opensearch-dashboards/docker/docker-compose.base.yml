@@ -3,9 +3,15 @@ services:
     image: ${OPENSEARCH_DASHBOARDS_DOCKER_IMAGE:?Load ../env/opensearch-dashboards.env}
     restart: unless-stopped
     mem_limit: ${OPENSEARCH_DASHBOARDS_RAM:-1g}
+    shm_size: ${DOCKER_SHM_SIZE:-512m}
+    env_file:
+      - path: ../env/dashboards-cookie.env
+        required: false
     environment:
       OPENSEARCH_DASHBOARDS_SERVER_NAME: ${OPENSEARCH_DASHBOARDS_SERVER_NAME:-cogstack-opensearch-dashboards}
-      OPENSEARCH_HOSTS: '${OPENSEARCH_HOSTS:-["https://opensearch-shared:9200"]}'
+      OPENSEARCH_DASHBOARDS_PING_TIMEOUT: ${OPENSEARCH_DASHBOARDS_PING_TIMEOUT}
+      OPENSEARCH_DASHBOARDS_REQUEST_TIMEOUT: ${OPENSEARCH_DASHBOARDS_REQUEST_TIMEOUT}
+      OPENSEARCH_HOSTS: '${OPENSEARCH_HOSTS:-["https://opensearch-shared:${OPENSEARCH_OUTPUT_PORT}"]}'
       OPENSEARCHDASHBOARDS_INDEX: ${OPENSEARCHDASHBOARDS_INDEX:-.kibana}
       KIBANA_USER: ${KIBANA_USER:-kibanaserver}
     ports:
@@ -28,6 +34,11 @@ services:
         source: ${SECURITY_DIR:-../../../deployment/security}/certificates/root/root-ca.pem
         target: /certificates/elastic/opensearch/elastic-stack-ca.crt.pem
     networks: [cognet]
+    logging:
+      driver: "json-file"
+      options:
+        max-size: ${DOCKER_LOG_SIZE_PER_FILE:-100m}
+        max-file: ${DOCKER_LOG_NUM_FILES:-10}
 
 networks:
   cognet:

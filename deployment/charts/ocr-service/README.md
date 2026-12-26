@@ -77,7 +77,6 @@ before migrating text-only clients.
 | env.OCR_SERVICE_WORKER_CLASS | string | `"sync"` |  |
 | env.OCR_TESSDATA_PREFIX | string | `"/usr/local/share/tessdata"` |  |
 | env.OCR_TMP_DIR | string | `"{{ .Values.tmp.mountPath }}"` |  |
-| env.OCR_WEB_SERVICE_THREADS | string | `"1"` |  |
 | env.OCR_WEB_SERVICE_WORKERS | string | `"1"` |  |
 | env.OMP_THREAD_LIMIT | string | `"1"` |  |
 | envValueFrom | object | `{"K8S_NODE_NAME":{"fieldRef":{"fieldPath":"spec.nodeName"}},"K8S_POD_NAME":{"fieldRef":{"fieldPath":"metadata.name"}},"K8S_POD_NAMESPACE":{"fieldRef":{"fieldPath":"metadata.namespace"}},"K8S_POD_UID":{"fieldRef":{"fieldPath":"metadata.uid"}}}` | Allow setting env values from field/configmap/secret references. Defaults to include k8s details for observability. |

@@ -1,8 +1,15 @@
 opensearch-dashboards:
+  image:
+    tag: "3.10.0@sha256:90e839fc7fb3ac80fbe87b0a08fe378ed9b7cb52fcbafa08840915f2b152bcf1"
   affinity: {}
   opensearchHosts: http://opensearch-cluster-master:9200
   service:
     port: 5601
+  startupProbe: &dashboardsProbe
+    tcpSocket:
+      port: 5601
+  readinessProbe: *dashboardsProbe
+  livenessProbe: *dashboardsProbe
   opensearchAccount:
     secret: dashboards-auth
   config:
@@ -12,6 +19,8 @@ opensearch-dashboards:
       server.basePath: /dashboards
       server.rewriteBasePath: true
       opensearchDashboards.index: .kibana
+      opensearch.pingTimeout: 10000
+      opensearch.requestTimeout: 420000
       opensearch.requestHeadersAllowlist: [authorization]
       opensearch_security.cookie.secure: true
       opensearch_security.cookie.password: '{{ "$" }}{COOKIE_PASS}'

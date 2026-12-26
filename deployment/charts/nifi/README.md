@@ -6,12 +6,27 @@ NGINX proxies the UI and API to NiFi, which handles login. [NGINX chart](../ngin
 
 ## Prerequisites
 
-Run `make -C deployment k3s-load-auth nifi` to create or update `nifi-auth` with
-the NiFi flow encryption key and single-user login credentials. Set
-`NIFI_SINGLE_USER_CREDENTIALS_USERNAME` and `NIFI_SINGLE_USER_CREDENTIALS_PASSWORD`
-in the environment or `deployment/env/authentication.env`. The loader prompts
-for a deployment password if needed and preserves the existing
-`NIFI_SENSITIVE_PROPS_KEY`. Restart NiFi to pick up a credential change.
+Set `NIFI_SINGLE_USER_CREDENTIALS_USERNAME`, `NIFI_SINGLE_USER_CREDENTIALS_PASSWORD`
+and a private `NIFI_SENSITIVE_PROPS_KEY` before creating `nifi-auth` with
+`make -C deployment k3s-load-auth nifi`. Back up the key with your flow.
+Subsequent runs update only the login. If the Secret is missing its key,
+restore the original key before retrying. Restart NiFi after a login change.
+
+The standard `make -C deployment cert` and `make -C deployment install` commands
+provision TLS. To upgrade an existing stack, keep its CA and run the following
+from the repository root. Skip the first command if the NiFi stores already exist.
+
+```bash
+make -C deployment cert nifi
+make -C deployment k3s-load-certs nifi
+make -C deployment k3s-load-certs nginx
+make -C deployment install nifi-stack
+```
+
+The `nifi.tlsSecret` setting defaults to `nifi-tls`. It supplies
+`nifi-keystore.jks`, `nifi-truststore.jks`, `KEYSTORE_PASSWORD`,
+`TRUSTSTORE_PASSWORD` and `ca.crt`. The certificate must cover `localhost`
+for readiness checks and `cogstack-nifi` for the gateway.
 
 The namespace needs a StorageClass or persistent volumes for the chart's claims.
 Use a cluster that enforces NetworkPolicy so the chart can restrict access to
@@ -35,17 +50,17 @@ Sign in at `/nifi/` through NGINX. API clients can obtain a bearer token at
 
 ## Persistent configuration and data
 
-The chart creates six PVCs per replica by default. Set their sizes in
+By default, the chart requests 285 GiB across six PVCs per replica. Set their sizes in
 `apps/nifi/env/nifi.env` using Kubernetes quantities such as `200Gi`.
 [NiFi environment settings](../../../apps/nifi/README.md#environment-files)
 
 | Volume | Environment variable | Size per replica |
 | --- | --- | --- |
-| `flowfile_repository` | `NIFI_K3S_FLOWFILE_VOLUME_SIZE` | `20Gi` |
+| `flowfile_repository` | `NIFI_K3S_FLOWFILE_VOLUME_SIZE` | `50Gi` |
 | `content_repository` | `NIFI_K3S_CONTENT_VOLUME_SIZE` | `100Gi` |
-| `provenance_repository` | `NIFI_K3S_PROVENANCE_VOLUME_SIZE` | `50Gi` |
-| `database_repository` | `NIFI_K3S_DATABASE_VOLUME_SIZE` | `5Gi` |
-| `state` | `NIFI_K3S_STATE_VOLUME_SIZE` | `5Gi` |
+| `provenance_repository` | `NIFI_K3S_PROVENANCE_VOLUME_SIZE` | `100Gi` |
+| `database_repository` | `NIFI_K3S_DATABASE_VOLUME_SIZE` | `10Gi` |
+| `state` | `NIFI_K3S_STATE_VOLUME_SIZE` | `20Gi` |
 | `conf` | `NIFI_K3S_CONF_VOLUME_SIZE` | `5Gi` |
 
 Set `NIFI_K3S_STORAGE_CLASS` to a named StorageClass for the claims or leave
@@ -75,7 +90,7 @@ For a new installation, pass a Helm values file with the shared claim size.
 persistence:
   volumes:
     shared:
-      size: 65Gi
+      size: 135Gi
 ```
 
 The FlowFile and content repositories keep dedicated claims. The shared claim
@@ -95,6 +110,11 @@ starting NiFi, including the bootstrap marker in `conf`.
 
 Run `make -C deployment helm-values nifi` to render `values.env.yaml` using
 `deployment/env/nifi.env`, which links to `apps/nifi/env/nifi.env`.
+To use a different file, export `COGSTACK_NIFI_ENV_FILE` with its absolute
+path for both rendering and installation. Re-render NGINX if the NiFi port changes.
+The chart shares the HTTPS listener, proxy context, Site-to-Site socket,
+JVM heap sizes and processor settings with Compose. The Kubernetes Service
+exposes only HTTPS.
 
 `NIFI_JVM_HEAP_INIT` and `NIFI_JVM_HEAP_MAX` set the initial and maximum Java
 heap. For direct Helm installs, use `nifi.jvmHeapInit` and `nifi.jvmHeapMax`

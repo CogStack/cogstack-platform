@@ -6,7 +6,7 @@ services:
     mem_swappiness: 0
     # pin CPUs; override OCR_CPUSET or bump OCR_WEB_SERVICE_WORKERS if you need more cores
     cpuset: "${OCR_CPUSET:-0-${OCR_WEB_SERVICE_WORKERS:-1}}"
-    shm_size: ${OCR_SERVICE_DOCKER_SHM_SIZE:-512m}
+    shm_size: ${DOCKER_SHM_SIZE:-512m}
     init: true
     tmpfs:
       - "${OCR_TMP_DIR:-/ocr_service/tmp}:rw,uid=${OCR_SERVICE_UID:-10001},gid=${OCR_SERVICE_GID:-10001},mode=1770,size=${OCR_SERVICE_TMPFS_SIZE:-1g}"
@@ -51,8 +51,8 @@ services:
     logging:
       driver: "json-file"
       options:
-        max-size: ${OCR_SERVICE_DOCKER_LOG_SIZE_PER_FILE:-250m}
-        max-file: ${OCR_SERVICE_DOCKER_LOG_NUM_FILES:-10}
+        max-size: ${DOCKER_LOG_SIZE_PER_FILE:-100m}
+        max-file: ${DOCKER_LOG_NUM_FILES:-10}
 
 networks:
   cognet:

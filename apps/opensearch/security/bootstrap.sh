@@ -28,9 +28,10 @@ tar -xf - -C "$work"
 opensearch_home=${OPENSEARCH_HOME:-/usr/share/opensearch}
 tools="$opensearch_home/plugins/opensearch-security/tools"
 ca="$opensearch_home/config/tls/ca.crt"
+port=$(printenv http.port || echo 9200)
 status=$(curl -sS --noproxy '*' --retry 30 --retry-all-errors --retry-delay 3 --max-time 10 \
     --cacert "$ca" --cert "$work/admin.crt" --key "$work/admin.key.pem" \
-    --head --output /dev/null --write-out '%{http_code}' https://localhost:9200/.opendistro_security)
+    --head --output /dev/null --write-out '%{http_code}' "https://localhost:$port/.opendistro_security")
 if [[ "$status" != 404 ]]; then
     printf 'Bootstrap requires an empty Security index (index check returned HTTP %s).\n' "$status" >&2
     exit 1
@@ -47,7 +48,7 @@ cp "$opensearch_home/config/opensearch-security"/{action_groups,allowlist,audit,
 } > "$work/internal_users.yml"
 rm -- "$work/passwords"
 
-"$tools/securityadmin.sh" -icl -cd "$work" -cacert "$ca" \
+"$tools/securityadmin.sh" -p "$port" -icl -cd "$work" -cacert "$ca" \
     -cert "$work/admin.crt" -key "$work/admin.key.pem"
 BASH
 )

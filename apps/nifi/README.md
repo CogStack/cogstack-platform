@@ -21,7 +21,7 @@ NIFI_RAM=4g
 
 NIFI_UID=1000
 NIFI_GID=1000
-NIFI_INTERNAL_PORT_NGINX=8443
+NIFI_PROXY_PORT=8443
 NIFI_WEB_PROXY_HOST=localhost:8443
 NIFI_HEALTHCHECK_HOST=nifi
 ```
@@ -29,7 +29,11 @@ NIFI_HEALTHCHECK_HOST=nifi
 Set `KEYSTORE_PASSWORD` and `TRUSTSTORE_PASSWORD` to match the mounted stores.
 Set `SINGLE_USER_CREDENTIALS_USERNAME` and `SINGLE_USER_CREDENTIALS_PASSWORD`
 for the NiFi login. Use at least 12 characters for the single-user password.
-Use `COGSTACK_NIFI_ENV_FILE` to select another deployment's `nifi.env`.
+To use the same settings with Compose and Helm, set `COGSTACK_NIFI_ENV_FILE`
+to the absolute path of a trusted, shell-compatible copy of `nifi.env`.
+Both deployments read the timezone from `general.env`. Compose also uses
+that file for NiFi shared memory and log rotation.
+The bundled proxy uses the same log rotation settings.
 
 The dev Make targets take their sample store passwords and login from
 [`certificates.env`](../../deployment/env/certificates.env) and
@@ -44,7 +48,7 @@ and needs read access to its TLS files.
 Preserve `NIFI_SENSITIVE_PROPS_KEY` with the flow configuration so NiFi can
 decrypt saved sensitive properties. For a non-local deployment, set
 `NIFI_WEB_PROXY_HOST` to the browser-facing host and port. If you change
-`NIFI_EXTERNAL_PORT_NGINX`, update that allowlist entry as well. See
+`NIFI_PROXY_PORT`, update that allowlist entry as well. See
 [Apache's startup script](https://github.com/apache/nifi/blob/rel/nifi-2.13.0/nifi-docker/dockerhub/sh/start.sh)
 and [Docker setup guide](https://github.com/apache/nifi/blob/rel/nifi-2.13.0/nifi-docker/dockerhub/README.md)
 for additional settings.
@@ -133,7 +137,7 @@ This optional helper uses Docker Compose and `jq` to read `general.env` followed
 by `nifi.env`. Existing shell exports take precedence.
 
 NiFi checks its local HTTPS API and NGINX checks the upstream path to NiFi. Dev
-also publishes NiFi directly on port `8082` by default. Its host data directory
+also publishes NiFi directly on port `8082` (`NIFI_OUTPUT_PORT`). Its host data directory
 is `apps/nifi/data/` unless overridden by `NIFI_DATA_PATH`, and processors see
 it at `/data/`. Add a deployment-specific mount if a published-image flow needs
 host data.

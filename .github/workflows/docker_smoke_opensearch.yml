@@ -59,7 +59,7 @@ jobs:
           bash apps/opensearch/security/bootstrap.sh docker compose -f apps/opensearch/docker/docker-compose.yml exec -T opensearch
 
           source apps/opensearch/env/opensearch.env
-          opensearch="https://localhost:$OPENSEARCH_NODE_1_OUTPUT_PORT"
+          opensearch="https://localhost:$OPENSEARCH_OUTPUT_PORT"
           printf '%s\n' '{"index":{"_id":"smoke"}}' '{"ok":true}' |
             "${request[@]}" -f -u "nifi:$OS_NIFI_PASSWORD" -H 'Content-Type: application/x-ndjson' \
               --data-binary @- "$opensearch/nifi_smoke/_bulk" | jq -e '.errors == false'

@@ -18,8 +18,13 @@ and supplies Kubernetes service addresses. Docker Compose uses the same profile.
 | `/ocr/api/` | OCR Service on `8090` | None |
 | `/trainer`, `https://trainer.cogstack/` | MedCAT Trainer on `8001` | Trainer login |
 
-Load `nginx-tls` with `make -C deployment k3s-load-certs nginx`, or provide a
-TLS Secret and set `tls.existingSecret`. The certificate must cover the hostname
+Load or refresh `nginx-tls` with `make -C deployment k3s-load-certs nginx`.
+For a custom `tls.existingSecret`, include `tls.crt`, `tls.key` and the public
+CA that signed NiFi's certificate as `ca.crt`. NGINX checks the upstream
+certificate against that CA and `nifi.tlsName` (default `cogstack-nifi`).
+[NiFi TLS setup and upgrades](../nifi/README.md#prerequisites)
+
+The gateway certificate must cover the hostname
 or IP that clients use. Set `NGINX_TLS_SANS` with `DNS:` or `IP:` prefixes when
 issuing a certificate for a custom endpoint with `make -C deployment cert nginx`.
 
@@ -80,8 +85,8 @@ the corresponding Traefik TLS hostname.
 Set `host` and `port` under `nifi`, `opensearch`, `dashboards`, `ocr`,
 `jupyterhub`, or `trainer` to override a destination. An empty `host`
 uses the default Service in the gateway's namespace. The standard releases
-use `jupyter-hub:80` and `medcat-trainer:8001`. Set `clusterDomain` to match
-the cluster's DNS domain. For a host override, supply the fully qualified
+use `jupyter-hub:80` and `medcat-trainer:8001`. The renderer reads `clusterDomain`
+from `CLUSTER_DOMAIN` in `general.env`. For a host override, supply the fully qualified
 Service DNS name.
 
 Set custom destinations in an NGINX Helm values file.

@@ -3,18 +3,27 @@ set -eo pipefail
 
 service=${1:?Set a chart name}
 env_file="./env/$service.env"
+nifi_env_file=${COGSTACK_NIFI_ENV_FILE:-./env/nifi.env}
 ocr_env_file=${COGSTACK_OCR_SERVICE_ENV_FILE:-./env/ocr-service.env}
-if [[ "$service" == ocr-service ]]; then
+
+set -a
+if [[ "$service" == nifi || "$service" == nginx ]]; then
+    # shellcheck source=../../env/general.env
+    . "${COGSTACK_GENERAL_ENV_FILE:-./env/general.env}"
+fi
+if [[ "$service" == nifi ]]; then
+    env_file=$nifi_env_file
+elif [[ "$service" == ocr-service ]]; then
     env_file=$ocr_env_file
 fi
 
-set -a
 if [[ "$service" == nginx || "$service" == opensearch-dashboards ]]; then
     . ./env/opensearch.env
 fi
 if [[ "$service" == nginx ]]; then
     # Read backend ports first. Gateway settings come from nginx.env below.
-    . ./env/nifi.env
+    # shellcheck source=../../env/nifi.env
+    . "$nifi_env_file"
     . ./env/opensearch-dashboards.env
     . "$ocr_env_file"
 fi
@@ -65,6 +74,10 @@ affinity=$(render_affinity "$prefix" "$minimum_hosts")
 export "${prefix}_K3S_AFFINITY=$affinity"
 
 case "$service" in
+    medcat-service)
+        MEDCAT_SERVICE_LOCAL_MODELS_PATH_YAML=$(jq -n '$ENV.MEDCAT_SERVICE_LOCAL_MODELS_PATH // ""')
+        export MEDCAT_SERVICE_LOCAL_MODELS_PATH_YAML
+        ;;
     ocr-service)
         # Flags can be empty or contain quotes. Encode them as a YAML string.
         OCR_SERVICE_TESSERACT_CUSTOM_CONFIG_FLAGS_YAML=$(jq -n '$ENV.OCR_SERVICE_TESSERACT_CUSTOM_CONFIG_FLAGS // ""')
@@ -80,6 +93,12 @@ case "$service" in
         fi
         ;;
     opensearch)
+        # The upstream chart cannot parse a digest-pinned tag as a semantic version.
+        export OPENSEARCH_IMAGE_MAJOR="${OPENSEARCH_IMAGE_TAG%%.*}"
+        # The upstream StatefulSet puts the parsed value inside another double-quoted string.
+        OPENSEARCH_JAVA_OPTS_YAML=$(jq -n --arg opts "${OPENSEARCH_JAVA_OPTS:?}" '$opts | tojson | .[1:-1]')
+        export OPENSEARCH_JAVA_OPTS_YAML
+
         # The upstream chart takes nodeAffinity separately from pod anti-affinity.
         OPENSEARCH_K3S_NODE_AFFINITY=$(jq -c '.nodeAffinity // {}' <<< "$affinity")
         export OPENSEARCH_K3S_NODE_AFFINITY

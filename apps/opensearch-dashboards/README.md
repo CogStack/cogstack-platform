@@ -23,6 +23,14 @@ Use `make start-dev` for the development configuration, `make logs` to follow
 logs and `make stop` to stop the default stack. Run `make help` in the
 [docker directory](docker/Makefile) for all commands.
 
+The first Make start generates a private `env/dashboards-cookie.env` file.
+Keep it across container recreations to preserve sign-ins. If you run Compose
+directly, create it first with `make -C apps/opensearch-dashboards/docker ../env/dashboards-cookie.env`.
+
+Compose and Helm share the pinned image and OpenSearch timeouts in
+`opensearch-dashboards.env`. After changing them, run
+`make -C deployment helm-values opensearch-dashboards` before upgrading K3s.
+
 ## Workspaces and access
 
 Compose and Helm enable the new home page, Workspaces, Explore and saved-object

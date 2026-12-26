@@ -45,12 +45,24 @@ spec:
         {{- toYaml .Values.podSecurityContext | nindent 8 }}
       terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
 
-      {{- with .Values.nifi.localAssetsPath }}
+      {{- if or .Values.nifi.tlsSecret .Values.nifi.localAssetsPath }}
       volumes:
+        {{- with .Values.nifi.tlsSecret }}
+        - name: nifi-tls
+          secret:
+            secretName: {{ . | quote }}
+            defaultMode: 0440
+            items:
+              - {key: nifi-keystore.jks, path: nifi/nifi-keystore.jks}
+              - {key: nifi-truststore.jks, path: nifi/nifi-truststore.jks}
+              - {key: ca.crt, path: root/root-ca.pem}
+        {{- end }}
+        {{- with .Values.nifi.localAssetsPath }}
         - name: local-assets
           hostPath:
             path: {{ . | quote }}
             type: Directory
+        {{- end }}
       {{- end }}
 
       containers:
@@ -73,6 +85,25 @@ spec:
             {{- end }}
             - name: COGSTACK_NIFI_MODE
               value: "kubernetes"
+            {{- if .Values.nifi.tlsSecret }}
+            - name: AUTH
+              value: "tls"
+            - name: NIFI_SECURITY_USER_AUTHORIZER
+              value: "single-user-authorizer"
+            - name: NIFI_SECURITY_USER_LOGIN_IDENTITY_PROVIDER
+              value: "single-user-provider"
+            {{- range $store := list "keystore" "truststore" }}
+            - name: {{ $store | upper }}_PATH
+              value: /security/certificates/nifi/nifi-{{ $store }}.jks
+            - name: {{ $store | upper }}_TYPE
+              value: "JKS"
+            - name: {{ $store | upper }}_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Values.nifi.tlsSecret | quote }}
+                  key: {{ $store | upper }}_PASSWORD
+            {{- end }}
+            {{- end }}
             - name: NIFI_WEB_HTTPS_PORT
               value: {{ .Values.nifi.internalPort | int | quote }}
             - name: NIFI_WEB_PROXY_HOST
@@ -81,8 +112,17 @@ spec:
               value: {{ .Values.nifi.jvmHeapInit | quote }}
             - name: NIFI_JVM_HEAP_MAX
               value: {{ .Values.nifi.jvmHeapMax | quote }}
+            {{- range $name, $value := .Values.env }}
+            - name: {{ $name }}
+              value: {{ $value | quote }}
+            {{- end }}
 
           volumeMounts:
+            {{- if .Values.nifi.tlsSecret }}
+            - name: nifi-tls
+              mountPath: /security/certificates
+              readOnly: true
+            {{- end }}
             {{- range $directory := $directories }}
             {{- $sharedMount := and $useSharedClaim (has $directory $sharedDirectories) }}
             - name: {{ ternary "shared" ($directory | replace "_" "-") $sharedMount }}
@@ -111,7 +151,11 @@ spec:
               containerPort: {{ .Values.nifi.internalPort | int }}
           startupProbe:
             exec: &healthcheck
+              {{- if .Values.nifi.tlsSecret }}
+              command: ["/opt/nifi/scripts/cogstack-healthcheck.sh", "ready"]
+              {{- else }}
               command: ["curl", "-4kfsS", "--noproxy", "*", "-o", "/dev/null", "https://localhost:{{ .Values.nifi.internalPort }}/nifi-api/authentication/configuration"]
+              {{- end }}
             timeoutSeconds: 10
             failureThreshold: 30
           readinessProbe:

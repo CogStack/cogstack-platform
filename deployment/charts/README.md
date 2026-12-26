@@ -42,8 +42,8 @@ make -C deployment install
 
 Install JupyterHub separately with `make -C deployment install jupyter-hub`.
 
-Run `make -C deployment k3s-load-auth nifi` before upgrading NiFi and NGINX
-together to populate the native login credentials in `nifi-auth`.
+For existing NiFi and NGINX installations, load the [NiFi stores and gateway
+CA](nifi/README.md#prerequisites) before upgrading both charts.
 OpenSearch upgrades also require the bootstrap Secret and preparation of
 administrative access when using an admin certificate. [OpenSearch upgrade details](opensearch/README.md#install)
 

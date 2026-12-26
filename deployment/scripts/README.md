@@ -21,8 +21,8 @@ and loading. Choose a bundle when generating fresh certificates.
 
 | Command | Certificates |
 | --- | --- |
-| `make -C deployment cert` | CA, NGINX HTTPS, and OpenSearch transport |
-| `make -C deployment cert all` | K3s bundle plus the NiFi, OpenSearch admin, and Dashboards certificates for Docker |
+| `make -C deployment cert` | CA, NGINX HTTPS, NiFi stores, and OpenSearch transport |
+| `make -C deployment cert all` | K3s bundle plus the OpenSearch admin and Dashboards certificates for Docker |
 | `make -C deployment cert root` | Root CA |
 | `make -C deployment cert nifi` | NiFi certificate and stores using the existing CA |
 | `make -C deployment cert nginx` | NGINX HTTPS certificate using the existing CA |
@@ -103,7 +103,7 @@ a Kubernetes Service FQDN. Outputs are under
 prefix. Use the issued node and admin subjects in the corresponding OpenSearch
 DN settings.
 
-Kubernetes uses the NGINX certificate and the OpenSearch transport certificate.
+Kubernetes uses the NGINX certificate, NiFi stores and OpenSearch transport certificate.
 Load them with `make -C deployment k3s-load-certs`.
 
 ## Install, initialize and verify

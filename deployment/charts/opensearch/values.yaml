@@ -1,9 +1,15 @@
 opensearch:
   image:
-    # The upstream 3.10.0 chart defaults to the 3.10.0 image.
-    tag: "3.10.1"
+    tag: "3.10.1@sha256:02358b2be62b268a404a54581184d027ac0dfa8f875be15fe4c4fa3f8884f464"
+  majorVersion: "3"
   replicas: 1
   httpPort: 9200
+  startupProbe:
+    tcpSocket:
+      port: http
+  readinessProbe:
+    tcpSocket:
+      port: http
   opensearchJavaOpts: "-Xms512m -Xmx512m -Des.failure_store_feature_flag_enabled=true --enable-native-access=ALL-UNNAMED"
   protocol: http
   antiAffinity: hard
@@ -17,6 +23,12 @@ opensearch:
   extraEnvs:
     - name: http.port
       value: "9200"
+    - name: indices.query.bool.max_clause_count
+      value: "4096"
+    - name: indices.memory.index_buffer_size
+      value: "10%"
+    - name: OPENSEARCH_SYSTEM_CALL_FILTER
+      value: "true"
     - name: DISABLE_INSTALL_DEMO_CONFIG
       value: "true"
     - name: plugins.security.ssl.http.enabled
@@ -40,7 +52,7 @@ opensearch:
   resources:
     requests:
       cpu: "1"
-      memory: "2G"
+      memory: "2Gi"
     limits:
       cpu: "1"
-      memory: "2G"
+      memory: "2Gi"
