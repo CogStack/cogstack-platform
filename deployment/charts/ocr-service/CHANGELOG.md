@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/CogStack/cogstack-platform/compare/helm-charts/ocr-service-v0.6.0...helm-charts/ocr-service-v0.7.0) (2026-12-26)
+
+
+### Features
+
+* cross deployment style consolidations ([#384](https://github.com/CogStack/cogstack-platform/issues/384)) ([7127864](https://github.com/CogStack/cogstack-platform/commit/7127864c96b8777cdbd6f9a05534deae42a56aa3))
+
 ## [0.6.0](https://github.com/CogStack/cogstack-platform/compare/helm-charts/ocr-service-v0.5.0...helm-charts/ocr-service-v0.6.0) (2026-12-23)
 
 
