@@ -62,13 +62,8 @@ spec:
             value: {{ tpl (print $value) $ | quote }}
           {{- end }}
           {{- end }}
-          {{- if .Values.model.downloadUrl }}
           - name: "APP_MEDCAT_MODEL_PACK"
-            value: '/models/{{ default "medcat-model.zip" .Values.model.name }}'
-          {{ else }}
-          - name: "APP_MEDCAT_MODEL_PACK"
-            value: {{ .Values.env.APP_MEDCAT_MODEL_PACK | quote }}
-          {{- end}}
+            value: {{ include "medcat-service.modelPack" . | quote }}
           {{- if .Values.demoUi.footer.custom }}
           - name: APP_DEMO_UI_CUSTOM_MARKDOWN_PATH
             value: /config/demo-ui-footer.md
@@ -89,10 +84,14 @@ spec:
           resources:
             {{- toYaml . | nindent 12 }}
           {{- end }}
-          {{- if or .Values.model.downloadUrl .Values.volumeMounts .Values.demoUi.footer.custom }}
+          {{- if or .Values.model.hostPath .Values.model.downloadUrl .Values.volumeMounts .Values.demoUi.footer.custom }}
           volumeMounts:
             {{- if .Values.volumeMounts }}
             {{- toYaml .Values.volumeMounts | nindent 12 }}
+            {{- end }}
+            {{- if .Values.model.hostPath }}
+            - name: local-models
+              mountPath: /cat/models/custom
             {{- end }}
             {{- if .Values.model.downloadUrl }}
             - name: models
@@ -136,7 +135,7 @@ spec:
           - name: MODEL_PACK_URL
             value: {{ .Values.model.downloadUrl}}
           - name: APP_MEDCAT_MODEL_PACK
-            value: '/models/{{ default "medcat-model.zip" .Values.model.name }}'
+            value: {{ include "medcat-service.modelPack" . | quote }}
           volumeMounts:
             - name: models
               mountPath: /models
@@ -145,10 +144,19 @@ spec:
       {{- with .Values.extraInitContainers }}
         {{- tpl (toYaml .) $root | nindent 8 }}
       {{- end }}
-      {{- if or .Values.model.downloadUrl .Values.volumes .Values.demoUi.footer.custom }}
+      {{- if or .Values.model.hostPath .Values.model.downloadUrl .Values.volumes .Values.demoUi.footer.custom }}
       volumes:
         {{- if .Values.volumes }}
         {{- toYaml .Values.volumes | nindent 8 }}
+        {{- end }}
+        {{- with .Values.model.hostPath }}
+        {{- if not (isAbs .) }}
+        {{- fail "model.hostPath must be an absolute path on the K3s node" }}
+        {{- end }}
+        - name: local-models
+          hostPath:
+            path: {{ . | quote }}
+            type: Directory
         {{- end }}
         {{- if .Values.model.downloadUrl }}
         - name: models

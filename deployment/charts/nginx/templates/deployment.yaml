@@ -33,15 +33,15 @@ spec:
             - name: NGINX_HEALTH_PORT
               value: {{ ternary "8081" "8080" (eq (int .Values.nginx.internalPort) 8080) | quote }}
             - name: NGINX_UPSTREAM_VERIFY
-              value: "off"
+              value: "on"
             - name: NGINX_UPSTREAM_CA
-              value: /etc/ssl/certs/ca-certificates.crt
+              value: /certificates/ca.crt
             - name: NIFI_UPSTREAM_HOST
               value: {{ .Values.nifi.host | default (printf "cogstack-nifi.%s" $domain) | quote }}
             - name: NIFI_UPSTREAM_PORT
               value: {{ .Values.nifi.port | quote }}
             - name: NIFI_UPSTREAM_TLS_NAME
-              value: {{ .Values.nifi.tlsName | default "localhost" | quote }}
+              value: {{ .Values.nifi.tlsName | default "cogstack-nifi" | quote }}
             - name: NGINX_OPENSEARCH_UPSTREAM
               value: {{ printf "%s:%v" (.Values.opensearch.host | default (printf "opensearch-cluster-master.%s" $domain)) .Values.opensearch.port | quote }}
             - name: NGINX_OPENSEARCH_SCHEME

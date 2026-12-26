@@ -327,9 +327,8 @@ absolute path of a complete copy of the file.
 
 Compose reads the file when you run `make start`. For K3s, run
 `make -C deployment helm-values ocr-service` from the repository root before
-installing or upgrading. If you change `OCR_SERVICE_PORT`, export it when
-starting the Compose gateway or update `NGINX_OCR_UPSTREAM` in `nginx.env`.
-For K3s, also re-render and upgrade the NGINX chart. Changing
+installing or upgrading. The Compose gateway reads `OCR_SERVICE_PORT` directly.
+For K3s, re-render and upgrade NGINX after a port change.
 `OCR_SERVICE_EXTERNAL_PORT` only affects the Docker host.
 
 The defaults below come from `ocr_service/settings.py`. The env file overrides

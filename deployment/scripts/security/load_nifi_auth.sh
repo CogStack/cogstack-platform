@@ -7,12 +7,24 @@ source ./env/authentication.env
 
 : "${KUBE_NAMESPACE:?Set KUBE_NAMESPACE}" \
   "${NIFI_SINGLE_USER_CREDENTIALS_USERNAME:?Set NIFI_SINGLE_USER_CREDENTIALS_USERNAME}" \
-  "${NIFI_SINGLE_USER_CREDENTIALS_PASSWORD:?Set NIFI_SINGLE_USER_CREDENTIALS_PASSWORD}" \
-  "${NIFI_SENSITIVE_PROPS_KEY:?Set NIFI_SENSITIVE_PROPS_KEY}"
+  "${NIFI_SINGLE_USER_CREDENTIALS_PASSWORD:?Set NIFI_SINGLE_USER_CREDENTIALS_PASSWORD}"
 
-kubectl -n "$KUBE_NAMESPACE" create secret generic nifi-auth \
-    --from-literal="SINGLE_USER_CREDENTIALS_USERNAME=$NIFI_SINGLE_USER_CREDENTIALS_USERNAME" \
-    --from-literal="SINGLE_USER_CREDENTIALS_PASSWORD=$NIFI_SINGLE_USER_CREDENTIALS_PASSWORD" \
-    --from-literal="NIFI_SENSITIVE_PROPS_KEY=$NIFI_SENSITIVE_PROPS_KEY" \
-    --dry-run=client -o yaml |
-    kubectl -n "$KUBE_NAMESPACE" apply -f -
+# Only a new Secret needs a flow encryption key. Login changes must never rotate it.
+version=$(kubectl -n "$KUBE_NAMESPACE" get secret nifi-auth --ignore-not-found -o json |
+    jq -r 'if (.data.NIFI_SENSITIVE_PROPS_KEY | length) > 0 then .metadata.resourceVersion
+           else error("Restore the missing NIFI_SENSITIVE_PROPS_KEY in nifi-auth") end')
+export NIFI_SINGLE_USER_CREDENTIALS_USERNAME NIFI_SINGLE_USER_CREDENTIALS_PASSWORD
+login=$(jq -n '{stringData: {
+    SINGLE_USER_CREDENTIALS_USERNAME: env.NIFI_SINGLE_USER_CREDENTIALS_USERNAME,
+    SINGLE_USER_CREDENTIALS_PASSWORD: env.NIFI_SINGLE_USER_CREDENTIALS_PASSWORD
+}}')
+if [[ -n "$version" ]]; then
+    jq --arg version "$version" '.metadata.resourceVersion = $version' <<< "$login" |
+        kubectl -n "$KUBE_NAMESPACE" patch secret nifi-auth --type=merge --patch-file=/dev/stdin
+else
+    : "${NIFI_SENSITIVE_PROPS_KEY:?Set NIFI_SENSITIVE_PROPS_KEY}"
+    export NIFI_SENSITIVE_PROPS_KEY
+    jq '. + {apiVersion: "v1", kind: "Secret", metadata: {name: "nifi-auth"}}
+        | .stringData.NIFI_SENSITIVE_PROPS_KEY = env.NIFI_SENSITIVE_PROPS_KEY' <<< "$login" |
+        kubectl -n "$KUBE_NAMESPACE" create -f -
+fi

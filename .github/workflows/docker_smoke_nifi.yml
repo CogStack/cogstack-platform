@@ -62,7 +62,7 @@ jobs:
 
           make start-dev-build
           source ../env/nifi.env
-          bash ../../../.github/scripts/helper_smoke_nifi_login.sh "https://127.0.0.1:$NIFI_INTERNAL_PORT_NGINX"
+          bash ../../../.github/scripts/helper_smoke_nifi_login.sh "https://127.0.0.1:$NIFI_PROXY_PORT"
 
       - name: Dump container logs
         if: failure()

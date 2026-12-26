@@ -3,19 +3,29 @@ services:
     extends:
       file: docker-compose.proxy.yml
       service: nginx-local
+    shm_size: ${DOCKER_SHM_SIZE:-512m}
+    deploy:
+      resources:
+        limits:
+          cpus: "${NGINX_CPU_MAX}"
+          memory: "${NGINX_RAM}"
+        reservations:
+          cpus: "${NGINX_CPU_MIN}"
+          memory: "${NGINX_RAM}"
     environment:
       NGINX_ENVSUBST_TEMPLATE_DIR: /etc/nginx/templates/gateway
       NGINX_GATEWAY_PORT: ${NGINX_GATEWAY_PORT}
+      NGINX_HEALTH_PORT: ${NGINX_HEALTH_PORT:-8080}
       NGINX_UPSTREAM_VERIFY: "on"
       NGINX_UPSTREAM_CA: /etc/nginx/upstream-ca.pem
-      NIFI_UPSTREAM_HOST: ${NIFI_UPSTREAM_HOST}
-      NIFI_UPSTREAM_PORT: ${NIFI_UPSTREAM_PORT}
-      NIFI_UPSTREAM_TLS_NAME: ${NIFI_UPSTREAM_TLS_NAME}
-      NGINX_OPENSEARCH_UPSTREAM: ${NGINX_OPENSEARCH_UPSTREAM}
+      NIFI_UPSTREAM_HOST: ${NIFI_UPSTREAM_HOST:-nifi}
+      NIFI_UPSTREAM_PORT: ${NIFI_UPSTREAM_PORT:-${NIFI_WEB_HTTPS_PORT:-${NIFI_INTERNAL_PORT:-8443}}}
+      NIFI_UPSTREAM_TLS_NAME: ${NIFI_UPSTREAM_TLS_NAME:-nifi}
+      NGINX_OPENSEARCH_UPSTREAM: ${NGINX_OPENSEARCH_UPSTREAM:-opensearch-shared:${OPENSEARCH_OUTPUT_PORT}}
       NGINX_OPENSEARCH_SCHEME: https
       NGINX_DASHBOARDS_UPSTREAM: ${NGINX_DASHBOARDS_UPSTREAM}
       NGINX_DASHBOARDS_SCHEME: https
-      NGINX_OCR_UPSTREAM: ${NGINX_OCR_UPSTREAM}
+      NGINX_OCR_UPSTREAM: ${NGINX_OCR_UPSTREAM:-ocr-service:${OCR_SERVICE_PORT:-8090}}
       NGINX_JUPYTER_UPSTREAM: ${NGINX_JUPYTER_UPSTREAM}
       NGINX_TRAINER_UPSTREAM: ${NGINX_TRAINER_UPSTREAM}
       NGINX_NIFI_SERVER_NAME: ${NGINX_NIFI_SERVER_NAME}
@@ -38,6 +48,11 @@ services:
         bind:
           create_host_path: false
     networks: [cognet]
+    logging:
+      driver: "json-file"
+      options:
+        max-size: ${DOCKER_LOG_SIZE_PER_FILE:-100m}
+        max-file: ${DOCKER_LOG_NUM_FILES:-10}
 
 networks:
   cognet:

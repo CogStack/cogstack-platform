@@ -27,10 +27,22 @@ podSecurityContext:
 
 nifi:
   internalPort: 8443
+  tlsSecret: nifi-tls
   web_proxy_host: localhost:8443,localhost,localhost:443,127.0.0.1:8443,nifi.cogstack:8443,nifi.cogstack,nifi.cogstack:443
   jvmHeapInit: "768M"
   jvmHeapMax: "1G"
   localAssetsPath: ''
+
+env:
+  TZ: "Europe/London"
+  NIFI_WEB_HTTPS_HOST: "0.0.0.0"
+  NIFI_WEB_PROXY_CONTEXT_PATH: "/nifi"
+  NIFI_REMOTE_INPUT_SOCKET_PORT: "10000"
+  NIFI_PYTHON_FRAMEWORK_SOURCE_DIRECTORY: "/opt/nifi/nifi-current/python/framework"
+  PYTHONPATH: "/opt/nifi/nifi-current/python/framework"
+  NIFI_LOG_LEVEL: "ERROR"
+  NIFI_USER_SCRIPT_LOGS_DIR: "/opt/nifi/nifi-current/logs/user_scripts/"
+  NIFI_USER_SCRIPT_DB_DIR: "/opt/nifi/nifi-current/state/user_scripts/db/"
 
 persistence:
   # null uses the cluster default; "" selects no StorageClass (pre-provisioned PVs).
@@ -55,7 +67,7 @@ persistence:
       # Seeded only when empty; image upgrades never overwrite persisted configuration.
       # Existing PVCs without .nifi-bootstrap-complete require verification and explicit marking.
       size: "5Gi"
-    # Set to {size: 65Gi} in a Helm values override to share one PVC per replica
+    # Set to {size: 135Gi} in a Helm values override to share one PVC per replica
     # across provenance, database, state and conf.
     shared: null
 

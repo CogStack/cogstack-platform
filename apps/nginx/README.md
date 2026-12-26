@@ -49,7 +49,8 @@ make -C apps/nginx/docker start
 ```
 
 The gateway listens on `https://localhost` and routes to the backends you run.
-Set the upstream addresses in `env/nginx.env`. For Trainer on Docker, set
+Compose reads the NiFi, OCR and OpenSearch ports from their service env files.
+Set other upstream addresses in `env/nginx.env`. For Trainer on Docker, set
 `BEHIND_RP=1` in Trainer and point `NGINX_TRAINER_UPSTREAM` at its HTTP frontend.
 Use `NGINX_GATEWAY_PUBLIC_PORT` to choose a different host port and include the
 browser-facing host and port in NiFi's `NIFI_WEB_PROXY_HOST`. Set `SECURITY_DIR`
@@ -92,7 +93,6 @@ Mount readable certificates and files. A read-only
 root filesystem works with writable `/tmp`; size temporary storage for the
 deployment's buffered uploads and responses.
 
-Health endpoints listen on loopback port 8080 (`NGINX_HEALTH_PORT`).
-`/healthz/live` checks NGINX alone; `/healthz/ready` checks the application
-backend. Docker's health check uses readiness; Kubernetes exec probes can
-call curl directly. The health port must differ from the application port.
+Docker probes `/healthz/ready` on loopback port 8080. If the gateway uses 8080
+for HTTPS, Make and Helm move health checks to 8081. For direct Compose, set
+`NGINX_HEALTH_PORT=8081` in that case.

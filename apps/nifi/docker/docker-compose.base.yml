@@ -1,15 +1,15 @@
 x-nifi-logging-common: &nifi-logging-common
   driver: "json-file"
   options:
-    max-size: ${NIFI_DOCKER_LOG_SIZE_PER_FILE:-250m}
-    max-file: ${NIFI_DOCKER_LOG_NUM_FILES:-10}
+    max-size: ${DOCKER_LOG_SIZE_PER_FILE:-100m}
+    max-file: ${DOCKER_LOG_NUM_FILES:-10}
 
 services:
   nifi:
     image: ${NIFI_IMAGE:?Load ../env/nifi.env}
     hostname: nifi
     restart: unless-stopped
-    shm_size: ${NIFI_DOCKER_SHM_SIZE:-1g}
+    shm_size: ${DOCKER_SHM_SIZE:-512m}
     env_file:
       - "${COGSTACK_GENERAL_ENV_FILE:-../../../deployment/env/general.env}"
       - "${COGSTACK_NIFI_ENV_FILE:-../env/nifi.env}"
@@ -34,7 +34,6 @@ services:
       POSTGRES_INGEST_USER_SAMPLES:
       POSTGRES_INGEST_PASSWORD_SAMPLES:
       PYTHONPATH: ${NIFI_PYTHONPATH:-/opt/nifi/nifi-current/python/framework}
-      JVM_OPTS: ${NIFI_JVM_OPTS:--XX:+UseG1GC -XX:MaxGCPauseMillis=200 -XX:+ParallelRefProcEnabled -Djava.security.egd=file:/dev/./urandom}
     ulimits:
       nofile:
         soft: 65535
@@ -79,12 +78,11 @@ services:
       file: ../../nginx/docker/docker-compose.proxy.yml
       service: nginx
     restart: always
-    shm_size: ${NGINX_SHM_SIZE:-512mb}
+    shm_size: ${DOCKER_SHM_SIZE:-512m}
     environment:
       NGINX_ENVSUBST_TEMPLATE_DIR: /etc/nginx/templates/nifi
-      NIFI_INTERNAL_PORT_NGINX: ${NIFI_INTERNAL_PORT_NGINX:-8443}
-      NIFI_WEB_PROXY_PORT: ${NIFI_WEB_PROXY_PORT:-${NIFI_INTERNAL_PORT_NGINX:-8443}}
-      NIFI_INTERNAL_PORT: ${NIFI_INTERNAL_PORT:-8443}
+      NIFI_INTERNAL_PORT_NGINX: ${NIFI_PROXY_PORT:-8443}
+      NIFI_WEB_PROXY_PORT: ${NIFI_WEB_PROXY_PORT:-${NIFI_PROXY_PORT:-8443}}
       NIFI_UPSTREAM_HOST: ${NIFI_UPSTREAM_HOST:-nifi}
       NIFI_UPSTREAM_PORT: ${NIFI_UPSTREAM_PORT:-${NIFI_WEB_HTTPS_PORT:-${NIFI_INTERNAL_PORT:-8443}}}
       NIFI_UPSTREAM_TLS_NAME: ${NIFI_UPSTREAM_TLS_NAME:-nifi}
@@ -95,16 +93,16 @@ services:
       resources:
         limits:
           cpus: "${NGINX_CPU_MAX:-1}"
-          memory: "${NGINX_RAM:-1g}"
+          memory: "${NGINX_RAM:-512m}"
         reservations:
           cpus: "${NGINX_CPU_MIN:-1}"
-          memory: "${NGINX_RAM:-1g}"
+          memory: "${NGINX_RAM:-512m}"
     volumes:
       - ${SECURITY_DIR:-../../../deployment/security}/certificates/nginx:/certificates/nginx:ro
       - <<: *root-ca
         target: /certificates/root/root-ca.pem
     ports:
-      - "${NIFI_INTERNAL_PORT_NGINX:-8443}:${NIFI_INTERNAL_PORT_NGINX:-8443}"
+      - "${NIFI_PROXY_PORT:-8443}:${NIFI_PROXY_PORT:-8443}"
     networks: [cognet]
     logging: *nifi-logging-common
 

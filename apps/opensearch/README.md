@@ -28,6 +28,7 @@ make -C apps/opensearch-dashboards/docker start
 The bootstrap hashes the supplied passwords and applies the shared policy in
 [`security/`](security/). Apply changes to existing clusters through the
 [Security REST API](https://docs.opensearch.org/latest/security/api/roles/).
+OpenSearch uses `OPENSEARCH_OUTPUT_PORT` (default `9200`) inside Docker and on the host.
 Dashboards listens at `https://localhost:5601/dashboards/`.
 
 Compose uses `.kibana` for saved objects to match the bundled Security role.

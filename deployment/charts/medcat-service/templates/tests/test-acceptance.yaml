@@ -30,10 +30,12 @@ spec:
           request = Request(url, data, {"Content-Type": "application/json"})
           with urlopen(request, timeout=60) as response:
               result = json.load(response)["result"]
-          {{- if not .Values.model.downloadUrl }}
-          {{- if eq .Values.env.APP_MEDCAT_MODEL_PACK "/cat/models/examples/example-medcat-v2-model-pack.zip" }}
-          assert any(a["pretty_name"] == "Kidney Failure" for a in result["annotations"][0].values()), result
-          {{- else if eq .Values.env.APP_MEDCAT_MODEL_PACK "/cat/models/examples/example-deid-model-pack.zip" }}
+          {{- $pack := include "medcat-service.modelPack" . }}
+          {{- if eq $pack "/cat/models/examples/example-medcat-v2-model-pack.zip" }}
+          annotations = result["annotations"][0]
+          if isinstance(annotations, dict):
+              annotations = annotations.values()
+          assert any(a["pretty_name"] == "Kidney Failure" for a in annotations), result
+          {{- else if eq $pack "/cat/models/examples/example-deid-model-pack.zip" }}
           assert result["text"] in (text.replace("John", "[****]"), text.replace("John", "[PATIENT]")), result
-          {{- end }}
           {{- end }}
