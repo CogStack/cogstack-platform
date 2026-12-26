@@ -120,27 +120,23 @@ RUN apt-get clean autoclean && apt-get autoremove --purge -y
 
 RUN rm -rf /var/lib/apt/lists/*
 
-WORKDIR /ocr_service
-COPY requirements.txt ./
+RUN python3 -m pip install --no-cache-dir --break-system-packages uv==0.13.13
 
-# LibreOffice's UNO bindings require the system Python.
-RUN UNOSERVER_PIN=$(awk -F'==' '/^unoserver==/ {print $2; exit}' requirements.txt || true) && \
-    if [ -n "$UNOSERVER_PIN" ]; then \
-        echo "Installing system unoserver==$UNOSERVER_PIN"; \
-        /usr/bin/python${LO_PYTHON_VERSION} -m pip install --no-cache-dir --break-system-packages "unoserver==$UNOSERVER_PIN"; \
-    else \
-        echo "No exact pin found for unoserver in requirements.txt; installing latest system unoserver"; \
-        /usr/bin/python${LO_PYTHON_VERSION} -m pip install --no-cache-dir --break-system-packages unoserver; \
-    fi
+WORKDIR /ocr_service
+COPY pyproject.toml uv.lock ./
 
 ENV VIRTUAL_ENV=/opt/venv
+ENV UV_PROJECT_ENVIRONMENT="$VIRTUAL_ENV"
 ENV PATH="$VIRTUAL_ENV/bin:$PATH"
 ENV LIBRE_OFFICE_PYTHON_PATH=/usr/bin/python${LO_PYTHON_VERSION}
 
-RUN python${APP_PYTHON_VERSION} -m venv "$VIRTUAL_ENV" && \
-    python -m pip install --no-cache-dir -r requirements.txt
+RUN uv sync --locked --no-dev --no-cache --python /usr/bin/python${APP_PYTHON_VERSION}
 
-COPY --exclude=ocr_service/tests --exclude=requirements-dev.txt . .
+# LibreOffice's UNO bindings require the system Python. Use the app's locked version.
+RUN UNOSERVER_VERSION=$(python -c 'from importlib.metadata import version; print(version("unoserver"))') && \
+    uv pip install --no-cache --break-system-packages --python "$LIBRE_OFFICE_PYTHON_PATH" "unoserver==$UNOSERVER_VERSION"
+
+COPY --exclude=ocr_service/tests . .
 RUN python -m compileall -q ocr_service
 
 # Run as non-root by default for Kubernetes restricted policies.
@@ -156,8 +152,7 @@ USER ocrsvc
 
 FROM runtime AS test
 USER root
-COPY requirements-dev.txt ./
-RUN python -m pip install --no-cache-dir -r requirements-dev.txt
+RUN uv sync --locked --dev --no-cache
 COPY ocr_service/tests/ ./ocr_service/tests/
 USER ocrsvc
 ENV MYPY_CACHE_DIR=/tmp/.mypy_cache \

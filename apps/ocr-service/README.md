@@ -24,8 +24,9 @@ Feel free to ask questions on the github issue tracker or on our [discourse webs
 
 ## Dependencies
 
-Python 3.11+  
-For the Python packages see [`requirements.txt`](./requirements.txt).
+Python 3.11+ and [uv](https://docs.astral.sh/uv/). The Docker image uses Python 3.14.
+[`pyproject.toml`](./pyproject.toml) lists runtime dependencies and the `dev` group.
+After editing dependencies, run `uv lock` and commit [`uv.lock`](./uv.lock) alongside the change.
 
 Pillow package deps, see <https://pillow.readthedocs.io/en/stable/installation.html>
 
@@ -35,7 +36,9 @@ Docker (optional, but recommended for deployments) version 21.10+
 
 ## Local development dependencies
 
-LibreOffice 7.4+
+LibreOffice 7.4+ with UNO bindings. The interpreter selected by `LIBRE_OFFICE_PYTHON_PATH`
+must be able to import `uno` and the same version of `unoserver` as the application.
+The Docker build sets this up automatically.
 
 Tesseract OCR and its dependencies.
 
@@ -46,16 +49,11 @@ Windows: run inside WSL (preferably Ubuntu). Native Windows paths are not mainta
 Run these commands from `apps/ocr-service/`.
 
 ```bash
-# 1) Create and activate a virtual environment
-python3 -m venv .venv
+# Install the locked runtime and development dependencies into .venv
+uv sync --locked --python 3.14
 source .venv/bin/activate
 
-# 2) Install app + dev dependencies
-pip install -r requirements.txt
-pip install -r requirements-dev.txt
-
-# 3) Start service in debug/development mode
-# (loads defaults from ./env/ocr-service.env)
+# Start in debug mode with defaults from ./env/ocr-service.env
 bash start_service_debug.sh
 ```
 
