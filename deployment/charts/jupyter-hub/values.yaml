@@ -14,7 +14,7 @@ jupyterhub:
         memory: "1Gi"
     image:
       name: cogstacksystems/jupyter-hub
-      tag: "2.6.2"
+      tag: "2.7.2"
       pullPolicy: IfNotPresent
 
     config:
@@ -59,7 +59,7 @@ jupyterhub:
       required: []
     image:
       name: cogstacksystems/jupyter-singleuser
-      tag: "2.6.2"
+      tag: "2.7.2"
       pullPolicy: IfNotPresent
     extraEnv:
       JUPYTER_ALLOW_ROOT: "true"
