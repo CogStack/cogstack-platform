@@ -15,6 +15,6 @@
     "deployment/charts/pgsql": "0.1.0",
     "apps/cohorter": "0.2.0",
     "apps/nifi": "2.7.1",
-    "apps/ocr-service": "1.5.0",
+    "apps/ocr-service": "1.6.0",
     "apps/jupyter-hub": "2.7.2"
 }
