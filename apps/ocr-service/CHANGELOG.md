@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.0](https://github.com/CogStack/cogstack-platform/compare/ocr-service-v1.5.0...ocr-service-v1.6.0) (2026-12-26)
+
+
+### Features
+
+* cross deployment style consolidations ([#384](https://github.com/CogStack/cogstack-platform/issues/384)) ([7127864](https://github.com/CogStack/cogstack-platform/commit/7127864c96b8777cdbd6f9a05534deae42a56aa3))
+
 ## [1.5.0](https://github.com/CogStack/cogstack-platform/compare/ocr-service-v1.4.0...ocr-service-v1.5.0) (2026-12-23)
 
 
