@@ -2,7 +2,8 @@
 set -eo pipefail
 
 . ./env/general.env
-namespace="${KUBE_NAMESPACE:?Set KUBE_NAMESPACE in env/general.env}"
+namespace="${KUBE_NAMESPACE:?}"
+auth_env_file=${COGSTACK_AUTH_ENV_FILE:-./env/authentication.env}
 chart_name=${1:?Set a chart name}
 chart="charts/$chart_name"
 release="$chart_name"
@@ -27,12 +28,13 @@ case "$chart_name" in
         wait_args=()
         ;;
     medcat-trainer)
-        . ./env/authentication.env
+        # shellcheck source=../../env/authentication.env
+        . "$auth_env_file"
         secret=medcat-trainer-auth
         keys=(MCTRAINER_BOOTSTRAP_ADMIN_{USERNAME,EMAIL,PASSWORD})
         if [ -z "${MCTRAINER_BOOTSTRAP_ADMIN_PASSWORD:-}" ]; then
             bootstrap_secret=$(kubectl -n "$namespace" get secret "$secret" --ignore-not-found -o name)
-            : "${bootstrap_secret:?Set MCTRAINER_BOOTSTRAP_ADMIN_PASSWORD in deployment/env/authentication.env}"
+            : "${bootstrap_secret:?}"
         elif [ "$MCTRAINER_BOOTSTRAP_ADMIN_PASSWORD" = admin ]; then
             printf '%s\n' 'Choose a Trainer bootstrap password other than the factory default.' >&2
             exit 1
@@ -59,7 +61,8 @@ case "$chart_name" in
         cp -R "$chart" "$build_dir/"
         chart="$build_dir/$chart_name"
         chmod -R u+w "$chart"
-        . ./env/authentication.env
+        # shellcheck source=../../env/authentication.env
+        . "$auth_env_file"
         JUPYTERHUB_DUMMY_AUTH_PASSWORD="$JUPYTERHUB_DUMMY_AUTH_PASSWORD" \
             jq -n '.jupyterhub.hub.config.DummyAuthenticator.password = env.JUPYTERHUB_DUMMY_AUTH_PASSWORD' \
             > "$build_dir/authentication.json"
@@ -80,7 +83,10 @@ if [ "$chart_name" = nifi ]; then
         args+=(-f "$proxy_values")
     fi
 elif [ "$chart_name" = opensearch ]; then
+    . ./env/opensearch.env
     args+=(--set-file "opensearch.config.opensearch\.yml=$chart/config/opensearch.yml")
+    # The chart's config checksum excludes the external opensearch-env ConfigMap.
+    args+=(--set-string "opensearch.podAnnotations.cogstack\.org/opensearch-log-level=$OPENSEARCH_LOG_LEVEL")
 fi
 if [ -n "${HELM_VALUES:-}" ]; then args+=(-f "$HELM_VALUES"); fi
 helm upgrade --install "$release" "$chart" -n "$namespace" \

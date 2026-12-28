@@ -6,17 +6,18 @@ if (( $# == 0 )); then
     printf 'Usage: bash %s <OpenSearch container exec command>\n' "$0" >&2
     exit 2
 fi
-OPENSEARCH_KIBANA_PASSWORD=${OPENSEARCH_KIBANA_PASSWORD:-${KIBANA_PASSWORD:-}}
-: "${OPENSEARCH_KIBANA_PASSWORD:?Set the Dashboards service account password}"
-
 policy_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+# shellcheck source=../../../deployment/env/authentication.env
+source "${COGSTACK_AUTH_ENV_FILE:-$policy_dir/../../../deployment/env/authentication.env}"
+: "${OPENSEARCH_KIBANA_USER:?}" "${OPENSEARCH_KIBANA_PASSWORD:?}"
+
 certs=$(cd -- "${SECURITY_DIR:-$policy_dir/../../../deployment/security}/certificates/opensearch" && pwd -P)
 scratch=$(mktemp -d)
 trap 'rm -rf -- "$scratch"' EXIT
-printf '%s\0' kibanaserver "$OPENSEARCH_KIBANA_PASSWORD" \
-    nifi "${OPENSEARCH_NIFI_PASSWORD:-${OS_NIFI_PASSWORD:-}}" \
-    cogstack_pipeline "${OPENSEARCH_PIPELINE_PASSWORD:-${OS_PIPELINE_PASSWORD:-}}" \
-    cogstack_user "${OPENSEARCH_ANALYST_PASSWORD:-${OS_ANALYST_PASSWORD:-}}" > "$scratch/passwords"
+printf '%s\0' "$OPENSEARCH_KIBANA_USER" "$OPENSEARCH_KIBANA_PASSWORD" \
+    nifi "${OPENSEARCH_NIFI_PASSWORD:-}" \
+    cogstack_pipeline "${OPENSEARCH_PIPELINE_PASSWORD:-}" \
+    cogstack_user "${OPENSEARCH_ANALYST_PASSWORD:-}" > "$scratch/passwords"
 
 bootstrap=$(cat <<'BASH'
 set -euo pipefail

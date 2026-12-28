@@ -105,7 +105,8 @@ jobs:
             --retry 12 --retry-all-errors --retry-delay 2 --max-time 10)
           api=https://127.0.0.1:8443/nifi-api/flow/current-user
           [[ $("${request[@]}" -o /dev/null -w '%{http_code}' "$api") == 401 ]]
-          source deployment/env/authentication.env
+          # shellcheck source=deployment/env/authentication.env
+          source "${COGSTACK_AUTH_ENV_FILE:-deployment/env/authentication.env}"
           SINGLE_USER_CREDENTIALS_USERNAME="$NIFI_SINGLE_USER_CREDENTIALS_USERNAME" \
             SINGLE_USER_CREDENTIALS_PASSWORD="$NIFI_SINGLE_USER_CREDENTIALS_PASSWORD" \
             bash .github/scripts/helper_smoke_nifi_login.sh https://127.0.0.1:8443
@@ -117,7 +118,8 @@ jobs:
           trap 'kill "$!"' EXIT
           request=(curl -sS --noproxy '*' --cacert "$SECURITY_DIR/certificates/root/root-ca.pem"
             --retry 30 --retry-all-errors --retry-delay 3 --max-time 10)
-          source deployment/env/authentication.env
+          # shellcheck source=deployment/env/authentication.env
+          source "${COGSTACK_AUTH_ENV_FILE:-deployment/env/authentication.env}"
           "${request[@]}" -f -u "cogstack_user:$OPENSEARCH_ANALYST_PASSWORD" \
             https://127.0.0.1:8443/opensearch/_plugins/_security/authinfo |
             jq -e '.user_name == "cogstack_user"'

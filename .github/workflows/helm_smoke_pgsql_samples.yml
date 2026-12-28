@@ -57,7 +57,8 @@ jobs:
             docker cp apps/pgsql/pgsamples "${KIND_CLUSTER}-control-plane:/pgsamples"
           fi
 
-          source deployment/env/authentication.env
+          # shellcheck source=deployment/env/authentication.env
+          source "${COGSTACK_AUTH_ENV_FILE:-deployment/env/authentication.env}"
           kubectl create secret generic pgsql-auth \
             --from-literal=POSTGRES_INGEST_USER="$POSTGRES_INGEST_USER" \
             --from-literal=POSTGRES_INGEST_PASSWORD="$POSTGRES_INGEST_PASSWORD"

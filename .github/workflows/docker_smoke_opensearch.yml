@@ -45,13 +45,11 @@ jobs:
         shell: bash
         run: |
           # shellcheck source=deployment/env/authentication.env
-          source "${OPENSEARCH_AUTH_FILE:-deployment/env/authentication.env}"
-          export KIBANA_PASSWORD="${OPENSEARCH_KIBANA_PASSWORD:?}"
-          export OS_NIFI_PASSWORD="${OPENSEARCH_NIFI_PASSWORD:?}"
-          export OS_ANALYST_PASSWORD="${OPENSEARCH_ANALYST_PASSWORD:?}"
-          printf '::add-mask::%s\n' "$KIBANA_PASSWORD" "$OS_NIFI_PASSWORD" "$OS_ANALYST_PASSWORD"
+          source "${COGSTACK_AUTH_ENV_FILE:-deployment/env/authentication.env}"
+          export OPENSEARCH_ANALYST_PASSWORD
+          printf '::add-mask::%s\n' "${OPENSEARCH_KIBANA_PASSWORD:?}" \
+            "${OPENSEARCH_NIFI_PASSWORD:?}" "${OPENSEARCH_ANALYST_PASSWORD:?}"
 
-          echo "KIBANA_PASSWORD=$KIBANA_PASSWORD" >> "$GITHUB_ENV"
           request=(curl -sS --noproxy '*' --cacert "$SECURITY_DIR/certificates/root/root-ca.pem" --max-time 10)
 
           export COMPOSE_PROJECT_NAME="opensearch-$SMOKE_PROJECT_SUFFIX"
@@ -61,11 +59,11 @@ jobs:
           source apps/opensearch/env/opensearch.env
           opensearch="https://localhost:$OPENSEARCH_OUTPUT_PORT"
           printf '%s\n' '{"index":{"_id":"smoke"}}' '{"ok":true}' |
-            "${request[@]}" -f -u "nifi:$OS_NIFI_PASSWORD" -H 'Content-Type: application/x-ndjson' \
+            "${request[@]}" -f -u "nifi:$OPENSEARCH_NIFI_PASSWORD" -H 'Content-Type: application/x-ndjson' \
               --data-binary @- "$opensearch/nifi_smoke/_bulk" | jq -e '.errors == false'
-          "${request[@]}" -f -u "cogstack_user:$OS_ANALYST_PASSWORD" \
+          "${request[@]}" -f -u "cogstack_user:$OPENSEARCH_ANALYST_PASSWORD" \
             "$opensearch/nifi_smoke/_doc/smoke" | jq -e '._source.ok == true'
-          status=$("${request[@]}" -u "cogstack_user:$OS_ANALYST_PASSWORD" -o /dev/null -w '%{http_code}' \
+          status=$("${request[@]}" -u "cogstack_user:$OPENSEARCH_ANALYST_PASSWORD" -o /dev/null -w '%{http_code}' \
             -X PUT --json '{"ok":false}' "$opensearch/nifi_smoke/_doc/smoke")
           [[ "$status" == 403 ]]
 
@@ -73,10 +71,10 @@ jobs:
           COMPOSE_PROJECT_NAME="nginx-$SMOKE_PROJECT_SUFFIX" make -C apps/nginx/docker start
           source apps/nginx/env/nginx.env
           gateway="https://localhost:$NGINX_GATEWAY_PUBLIC_PORT"
-          jq -n '{username: "cogstack_user", password: env.OS_ANALYST_PASSWORD}' |
+          jq -n '{username: "cogstack_user", password: env.OPENSEARCH_ANALYST_PASSWORD}' |
             "${request[@]}" -f --retry 30 --retry-all-errors --retry-delay 3 -H 'osd-xsrf: smoke' \
               --json @- "$gateway/dashboards/auth/login" | jq -e '.username == "cogstack_user"'
-          "${request[@]}" -f -u "cogstack_user:$OS_ANALYST_PASSWORD" \
+          "${request[@]}" -f -u "cogstack_user:$OPENSEARCH_ANALYST_PASSWORD" \
             "$gateway/opensearch/nifi_smoke/_doc/smoke" | jq -e '._source.ok == true'
 
       - name: Cleanup
@@ -84,7 +82,7 @@ jobs:
         env:
           SMOKE_JOB_STATUS: ${{ job.status }}
         run: |
-          [[ -n "${KIBANA_PASSWORD:-}" ]] || exit 0
+          [[ -f "${COGSTACK_AUTH_ENV_FILE:-deployment/env/authentication.env}" ]] || exit 0
           for app in nginx opensearch-dashboards opensearch; do
             compose=(docker compose -p "$app-$SMOKE_PROJECT_SUFFIX" -f "apps/$app/docker/docker-compose.yml")
             if [[ "$SMOKE_JOB_STATUS" == failure ]]; then

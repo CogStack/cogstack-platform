@@ -4,5 +4,6 @@ include:
   - path: [docker-compose.base.yml, docker-compose.prod.yml]
     env_file:
       - ${COGSTACK_GENERAL_ENV_FILE:-../../../deployment/env/general.env}
+      - ${COGSTACK_AUTH_ENV_FILE:-../../../deployment/env/authentication.env}
       - ../../opensearch/env/opensearch.env
       - ../env/opensearch-dashboards.env

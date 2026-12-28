@@ -40,7 +40,7 @@ users and backend roles. The Helm chart links to this same policy.
 
 **Helm/k3s.** The [loader](../../../deployment/scripts/security/load_opensearch_auth.sh)
 sources `deployment/env/general.env` and `deployment/env/authentication.env`
-(or an absolute `OPENSEARCH_AUTH_FILE`). Check for exported overrides of
+(or an absolute `COGSTACK_AUTH_ENV_FILE`). Check for exported overrides of
 shell defaults without printing credentials. It requires the Dashboards password
 when creating credentials and skips optional users with empty passwords.
 
@@ -53,11 +53,11 @@ when creating credentials and skips optional users with empty passwords.
   so it reloads the Secret. For `nifi`, update the controller service instead.
 
 **Docker Compose.** The [bootstrap script](../../../apps/opensearch/security/bootstrap.sh)
-uses an admin certificate on an empty Security index. It accepts the service
-variables above with fallbacks to `KIBANA_PASSWORD`, `OS_NIFI_PASSWORD`,
-`OS_PIPELINE_PASSWORD` and `OS_ANALYST_PASSWORD`. It creates no password-based
-admin. The [default and production Dashboards container](../../../apps/opensearch-dashboards/docker/docker-compose.prod.yml)
-uses `KIBANA_PASSWORD`. Development uses bundled Security users.
+uses an admin certificate on an empty Security index. It and the
+[default and production Dashboards container](../../../apps/opensearch-dashboards/docker/docker-compose.prod.yml)
+require `OPENSEARCH_KIBANA_PASSWORD`. Bootstrap uses the optional NiFi,
+pipeline and analyst passwords above and creates no password-based admin.
+Development defaults to the bundled Security users.
 
 **Existing clusters.** Apply authorized password or policy changes through
 OpenSearch Security in Dashboards or its REST API. Keep future bootstrap

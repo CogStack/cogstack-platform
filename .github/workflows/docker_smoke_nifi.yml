@@ -54,7 +54,8 @@ jobs:
 
       - name: Build NiFi and verify login
         run: |
-          source ../../../deployment/env/authentication.env
+          # shellcheck source=deployment/env/authentication.env
+          source "${COGSTACK_AUTH_ENV_FILE:-../../../deployment/env/authentication.env}"
           export SINGLE_USER_CREDENTIALS_USERNAME="${NIFI_SINGLE_USER_CREDENTIALS_USERNAME:?}"
           export SINGLE_USER_CREDENTIALS_PASSWORD="${NIFI_SINGLE_USER_CREDENTIALS_PASSWORD:?}"
           export NIFI_SENSITIVE_PROPS_KEY

@@ -1,6 +1,1 @@
 name: opensearch-dashboards-dev
-
-services:
-  opensearch-dashboards:
-    environment:
-      KIBANA_PASSWORD: ${KIBANA_PASSWORD:-kibanaserver}
