@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.7.4](https://github.com/CogStack/cogstack-platform/compare/cogstack-jupyter-hub-v2.7.3...cogstack-jupyter-hub-v2.7.4) (2026-12-28)
+
+
+### Dependencies
+
+* **jupyter:** bump jupyterhub from 5.4.6 to 5.5.0 in /apps/jupyter-hub ([#408](https://github.com/CogStack/cogstack-platform/issues/408)) ([36c4b01](https://github.com/CogStack/cogstack-platform/commit/36c4b01cc68198fb663cf07edf5d42a447c20b64))
+
 ## [2.7.3](https://github.com/CogStack/cogstack-platform/compare/cogstack-jupyter-hub-v2.7.2...cogstack-jupyter-hub-v2.7.3) (2026-12-28)
 
 
