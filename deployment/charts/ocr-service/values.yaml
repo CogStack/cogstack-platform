@@ -10,7 +10,7 @@ image:
   # -- This sets the pull policy for images.
   pullPolicy: IfNotPresent
   # -- OCR release shared with Docker Compose.
-  tag: "1.4.0"
+  tag: "1.7.0"
 
 tmp:
   enabled: true

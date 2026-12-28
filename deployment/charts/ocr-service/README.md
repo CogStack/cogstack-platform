@@ -85,10 +85,10 @@ before migrating text-only clients.
 | fullnameOverride | string | `""` |  |
 | hostAliases | list | `[]` | Host aliases for the pod |
 | httpRoute | object | `{"annotations":{},"enabled":false,"hostnames":["chart-example.local"],"parentRefs":[{"name":"gateway","sectionName":"http"}],"rules":[{"matches":[{"path":{"type":"PathPrefix","value":"/headers"}}]}]}` | Expose the service via gateway-api HTTPRoute Requires Gateway API resources and suitable controller installed within the cluster (see: https://gateway-api.sigs.k8s.io/guides/) |
-| image | object | `{"pullPolicy":"IfNotPresent","repository":"cogstacksystems/ocr-service","tag":"1.4.0"}` | This sets the container image more information can be found here: https://kubernetes.io/docs/concepts/containers/images/ |
+| image | object | `{"pullPolicy":"IfNotPresent","repository":"cogstacksystems/ocr-service","tag":"1.7.0"}` | This sets the container image more information can be found here: https://kubernetes.io/docs/concepts/containers/images/ |
 | image.pullPolicy | string | `"IfNotPresent"` | This sets the pull policy for images. |
 | image.repository | string | `"cogstacksystems/ocr-service"` | Image repository for the OCR service container |
-| image.tag | string | `"1.4.0"` | OCR release shared with Docker Compose. |
+| image.tag | string | `"1.7.0"` | OCR release shared with Docker Compose. |
 | imagePullSecrets | list | `[]` | This is for the secrets for pulling an image from a private repository more information can be found here: https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/ |
 | ingress.annotations | object | `{}` |  |
 | ingress.className | string | `""` |  |

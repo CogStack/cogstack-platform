@@ -154,6 +154,19 @@ jobs:
               for key, value in outputs.items():
                   print(f"{key}={value}", file=output)
 
+      - name: Check OCR image versions against the shared default
+        if: contains(steps.charts.outputs.lint, 'deployment/charts/ocr-service')
+        run: |
+          unset OCR_SERVICE_IMAGE_RELEASE_VERSION
+          source ../env/ocr-service.env
+          version=${OCR_SERVICE_IMAGE_RELEASE_VERSION:?}
+          app_version=$(yq -r '.appVersion' ocr-service/Chart.yaml)
+          image_tag=$(yq -r '.image.tag' ocr-service/values.yaml)
+          if [[ $app_version != "$version" || $image_tag != "$version" ]]; then
+            echo "::error::OCR image versions differ (env=$version, appVersion=$app_version, image.tag=$image_tag)"
+            exit 1
+          fi
+
       - name: Build dependencies and lint selected charts
         if: steps.charts.outputs.lint != ''
         working-directory: .
