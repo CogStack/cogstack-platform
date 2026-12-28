@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.1](https://github.com/CogStack/cogstack-platform/compare/helm-charts/ocr-service-v0.7.0...helm-charts/ocr-service-v0.7.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* ocr-service align Compose and Helm image versions and prevent drift. ([fd64a95](https://github.com/CogStack/cogstack-platform/commit/fd64a95d1e032c079ab75c932cc51e2f4cad6df3))
+
 ## [0.7.0](https://github.com/CogStack/cogstack-platform/compare/helm-charts/ocr-service-v0.6.0...helm-charts/ocr-service-v0.7.0) (2026-12-26)
 
 
