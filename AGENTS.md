@@ -19,6 +19,9 @@ unrelated code alone.
 
 ## Reviewing improvements
 
+Target the current deployment configuration. Do not add or retain code solely
+for backward compatibility with earlier deployments.
+
 1. Assess the implementation against its intended purpose, agreed requirements,
    applicable repository conventions and relevant constraints.
 2. For each proposed change, identify the concrete problem or unmet requirement,
