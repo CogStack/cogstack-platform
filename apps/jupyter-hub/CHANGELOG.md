@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.7.3](https://github.com/CogStack/cogstack-platform/compare/cogstack-jupyter-hub-v2.7.2...cogstack-jupyter-hub-v2.7.3) (2026-12-28)
+
+
+### Dependencies
+
+* **jupyter:** bump filelock from 3.29.0 to 4.3.0 in /apps/jupyter-hub ([#405](https://github.com/CogStack/cogstack-platform/issues/405)) ([58e2ed2](https://github.com/CogStack/cogstack-platform/commit/58e2ed2ae3b1318f416a30e998672a33b4f95713))
+
 ## [2.7.2](https://github.com/CogStack/cogstack-platform/compare/cogstack-jupyter-hub-v2.7.1...cogstack-jupyter-hub-v2.7.2) (2026-12-26)
 
 
