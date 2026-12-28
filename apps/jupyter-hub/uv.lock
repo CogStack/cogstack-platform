@@ -2088,7 +2088,7 @@ wheels = [
 
 [[package]]
 name = "jupyterhub"
-version = "5.4.6"
+version = "5.5.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "alembic" },
@@ -2108,9 +2108,9 @@ dependencies = [
     { name = "tornado" },
     { name = "traitlets" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/96/47/6e2ce0d9f72d5dda96e7543e42aac78f5ac329b8caa40b39a3549f073909/jupyterhub-5.4.6.tar.gz", hash = "sha256:a7cbb7f97566f97cf339a94589b14b4d7974af25681449a04e4234d6c2c58c00", size = 18145445, upload-time = "2026-05-05T23:05:00.129Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f7/a7/1a02fb90161d71c3b8b7cedb434747973de9c0173527c72d2b8ca2923f88/jupyterhub-5.5.0.tar.gz", hash = "sha256:9b61bcb8175d6c6246f798581cdcac512759865bf53698f7832416f51735d0be", size = 18152661, upload-time = "2026-06-10T21:12:39.668Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/6a/4b/4e0ef6eddcc8db0b66f929d9f2677bb859c38335dafbbdc3da4b28797fe4/jupyterhub-5.4.6-py3-none-any.whl", hash = "sha256:1648d3b6fe57efaf206ff27376dea52901877faa50a86c3dec13ccc08d9597e8", size = 14145931, upload-time = "2026-05-05T23:04:56.245Z" },
+    { url = "https://files.pythonhosted.org/packages/ed/6f/01600881e9e6acf27b7c1c7132d0fc945078a906080ec1758dc24f479132/jupyterhub-5.5.0-py3-none-any.whl", hash = "sha256:2e38d1767742d41911cfc2160cad485eae2698f98ed291308c7d3be090c757a0", size = 14148977, upload-time = "2026-06-10T21:12:35.902Z" },
 ]
 
 [[package]]
