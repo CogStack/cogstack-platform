@@ -637,7 +637,7 @@ wheels = [
 
 [[package]]
 name = "ocr-service"
-version = "1.7.0"
+version = "1.7.1"
 source = { virtual = "." }
 dependencies = [
     { name = "a2wsgi" },
