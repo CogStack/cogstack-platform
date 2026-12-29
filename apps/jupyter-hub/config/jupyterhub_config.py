@@ -49,8 +49,7 @@ else:
     # The IP address or hostname of the JupyterHub container in the Docker network
     HUB_CONTAINER_IP_OR_NAME = os.environ.get("JUPYTER_HUB_DOCKER_CONTAINER_NAME", "cogstack-jupyter-hub")
 
-    # The timeout in seconds after which the idle notebook container will be shutdown - 7 days
-    NOTEBOOK_IDLE_TIMEOUT = int(os.environ.get("DOCKER_NOTEBOOK_IDLE_TIMEOUT", str(7 * 24 * 60 * 60)))
+    NOTEBOOK_IDLE_TIMEOUT = int(os.environ["JUPYTER_HUB_NOTEBOOK_IDLE_TIMEOUT"])
 
     SELECT_NOTEBOOK_IMAGE_ALLOWED = str(os.environ.get("JUPYTERHUB_DOCKER_SELECT_NOTEBOOK_IMAGE_ALLOWED", "false")).lower()
 
@@ -313,6 +312,7 @@ else:
                 sys.executable,
                 "-m", "jupyterhub_idle_culler",
                 f"--timeout={NOTEBOOK_IDLE_TIMEOUT}",
+                f"--cull-every={os.environ['JUPYTER_HUB_NOTEBOOK_CULL_INTERVAL']}",
                 "--url=http://127.0.0.1:8081/hub/api",
             ],
         })
@@ -372,7 +372,7 @@ else:
     #  Once a server has successfully been spawned, this is the amount of time we
     #  wait before assuming that the server is unable to accept connections.
     #  Default: 30
-    c.Spawner.http_timeout = 720
+    c.Spawner.http_timeout = int(os.environ["JUPYTER_HUB_HTTP_TIMEOUT"])
 
     # Timeout (in seconds) before giving up on starting of single-user server.
     #
@@ -381,7 +381,7 @@ else:
     #  takes longer than this. start should return when the server process is started
     #  and its location is known.
     #  Default: 60
-    c.Spawner.start_timeout = 720
+    c.Spawner.start_timeout = int(os.environ["JUPYTER_HUB_SPAWN_TIMEOUT"])
 
 
     #------------------------------------------------------------------------------

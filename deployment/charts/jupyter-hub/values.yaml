@@ -49,9 +49,8 @@ jupyterhub:
         scope: [openid, profile, email, groups]
 
       KubeSpawner:
-        # Give 5 minutes to start the container, which includes pulling the image.
-        start_timeout: 300
-        http_timeout: 120
+        start_timeout: 720
+        http_timeout: 720
         notebook_dir: /home/jovyan/work
 
       Spawner:
@@ -132,9 +131,9 @@ jupyterhub:
           mountPath: /home/jovyan/work/examples
           readOnly: true
   cull:
-    # -- Enable culling of user pods
-    # @default -- false, so pods stay running indefinitely
-    enabled: false
+    enabled: true
+    timeout: 604800
+    every: 600
   scheduling:
     corePods:
       nodeAffinity:

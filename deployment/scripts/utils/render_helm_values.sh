@@ -108,6 +108,9 @@ case "$service" in
         export OPENSEARCH_K3S_NODE_AFFINITY
         ;;
     jupyter-hub)
+        # The upstream chart ignores a zero timeout, so disable its culler explicitly.
+        export JUPYTER_HUB_CULL_ENABLED=false
+        if [ "$JUPYTER_HUB_NOTEBOOK_IDLE_TIMEOUT" -gt 0 ]; then export JUPYTER_HUB_CULL_ENABLED=true; fi
         # KubeSpawner takes a list of terms. The core deployments take a pod spec.
         JUPYTER_HUB_K3S_USER_TERMS=$(jq -c '
             .nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms // []
