@@ -13,8 +13,8 @@ jupyterhub:
         cpu: "1"
         memory: "1Gi"
     image:
-      name: "cogstacksystems/jupyter-hub"
-      tag: "2.7.2"
+      name: cogstacksystems/jupyter-hub
+      tag: "2.7.4"
       pullPolicy: IfNotPresent
 
     extraEnv:
@@ -80,8 +80,8 @@ jupyterhub:
     extraNodeAffinity:
       required: []
     image:
-      name: "cogstacksystems/jupyter-singleuser"
-      tag: "2.7.2"
+      name: cogstacksystems/jupyter-singleuser
+      tag: "2.7.4"
       pullPolicy: IfNotPresent
     extraEnv:
       JUPYTER_ALLOW_ROOT: "true"
