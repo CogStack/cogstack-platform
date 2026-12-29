@@ -13,12 +13,12 @@ jupyterhub:
         cpu: "1"
         memory: "1Gi"
     image:
-      name: cogstacksystems/jupyter-hub
+      name: "cogstacksystems/jupyter-hub"
       tag: "2.7.4"
       pullPolicy: IfNotPresent
 
     extraEnv:
-      JUPYTER_HUB_IMAGE_RELEASE_VERSION: "2.7.2"
+      JUPYTER_HUB_IMAGE_RELEASE_VERSION: "2.7.4"
       JUPYTERHUB_DOCKER_SELECT_NOTEBOOK_IMAGE_ALLOWED: "false"
       JUPYTERHUB_DOCKER_ENABLE_GPU_SUPPORT: "false"
       JUPYTER_HUB_SINGLEUSER_RESOURCE_ALLOCATION_USER_CPU_LIMIT: "2"
@@ -80,7 +80,7 @@ jupyterhub:
     extraNodeAffinity:
       required: []
     image:
-      name: cogstacksystems/jupyter-singleuser
+      name: "cogstacksystems/jupyter-singleuser"
       tag: "2.7.4"
       pullPolicy: IfNotPresent
     extraEnv:
