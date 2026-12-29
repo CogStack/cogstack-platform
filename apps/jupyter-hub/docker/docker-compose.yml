@@ -4,4 +4,5 @@ include:
   - path: docker-compose.base.yml
     env_file:
       - ${COGSTACK_GENERAL_ENV_FILE:-../../../deployment/env/general.env}
+      - ${COGSTACK_AUTH_ENV_FILE:-../../../deployment/env/authentication.env}
       - ${COGSTACK_JUPYTER_HUB_ENV_FILE:-../env/jupyter-hub.env}

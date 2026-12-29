@@ -8,14 +8,8 @@ import dockerspawner
 import traceback
 import logging
 #import traitlets
-from jupyterhub.auth import LocalAuthenticator
-from nativeauthenticator import NativeAuthenticator
 from traitlets.config import Config
 from oauthenticator.generic import GenericOAuthenticator
-
-
-class LocalNativeAuthenticator(NativeAuthenticator, LocalAuthenticator):
-    pass
 
 
 DOCKER_NOTEBOOK_IMAGE = os.getenv("JUPYTER_HUB_SINGLEUSER_DOCKER_NOTEBOOK_IMAGE",
@@ -41,7 +35,7 @@ SELECT_NOTEBOOK_IMAGE_ALLOWED = str(os.environ.get("JUPYTERHUB_DOCKER_SELECT_NOT
 
 RUN_IN_DEBUG_MODE = str(os.environ.get("JUPYTERHUB_DOCKER_NOTEBOOK_DEBUG_MODE", "false")).lower()
 
-ENABLE_OIDC_AUTH = str(os.environ.get("JUPYTERHUB_DOCKER_ENABLE_OIDC_AUTH", "false")).lower()
+ENABLE_OIDC_AUTH = os.environ["JUPYTERHUB_ENABLE_OIDC_AUTH"]
 
 # Explicitly set notebook directory because we"ll be mounting a host volume to
 # it.  Most jupyter/docker-stacks *-notebook images run the Notebook server as
@@ -167,25 +161,11 @@ c.Spawner.pre_spawn_hook = pre_spawn_hook
 #  spawn hook is better
 #c.Spawner.environment = ENV_PROXIES
 
-# AUTHENTICATION
-#c.Authenticator.allowed_users = {"admin"}
-c.Authenticator.admin_users = admin = {"admin"}
-
-# By default all users that make sign up on Native Authenticator
-# need an admin approval so they can actually log in the system.
-c.Authenticator.open_signup = False
-
 c.NotebookApp.allow_root = False
 
-c.LocalAuthenticator.create_system_users = True
-c.SystemdSpawner.dynamic_users = True
-c.PAMAuthenticator.admin_groups = {"wheel"}
-c.Authenticator.allowed_users = whitelist = set()
-
-#c.Authenticator.manage_groups = True
-#c.Authenticator.allow_all = True
-
-# Get active users
+# Local accounts and team memberships
+admin = {"admin"}
+whitelist = set()
 userlist_path = "/srv/jupyterhub/userlist"
 teamlist_path = "/srv/jupyterhub/teamlist"
 
@@ -276,54 +256,35 @@ c.DockerSpawner.environment = {
 
 c.DockerSpawner.environment.update(ENV_PROXIES)
 
-# Alternative, use: "nativeauthenticator.NativeAuthenticator"
-#c.JupyterHub.authenticator_class = LocalNativeAuthenticator
-
 if ENABLE_OIDC_AUTH == "true":
-    # Use Generic OAuth with Keycloak
+    if not os.environ.get("JUPYTERHUB_OAUTH_CLIENT_ID") or not os.environ.get("JUPYTERHUB_OAUTH_CLIENT_SECRET"):
+        raise ValueError("Keycloak requires JUPYTERHUB_OAUTH_CLIENT_ID and JUPYTERHUB_OAUTH_CLIENT_SECRET")
+
     c.JupyterHub.authenticator_class = GenericOAuthenticator
-
-    # Automatically redirect to OAuth provider (skip login button)
     c.Authenticator.auto_login = True
+    c.GenericOAuthenticator.client_id = os.environ["JUPYTERHUB_OAUTH_CLIENT_ID"]
+    c.GenericOAuthenticator.client_secret = os.environ["JUPYTERHUB_OAUTH_CLIENT_SECRET"]
+    c.GenericOAuthenticator.oauth_callback_url = os.environ["JUPYTERHUB_OAUTH_CALLBACK_URL"]
 
-    # Keycloak configuration
-    c.GenericOAuthenticator.client_id = os.environ.get("JUPYTERHUB_OAUTH_CLIENT_ID", "cogstack-jupyterhub")
-    c.GenericOAuthenticator.client_secret = os.environ.get("JUPYTERHUB_OAUTH_CLIENT_SECRET", "")
-    c.GenericOAuthenticator.oauth_callback_url = os.environ.get(
-        "JUPYTERHUB_OAUTH_CALLBACK_URL",
-        "https://jupyter.localhost:8888/hub/oauth_callback"
-    )
-
-    # Keycloak endpoints
-    # Browser-accessible URL
-    keycloak_url_public = os.environ.get("JUPYTERHUB_KEYCLOAK_URL_PUBLIC", "http://keycloak.cogstack.localhost")
-    # Internal container URL (for backend token exchange)
-    keycloak_url_internal = os.environ.get("JUPYTERHUB_KEYCLOAK_URL_INTERNAL", "http://keycloak:8080")
-    realm = os.environ.get("JUPYTERHUB_KEYCLOAK_REALM", "cogstack-realm")
-
-    # authorize_url is accessed by the browser, so use public URL
-    c.GenericOAuthenticator.authorize_url = f"{keycloak_url_public}/realms/{realm}/protocol/openid-connect/auth"
-    # token_url and userdata_url are accessed by JupyterHub backend, so use internal URL
-    c.GenericOAuthenticator.token_url = f"{keycloak_url_internal}/realms/{realm}/protocol/openid-connect/token"
-    c.GenericOAuthenticator.userdata_url = f"{keycloak_url_internal}/realms/{realm}/protocol/openid-connect/userinfo"
-
+    public_url = os.environ["JUPYTERHUB_KEYCLOAK_URL_PUBLIC"]
+    internal_url = os.environ["JUPYTERHUB_KEYCLOAK_URL_INTERNAL"]
+    path = f"/realms/{os.environ['JUPYTERHUB_KEYCLOAK_REALM']}/protocol/openid-connect"
+    c.GenericOAuthenticator.authorize_url = f"{public_url}{path}/auth"
+    c.GenericOAuthenticator.token_url = f"{internal_url}{path}/token"
+    c.GenericOAuthenticator.userdata_url = f"{internal_url}{path}/userinfo"
     c.GenericOAuthenticator.username_claim = "preferred_username"
-
-    # Require users to be in specific Keycloak groups
     c.GenericOAuthenticator.manage_groups = True
-    c.GenericOAuthenticator.allowed_groups = ["jupyterhub-users", "juypterhub-admins"]
-    c.GenericOAuthenticator.claim_groups_key = "groups"
-
-    # Map Keycloak roles to JupyterHub admin
+    c.GenericOAuthenticator.allowed_groups = ["jupyterhub-users", "jupyterhub-admins"]
+    c.GenericOAuthenticator.auth_state_groups_key = "oauth_user.groups"
     c.GenericOAuthenticator.admin_groups = ["jupyterhub-admins"]
-
     c.GenericOAuthenticator.scope = ["openid", "profile", "email", "groups"]
-
-    # Allow all authenticated users (or restrict with allowed_groups above)
-    # c.GenericOAuthenticator.allow_all = True
-else:
-    c.FirstUseAuthenticator.create_users = True
+elif ENABLE_OIDC_AUTH == "false":
     c.JupyterHub.authenticator_class = "firstuseauthenticator.FirstUseAuthenticator"
+    c.FirstUseAuthenticator.dbm_path = "/srv/jupyterhub/passwords.dbm"
+    c.Authenticator.admin_users = admin
+    c.Authenticator.allowed_users = whitelist
+else:
+    raise ValueError("JUPYTERHUB_ENABLE_OIDC_AUTH must be true or false")
 
 # User containers will access hub by container name on the Docker network
 c.JupyterHub.bind_url = "http://0.0.0.0:8000"

@@ -61,12 +61,27 @@ case "$chart_name" in
         cp -R "$chart" "$build_dir/"
         chart="$build_dir/$chart_name"
         chmod -R u+w "$chart"
-        # shellcheck source=../../env/authentication.env
-        . "$auth_env_file"
-        JUPYTERHUB_DUMMY_AUTH_PASSWORD="$JUPYTERHUB_DUMMY_AUTH_PASSWORD" \
-            jq -n '.jupyterhub.hub.config.DummyAuthenticator.password = env.JUPYTERHUB_DUMMY_AUTH_PASSWORD' \
-            > "$build_dir/authentication.json"
-        args+=(-f "$build_dir/authentication.json")
+        . ./env/jupyter-hub.env
+        if [[ "$JUPYTERHUB_ENABLE_OIDC_AUTH" == true ]]; then
+            (
+                # shellcheck source=../../env/authentication.env
+                . "$auth_env_file"
+                JUPYTERHUB_OAUTH_CLIENT_ID="${JUPYTERHUB_OAUTH_CLIENT_ID:?}" \
+                JUPYTERHUB_OAUTH_CLIENT_SECRET="${JUPYTERHUB_OAUTH_CLIENT_SECRET:?}" \
+                jq -n '.jupyterhub.hub.config = {
+                    JupyterHub: {authenticator_class: "oauthenticator.generic.GenericOAuthenticator"},
+                    Authenticator: {auto_login: true, allowed_users: [], admin_users: []},
+                    GenericOAuthenticator: {
+                        client_id: env.JUPYTERHUB_OAUTH_CLIENT_ID,
+                        client_secret: env.JUPYTERHUB_OAUTH_CLIENT_SECRET
+                    }
+                }'
+            ) > "$build_dir/authentication.json"
+            args+=(-f "$build_dir/authentication.json")
+        elif [[ "$JUPYTERHUB_ENABLE_OIDC_AUTH" != false ]]; then
+            echo "JUPYTERHUB_ENABLE_OIDC_AUTH must be true or false" >&2
+            exit 1
+        fi
         helm repo add jupyterhub https://hub.jupyter.org/helm-chart/
         helm dependency build "$chart"
         ;;
