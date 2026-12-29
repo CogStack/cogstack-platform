@@ -31,8 +31,8 @@ services:
       NIFI_REMOTE_INPUT_SOCKET_PORT: ${NIFI_REMOTE_INPUT_SOCKET_PORT:-${NIFI_INPUT_SOCKET_PORT:-10000}}
       # Optional environment variables used by the PostgreSQL example flows.
       POSTGRES_SAMPLES_JDBC_URL:
-      POSTGRES_INGEST_USER_SAMPLES:
-      POSTGRES_INGEST_PASSWORD_SAMPLES:
+      POSTGRES_INGEST_USER:
+      POSTGRES_INGEST_PASSWORD:
       PYTHONPATH: ${NIFI_PYTHONPATH:-/opt/nifi/nifi-current/python/framework}
     ulimits:
       nofile:

@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 from typing import Any
 
@@ -8,9 +9,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class DatabaseConfig(BaseSettings):
     model_config = SettingsConfigDict(
         env_prefix="DATABASE_",
-        env_file=[Path(__file__).resolve().parents[3] / "deploy" / "database.env",
-            Path(__file__).resolve().parents[3] / "security" / "env" / "users_database.env",
-        ],
+        env_file=os.getenv("COGSTACK_AUTH_ENV_FILE")
+        or Path(__file__).resolve().parents[4] / "deployment/env/authentication.env",
         extra="ignore",
         env_ignore_empty=True,
         populate_by_name=True
@@ -21,12 +21,8 @@ class DatabaseConfig(BaseSettings):
 
     database_name : str = Field(default="db_samples", validation_alias=AliasChoices(
         "POSTGRES_SAMPLES_DB_NAME", "DB", "DB_NAME"))
-    username: str = Field(default="cogstack_samples", validation_alias=AliasChoices(
-        "POSTGRES_INGEST_USER_SAMPLES", "POSTGRES_USER_SAMPLES", "POSTGRES_USER"))
-    password: SecretStr = Field(validation_alias=AliasChoices("POSTGRES_INGEST_PASSWORD_SAMPLES",
-                                                              "POSTGRES_PASSWORD_SAMPLES",
-                                                              "password",
-                                                              "POSTGRES_PASSWORD"))
+    username: str = Field(validation_alias="POSTGRES_INGEST_USER")
+    password: SecretStr = Field(validation_alias="POSTGRES_INGEST_PASSWORD")
     timeout: PositiveInt = Field(default=60, validation_alias=AliasChoices("TIMEOUT"))
 
     def get_field_values_kwargs(self) -> dict[str, Any]:
