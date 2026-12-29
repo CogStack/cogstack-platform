@@ -15,6 +15,7 @@ on:
       - "apps/opensearch/config/opensearch.yml"
       - "apps/opensearch/security/**"
       - "apps/pgsql/docker/init/**"
+      - "apps/pgsql/docker/runtime/**"
       - ".github/linters/ct.yaml"
       - ".github/scripts/helper_helm_build_dependencies.py"
       - ".github/workflows/build_helm_charts.yml"
@@ -134,7 +135,7 @@ jobs:
                   ],
                   "opensearch": ["apps/opensearch/config/opensearch.yml", "apps/opensearch/security"],
                   "opensearch-dashboards": ["apps/opensearch/env/opensearch.env"],
-                  "pgsql": ["apps/pgsql/docker/init"],
+                  "pgsql": ["apps/pgsql/docker/init", "apps/pgsql/docker/runtime"],
               }
               for service in placement_charts:
                   extra_inputs.setdefault(service, []).extend([

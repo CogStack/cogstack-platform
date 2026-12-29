@@ -18,6 +18,8 @@ spec:
       app.kubernetes.io/instance: {{ .Release.Name | quote }}
   template:
     metadata:
+      annotations:
+        checksum/runtime: {{ include (print $.Template.BasePath "/runtime.yaml") . | sha256sum }}
       labels:
         app.kubernetes.io/name: pgsql
         app.kubernetes.io/instance: {{ .Release.Name | quote }}
@@ -29,10 +31,16 @@ spec:
       containers:
         - name: postgres
           image: {{ .Values.image | quote }}
+          command: [/bin/bash, /run/pg-runtime/start.sh]
+          args: [postgres]
           ports:
             - name: postgres
               containerPort: 5432
           env:
+            {{- if .Values.tls.enabled }}
+            - name: POSTGRES_TLS
+              value: "1"
+            {{- end }}
             - name: POSTGRES_DB
               value: {{ .Values.database | quote }}
             - name: POSTGRES_INGEST_USER
@@ -66,6 +74,18 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /var/lib/postgresql
+            - name: shm
+              mountPath: /dev/shm
+            - name: runtime
+              mountPath: /run/pg-runtime
+              readOnly: true
+            {{- if .Values.tls.enabled }}
+            - name: tls-input
+              mountPath: /run/pg-tls-input
+              readOnly: true
+            - name: tls
+              mountPath: /run/pg-tls
+            {{- end }}
             - name: init
               mountPath: /docker-entrypoint-initdb.d
               readOnly: true
@@ -75,6 +95,22 @@ spec:
               readOnly: true
             {{- end }}
       volumes:
+        - name: shm
+          emptyDir:
+            medium: Memory
+            sizeLimit: {{ .Values.shmSize | quote }}
+        - name: runtime
+          configMap:
+            name: {{ printf "%s-runtime" .Values.name | quote }}
+        {{- if .Values.tls.enabled }}
+        - name: tls-input
+          secret:
+            secretName: {{ .Values.tls.secretName | quote }}
+            defaultMode: 0400
+        - name: tls
+          emptyDir:
+            medium: Memory
+        {{- end }}
         - name: init
           configMap:
             name: {{ printf "%s-init" .Values.name | quote }}

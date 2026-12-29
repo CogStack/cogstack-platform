@@ -8,9 +8,12 @@ on:
       - 'deployment/charts/pgsql/**'
       - 'deployment/env/pgsql.env'
       - 'deployment/env/authentication.env'
+      - 'deployment/env/certificates.env'
       - 'deployment/env/general.env'
       - 'deployment/Makefile'
       - 'deployment/make/**'
+      - 'deployment/scripts/security/**'
+      - 'deployment/security/templates/**'
       - 'deployment/scripts/utils/helm_install.sh'
       - 'deployment/scripts/utils/render_helm_values.sh'
       - '.github/actions/setup-helm-smoke/**'
@@ -45,6 +48,10 @@ jobs:
         id: cluster
         with:
           cluster-name: ${{ env.KIND_CLUSTER }}
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
 
       - name: Install PostgreSQL and verify the sample flag
         shell: bash
@@ -57,15 +64,16 @@ jobs:
             docker cp apps/pgsql/pgsamples "${KIND_CLUSTER}-control-plane:/pgsamples"
           fi
 
-          # shellcheck source=deployment/env/authentication.env
-          source "${COGSTACK_AUTH_ENV_FILE:-deployment/env/authentication.env}"
-          kubectl create secret generic pgsql-auth \
-            --from-literal=POSTGRES_INGEST_USER="$POSTGRES_INGEST_USER" \
-            --from-literal=POSTGRES_INGEST_PASSWORD="$POSTGRES_INGEST_PASSWORD"
+          SECURITY_DIR=$(mktemp -d "$RUNNER_TEMP/pgsql-smoke.XXXXXX")
+          export SECURITY_DIR
+          make -C deployment -j1 certs-root certs-pgsql
+          make -C deployment k3s-load-certs pgsql
+          make -C deployment k3s-load-auth pgsql
           make -C deployment helm-values pgsql
           make -C deployment install pgsql HELM_TIMEOUT=5m
 
-          kubectl exec -i cogstack-databank-pgsql-0 -- \
+          kubectl exec -i cogstack-databank-pgsql-0 -- env PGHOST=cogstack-databank-pgsql \
+            PGSSLMODE=verify-full PGSSLROOTCERT=/run/pg-tls-input/root-ca.pem \
             sh -s -- "$POSTGRES_SAMPLES_INGEST" < .github/scripts/helper_smoke_pgsql_samples.sh
 
       - name: Show Kubernetes diagnostics on failure

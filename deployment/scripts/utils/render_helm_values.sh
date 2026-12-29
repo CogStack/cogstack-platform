@@ -74,6 +74,10 @@ affinity=$(render_affinity "$prefix" "$minimum_hosts")
 export "${prefix}_K3S_AFFINITY=$affinity"
 
 case "$service" in
+    pgsql)
+        # PostgreSQL uses an empty value to disable TLS in Compose.
+        if [[ -n "$POSTGRES_TLS" ]]; then POSTGRES_TLS=true; else POSTGRES_TLS=false; fi
+        ;;
     medcat-service)
         MEDCAT_SERVICE_LOCAL_MODELS_PATH_YAML=$(jq -n '$ENV.MEDCAT_SERVICE_LOCAL_MODELS_PATH // ""')
         export MEDCAT_SERVICE_LOCAL_MODELS_PATH_YAML
@@ -144,7 +148,7 @@ variables=$(envsubst --variables "$(cat "$template")")
 for name in $variables; do
     if [ "$name" = OPENSEARCH_K3S_STORAGE_CLASS ]; then continue; fi
     value="${!name:?Set $name in $env_file before rendering}"
-    if [[ "$name" =~ (_RAM(_MIN|_MAX)?|_TMPFS_SIZE)$ && "$value" =~ ^([0-9]+([.][0-9]+)?)([kmgtp])[bB]?$ ]]; then
+    if [[ "$name" =~ (_RAM(_MIN|_MAX)?|_TMPFS_SIZE|_SHM_SIZE)$ && "$value" =~ ^([0-9]+([.][0-9]+)?)([kmgtp])[bB]?$ ]]; then
         unit=$(printf '%s' "${BASH_REMATCH[3]}" | tr kmgtp KMGTP)
         export "$name=${BASH_REMATCH[1]}${unit}i"
     fi

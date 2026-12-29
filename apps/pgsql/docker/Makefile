@@ -5,7 +5,6 @@ UP_FLAGS := --wait
 EXTRA_TARGETS := cert
 
 EXTRA_ENV_FILES = --env-file "$(AUTH_ENV_FILE)"
-CHECK_ENV := POSTGRES_INGEST_PASSWORD="$${POSTGRES_INGEST_PASSWORD:-check-config-placeholder}"
 
 include ../../make/docker.mk
 
