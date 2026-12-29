@@ -5,7 +5,11 @@ CHECK_ENV := MEDCAT_TRAINER_DB_PASSWORD=check-config
 TLS_FILES := root/root-ca.pem
 COMPOSE_MODES := prod
 UP_FLAGS := --wait
+EXTRA_TARGETS := provision-db
 
 include ../../make/docker.mk
 
-start-prod: check-tls
+start start-prod: provision-db
+
+provision-db: check-tls ## Create or verify the Trainer database on the running PostgreSQL service
+	@bash ../../../deployment/scripts/security/provision_medcat_trainer_db.sh docker

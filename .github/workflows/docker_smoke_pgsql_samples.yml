@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths: &paths
       - 'apps/make/docker.mk'
+      - 'apps/medcat-trainer/docker/Makefile'
+      - 'apps/medcat-trainer/env/medcat-trainer.env'
       - 'apps/pgsql/**'
       - 'deployment/Makefile'
       - 'deployment/make/**'
@@ -57,6 +59,13 @@ jobs:
             -e PGSSLMODE=verify-full -e PGSSLROOTCERT=/run/pg-tls-input/root-ca.pem \
             cogstack-databank-pgsql sh -s -- "$POSTGRES_SAMPLES_INGEST" \
             < "$GITHUB_WORKSPACE/.github/scripts/helper_smoke_pgsql_samples.sh"
+
+      - name: Create and recheck the separate Trainer database
+        run: |
+          MEDCAT_TRAINER_DB_PASSWORD=$(openssl rand -hex 24)
+          export MEDCAT_TRAINER_DB_PASSWORD
+          make -C ../../medcat-trainer/docker provision-db
+          make -C ../../medcat-trainer/docker provision-db
 
       - name: Show PostgreSQL logs
         if: failure()

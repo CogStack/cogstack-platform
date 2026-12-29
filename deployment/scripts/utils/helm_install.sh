@@ -33,16 +33,27 @@ case "$chart_name" in
         secret=medcat-trainer-auth
         admin_keys=(MCTRAINER_BOOTSTRAP_ADMIN_{USERNAME,EMAIL,PASSWORD})
         if [ -z "${MCTRAINER_BOOTSTRAP_ADMIN_PASSWORD:-}" ]; then
-            kubectl -n "$namespace" get secret "$secret" -o json | jq -e '
-                .data | (.MEDCAT_TRAINER_DB_USER | length) > 0 and (.MEDCAT_TRAINER_DB_PASSWORD | length) > 0
-                or error("The existing medcat-trainer-auth Secret needs Trainer database credentials")
-            ' >/dev/null
+            trainer_auth=$(kubectl -n "$namespace" get secret "$secret" -o json)
+            MEDCAT_TRAINER_DB_USER=$(jq -r '.data.MEDCAT_TRAINER_DB_USER // "" | @base64d' <<< "$trainer_auth")
+            MEDCAT_TRAINER_DB_PASSWORD=$(jq -r '.data.MEDCAT_TRAINER_DB_PASSWORD // "" | @base64d' <<< "$trainer_auth")
         elif [ "$MCTRAINER_BOOTSTRAP_ADMIN_PASSWORD" = admin ]; then
             printf '%s\n' 'Choose a Trainer bootstrap password other than the factory default.' >&2
             exit 1
-        else
-            : "${MEDCAT_TRAINER_DB_USER:?}" "${MEDCAT_TRAINER_DB_PASSWORD:?}"
-            export "${admin_keys[@]}" MEDCAT_TRAINER_DB_USER MEDCAT_TRAINER_DB_PASSWORD
+        fi
+        : "${MEDCAT_TRAINER_DB_USER:?}" "${MEDCAT_TRAINER_DB_PASSWORD:?}"
+        export MEDCAT_TRAINER_DB_USER MEDCAT_TRAINER_DB_PASSWORD
+        # Provision against the same values as the release, including stdin overrides.
+        if [[ ${HELM_VALUES:-} == - ]]; then
+            HELM_VALUES=$(mktemp)
+            trap 'rm -f -- "$HELM_VALUES"' EXIT
+            cat > "$HELM_VALUES"
+        fi
+        helm template "$release" "$chart" -n "$namespace" ${HELM_VALUES:+-f "$HELM_VALUES"} \
+            --show-only templates/medcat-trainer-env-configmap.yaml |
+            kubectl create --dry-run=client -f - -o json |
+            bash scripts/security/provision_medcat_trainer_db.sh k3s "$namespace"
+        if [ -n "${MCTRAINER_BOOTSTRAP_ADMIN_PASSWORD:-}" ]; then
+            export "${admin_keys[@]}"
             jq -n --arg name "$secret" '{
                 apiVersion: "v1", kind: "Secret", type: "Opaque", metadata: {name: $name},
                 data: (env | {
