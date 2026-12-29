@@ -3,12 +3,6 @@
   (dict "name" "api-media" "size" $persistence.media.size)
   (dict "name" "api-static" "size" $persistence.static.size)
 -}}
-{{- if eq .Values.DB_ENGINE "sqlite3" -}}
-  {{- $claims = concat $claims (list
-    (dict "name" "api-db" "size" $persistence.sqlite.size)
-    (dict "name" "api-db-backup" "size" $persistence.sqlite.backupDbSize)
-  ) -}}
-{{- end -}}
 {{- range $claim := $claims }}
 ---
 apiVersion: v1

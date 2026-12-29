@@ -21,7 +21,6 @@ spec:
       {{- end }}
         checksum/medcat-trainer-configmap: {{ include (print $.Template.BasePath "/medcat-trainer-configmap.yaml") . | sha256sum }}
         checksum/medcat-trainer-env-configmap: {{ include (print $.Template.BasePath "/medcat-trainer-env-configmap.yaml") . | sha256sum }}
-        checksum/medcat-trainer-secret: {{ include (print $.Template.BasePath "/medcat-trainer-secret.yaml") . | sha256sum }}
       labels:
         {{- include "medcat-trainer.labels" . | nindent 8 }}
         {{- with .Values.podLabels }}
@@ -60,8 +59,6 @@ spec:
           envFrom:
             - configMapRef:
                 name: {{ include "medcat-trainer.fullname" . }}-env
-            - secretRef:
-                name: {{ include "medcat-trainer.fullname" . }}-secret
           env:
           {{- range $key, $value := .Values.envValueFrom }}
           - name: {{ $key | quote }}
@@ -106,12 +103,9 @@ spec:
               name: medcat-trainer-provisioning-config
               subPath: {{ .Values.provisioning.existingConfigMap.subPath | default "provisioning.yaml" }}
             {{- end }}
-            {{- if eq .Values.DB_ENGINE "sqlite3" }}  
-            - mountPath: /home/api/db
-              name: api-db
-            - mountPath: /home/api/db-backup
-              name: api-db-backup
-            {{- end }}
+            - name: pgsql-ca
+              mountPath: /security/certificates/root
+              readOnly: true
           {{- with .Values.volumeMounts }}
           {{- toYaml . | nindent 12 }}
           {{- end }}
@@ -181,14 +175,12 @@ spec:
         - name: api-static
           persistentVolumeClaim:
             claimName:  {{ include "medcat-trainer.fullname" . }}-api-static
-        {{- if eq .Values.DB_ENGINE "sqlite3" }}
-        - name: api-db
-          persistentVolumeClaim:
-            claimName:  {{ include "medcat-trainer.fullname" . }}-api-db
-        - name: api-db-backup
-          persistentVolumeClaim:
-            claimName: {{ include "medcat-trainer.fullname" . }}-api-db-backup
-        {{- end }}
+        - name: pgsql-ca
+          secret:
+            secretName: pgsql-tls
+            items:
+              - key: root-ca.pem
+                path: root-ca.pem
         {{- with .Values.volumes }}
         {{- toYaml . | nindent 8 }}
         {{- end }}

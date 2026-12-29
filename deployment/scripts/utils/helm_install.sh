@@ -31,26 +31,30 @@ case "$chart_name" in
         # shellcheck source=../../env/authentication.env
         . "$auth_env_file"
         secret=medcat-trainer-auth
-        keys=(MCTRAINER_BOOTSTRAP_ADMIN_{USERNAME,EMAIL,PASSWORD})
+        admin_keys=(MCTRAINER_BOOTSTRAP_ADMIN_{USERNAME,EMAIL,PASSWORD})
         if [ -z "${MCTRAINER_BOOTSTRAP_ADMIN_PASSWORD:-}" ]; then
-            bootstrap_secret=$(kubectl -n "$namespace" get secret "$secret" --ignore-not-found -o name)
-            : "${bootstrap_secret:?}"
+            kubectl -n "$namespace" get secret "$secret" -o json | jq -e '
+                .data | (.MEDCAT_TRAINER_DB_USER | length) > 0 and (.MEDCAT_TRAINER_DB_PASSWORD | length) > 0
+                or error("The existing medcat-trainer-auth Secret needs Trainer database credentials")
+            ' >/dev/null
         elif [ "$MCTRAINER_BOOTSTRAP_ADMIN_PASSWORD" = admin ]; then
             printf '%s\n' 'Choose a Trainer bootstrap password other than the factory default.' >&2
             exit 1
-        fi
-        if [ -n "${MCTRAINER_BOOTSTRAP_ADMIN_PASSWORD:-}" ]; then
-            export "${keys[@]}"
+        else
+            : "${MEDCAT_TRAINER_DB_USER:?}" "${MEDCAT_TRAINER_DB_PASSWORD:?}"
+            export "${admin_keys[@]}" MEDCAT_TRAINER_DB_USER MEDCAT_TRAINER_DB_PASSWORD
             jq -n --arg name "$secret" '{
                 apiVersion: "v1", kind: "Secret", type: "Opaque", metadata: {name: $name},
                 data: (env | {
+                    MEDCAT_TRAINER_DB_USER,
+                    MEDCAT_TRAINER_DB_PASSWORD,
                     MCTRAINER_BOOTSTRAP_ADMIN_USERNAME,
                     MCTRAINER_BOOTSTRAP_ADMIN_EMAIL,
                     MCTRAINER_BOOTSTRAP_ADMIN_PASSWORD
                 } | map_values(@base64))
             }' | kubectl -n "$namespace" apply --server-side --field-manager=cogstack-auth -f -
         fi
-        for key in "${keys[@]}"; do
+        for key in "${admin_keys[@]}"; do
             args+=(--set-string "envValueFrom.$key.secretKeyRef.name=$secret")
             args+=(--set-string "envValueFrom.$key.secretKeyRef.key=$key")
         done

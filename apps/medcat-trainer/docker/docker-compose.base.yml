@@ -1,7 +1,6 @@
 # Default compose yml file - MedCAT Trainer services.
 #
-# Interpolation variables come from deployment/env/general.env and
-# env/medcat-trainer.env, loaded by docker-compose.yml or the Makefile.
+# docker-compose.yml and the Makefile load the platform, auth and Trainer settings.
 
 services:
   medcattrainer:
@@ -11,6 +10,11 @@ services:
       - ../env/medcat-trainer.env
     environment:
       MCT_VERSION: ${MCT_VERSION:-v3.9.0}
+      DB_HOST: ${MEDCAT_TRAINER_DB_HOST:?}
+      DB_PORT: ${MEDCAT_TRAINER_DB_PORT:?}
+      DB_NAME: ${MEDCAT_TRAINER_DB_NAME:?}
+      DB_USER: ${MEDCAT_TRAINER_DB_USER:?}
+      DB_PASSWORD: ${MEDCAT_TRAINER_DB_PASSWORD:?}
     command: /usr/bin/supervisord -c /etc/supervisord.conf
     deploy:
       resources:
@@ -23,8 +27,12 @@ services:
     volumes:
       - medcat-api-media:/home/api/media
       - medcat-api-static:/home/api/static
-      - medcat-api-db:/home/api/db
-      - medcat-api-db-backup:/home/api/db-backup
+      - type: bind
+        source: ${SECURITY_DIR:-../../../deployment/security}/certificates/root/root-ca.pem
+        target: /security/certificates/root/root-ca.pem
+        read_only: true
+        bind:
+          create_host_path: false
       - type: bind
         source: ../supervisord.conf
         target: /etc/supervisord.conf
@@ -84,10 +92,6 @@ volumes:
     name: "${VOLUME_PREFIX:-deploy_}medcat-api-media"
   medcat-api-static:
     name: "${VOLUME_PREFIX:-deploy_}medcat-api-static"
-  medcat-api-db:
-    name: "${VOLUME_PREFIX:-deploy_}medcat-api-db"
-  medcat-api-db-backup:
-    name: "${VOLUME_PREFIX:-deploy_}medcat-api-db-backup"
   medcat-solr-data:
     name: "${VOLUME_PREFIX:-deploy_}medcat-solr-data"
 
