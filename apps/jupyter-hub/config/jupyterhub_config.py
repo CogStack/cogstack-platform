@@ -5,6 +5,21 @@ import os
 from traitlets.config import Config
 
 
+def configure_notebook_proxies(environment, bypass):
+    # Helm supplies singleuser.extraEnv directly. Move Compose proxies off the Hub.
+    source = environment if use_kubespawner else os.environ
+    names = ("HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY")
+    if use_kubespawner and not any(key.upper() in names for key in environment):
+        return
+    for name in names:
+        upper = source.pop(name, "")
+        lower = source.pop(name.lower(), "")
+        value = upper or lower
+        if name == "NO_PROXY" and isinstance(value, str):
+            value = ",".join(filter(None, [value, bypass]))
+        environment[name] = environment[name.lower()] = value
+
+
 def configure_notebook(spawner):
     role = "ADMIN" if spawner.user.admin else "USER"
     prefix = f"JUPYTER_HUB_SINGLEUSER_RESOURCE_ALLOCATION_{role}"
@@ -60,6 +75,14 @@ if os.environ["JUPYTERHUB_DOCKER_SELECT_NOTEBOOK_IMAGE_ALLOWED"].lower() == "tru
         notebook_images["cogstack-gpu"] = f"cogstacksystems/jupyter-singleuser-gpu:{os.environ['JUPYTER_HUB_IMAGE_RELEASE_VERSION']}"
 
 if use_kubespawner:
+    from urllib.parse import urlsplit
+
+    hub_host = urlsplit(c.JupyterHub.hub_connect_url).hostname
+    configure_notebook_proxies(
+        c.KubeSpawner.environment,
+        f"{hub_host},localhost,127.0.0.1,.svc,.svc.{os.environ['CLUSTER_DOMAIN']}",
+    )
+
     if notebook_images:
         c.KubeSpawner.profile_list = [
             {"display_name": name, "slug": name, "kubespawner_override": {"image": image}}
@@ -229,15 +252,7 @@ else:
         "UID": "0", # workaround https://github.com/jupyter/docker-stacks/pull/420,
     }
 
-    # Forward proxies to notebooks only. The image can define either case as empty.
-    for name in ("HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY"):
-        upper = os.environ.pop(name, "")
-        lower = os.environ.pop(name.lower(), "")
-        value = upper or lower
-        if name == "NO_PROXY":
-            value = ",".join(filter(None, [value, HUB_CONTAINER_IP_OR_NAME]))
-        c.DockerSpawner.environment[name] = value
-        c.DockerSpawner.environment[name.lower()] = value
+    configure_notebook_proxies(c.DockerSpawner.environment, HUB_CONTAINER_IP_OR_NAME)
 
     if ENABLE_OIDC_AUTH == "true":
         if not os.environ.get("JUPYTERHUB_OAUTH_CLIENT_ID") or not os.environ.get("JUPYTERHUB_OAUTH_CLIENT_SECRET"):

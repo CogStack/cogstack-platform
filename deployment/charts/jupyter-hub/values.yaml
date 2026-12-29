@@ -18,6 +18,7 @@ jupyterhub:
       pullPolicy: IfNotPresent
 
     extraEnv:
+      CLUSTER_DOMAIN: "cluster.local"
       JUPYTER_HUB_IMAGE_RELEASE_VERSION: "2.7.4"
       JUPYTERHUB_DOCKER_SELECT_NOTEBOOK_IMAGE_ALLOWED: "false"
       JUPYTERHUB_DOCKER_ENABLE_GPU_SUPPORT: "false"

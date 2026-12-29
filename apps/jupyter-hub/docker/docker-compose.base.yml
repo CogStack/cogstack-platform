@@ -12,8 +12,8 @@ services:
           cpus: "${JUPYTER_HUB_CPU_MIN}"
           memory: "${JUPYTER_HUB_RAM}"
     environment:
-      http_proxy: ${HTTP_PROXY:-}
-      https_proxy: ${HTTPS_PROXY:-}
+      http_proxy: ${HTTP_PROXY:-${http_proxy:-}}
+      https_proxy: ${HTTPS_PROXY:-${https_proxy:-}}
       no_proxy: ${NO_PROXY:-${no_proxy:-}}
       COGSTACK_DOCKER_NETWORK: &hub-network ${COGSTACK_DOCKER_NETWORK:?}
       JUPYTER_HUB_SINGLEUSER_DOCKER_NOTEBOOK_IMAGE: ${JUPYTER_HUB_SINGLEUSER_DOCKER_NOTEBOOK_IMAGE:?}
