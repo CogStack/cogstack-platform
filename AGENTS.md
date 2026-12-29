@@ -13,6 +13,8 @@ concludes no changes are necessary is a successful review.
 - Make the smallest change that solves the problem. Reuse existing code and
   configuration. Skip unrelated cleanup and avoid new files or abstractions
   unless the requested behaviour requires them.
+- Never add code or scripts to Helm charts. Keep values declarative and reuse
+  the service's existing configuration files.
 
 ## Coding standards
 
