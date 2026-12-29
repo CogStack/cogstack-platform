@@ -5,18 +5,69 @@ import os
 from traitlets.config import Config
 
 
-def set_notebook_limits(spawner):
+def configure_notebook(spawner):
     role = "ADMIN" if spawner.user.admin else "USER"
     prefix = f"JUPYTER_HUB_SINGLEUSER_RESOURCE_ALLOCATION_{role}"
     spawner.cpu_limit = float(os.environ[f"{prefix}_CPU_LIMIT"])
     spawner.mem_limit = os.environ[f"{prefix}_RAM_LIMIT"].upper()
 
+    choice = spawner.user_options.get("profile" if use_kubespawner else "image")
+    if notebook_images and spawner.environment.get("JUPYTER_ALLOW_ROOT") == "true":
+        # The stock image's start.sh switches users. Keep the configured UID
+        # so files written by CogStack stay writable when switching images.
+        if use_kubespawner:
+            options = spawner.extra_container_config
+            entrypoint, args = "command", "args"
+        else:
+            options = spawner.extra_create_kwargs
+            entrypoint, args = "entrypoint", "command"
+        if choice == "minimal":
+            options[entrypoint] = ["tini", "-g", "--", "jupyterhub-singleuser"]
+            options[args] = ["--allow-root"]
+        else:
+            options.pop(entrypoint, None)
+            options.pop(args, None)
+
+    if gpu_enabled:
+        request_gpu = not notebook_images or choice == "cogstack-gpu"
+        if use_kubespawner:
+            if request_gpu:
+                spawner.extra_resource_limits["nvidia.com/gpu"] = "1"
+            else:
+                spawner.extra_resource_limits.pop("nvidia.com/gpu", None)
+        elif request_gpu:
+            spawner.extra_host_config["device_requests"] = [
+                docker.types.DeviceRequest(count=1, capabilities=[["gpu", "utility", "compute", "video"]])
+            ]
+        else:
+            spawner.extra_host_config.pop("device_requests", None)
+
 
 # The upstream chart configures KubeSpawner before loading this file.
 c: Config
-if c.JupyterHub.get("spawner_class") == "kubespawner.KubeSpawner":
+use_kubespawner = c.JupyterHub.get("spawner_class") == "kubespawner.KubeSpawner"
+gpu_enabled = os.environ["JUPYTERHUB_DOCKER_ENABLE_GPU_SUPPORT"].lower() == "true"
+notebook_image = c.KubeSpawner.image if use_kubespawner else os.environ["JUPYTER_HUB_SINGLEUSER_DOCKER_NOTEBOOK_IMAGE"]
+notebook_images = {}
+if os.environ["JUPYTERHUB_DOCKER_SELECT_NOTEBOOK_IMAGE_ALLOWED"].lower() == "true":
+    import jupyterhub
+
+    notebook_images = {
+        "cogstack": notebook_image,
+        "minimal": f"jupyterhub/singleuser:{jupyterhub.__version__}",
+    }
+    if gpu_enabled:
+        notebook_images["cogstack-gpu"] = f"cogstacksystems/jupyter-singleuser-gpu:{os.environ['JUPYTER_HUB_IMAGE_RELEASE_VERSION']}"
+
+if use_kubespawner:
+    if notebook_images:
+        c.KubeSpawner.profile_list = [
+            {"display_name": name, "slug": name, "kubespawner_override": {"image": image}}
+            for name, image in notebook_images.items()
+        ]
+
     def pre_spawn_hook(spawner):
-        set_notebook_limits(spawner)
+        configure_notebook(spawner)
         # Kubernetes requires the memory request to fit within the limit.
         spawner.mem_guarantee = c.KubeSpawner.get("mem_guarantee")
         if spawner.mem_guarantee:
@@ -33,9 +84,6 @@ else:
     from oauthenticator.generic import GenericOAuthenticator
 
 
-    DOCKER_NOTEBOOK_IMAGE = os.getenv("JUPYTER_HUB_SINGLEUSER_DOCKER_NOTEBOOK_IMAGE",
-                                      "cogstacksystems/jupyter-singleuser:latest")
-
     # JupyterHub requires a single-user instance of the Notebook server, so we
     # default to using the `start-singleuser.sh` script included in the
     # jupyter/docker-stacks *-notebook images as the Docker run command when
@@ -44,14 +92,12 @@ else:
     SPAWN_CMD = os.environ.get("JUPYTER_HUB_DOCKER_SPAWN_CMD", "start-singleuser.py")
 
     # Compose passes the shared network to DockerSpawner.
-    NETWORK_NAME = os.environ.get("COGSTACK_DOCKER_NETWORK", "cogstack-net")
+    NETWORK_NAME = os.environ["COGSTACK_DOCKER_NETWORK"]
 
     # The IP address or hostname of the JupyterHub container in the Docker network
     HUB_CONTAINER_IP_OR_NAME = os.environ.get("JUPYTER_HUB_DOCKER_CONTAINER_NAME", "cogstack-jupyter-hub")
 
     NOTEBOOK_IDLE_TIMEOUT = int(os.environ["JUPYTER_HUB_NOTEBOOK_IDLE_TIMEOUT"])
-
-    SELECT_NOTEBOOK_IMAGE_ALLOWED = str(os.environ.get("JUPYTERHUB_DOCKER_SELECT_NOTEBOOK_IMAGE_ALLOWED", "false")).lower()
 
     RUN_IN_DEBUG_MODE = str(os.environ.get("JUPYTERHUB_DOCKER_NOTEBOOK_DEBUG_MODE", "false")).lower()
 
@@ -82,10 +128,7 @@ else:
     os.environ["http_proxy"] = ""
     os.environ["https_proxy"] = ""
 
-    # Spawn containers from this image
-    # Either use the CoGstack one from the repo which is huge and contains all the stuff needed or,
-    # use the default official one which is clean.
-    c.DockerSpawner.image = DOCKER_NOTEBOOK_IMAGE
+    c.DockerSpawner.image = notebook_image
 
     c.DockerSpawner.use_internal_ip = True
     c.DockerSpawner.network_name = NETWORK_NAME
@@ -99,13 +142,8 @@ else:
     # Remove containers once they are stopped
     c.DockerSpawner.remove = False
 
-    if SELECT_NOTEBOOK_IMAGE_ALLOWED == "true":
-        # c.DockerSpawner.image_whitelist has been deprecated for allowed_images
-        c.DockerSpawner.allowed_images = {
-            "minimal": "jupyterhub/singleuser:latest",
-            "cogstack": "cogstacksystems/jupyter-singleuser:latest",
-            "cogstack-gpu": "cogstacksystems/jupyter-singleuser-gpu:latest"
-        }
+    if notebook_images:
+        c.DockerSpawner.allowed_images = notebook_images
         # https://github.com/jupyterhub/dockerspawner/issues/423
         c.DockerSpawner.remove = True
 
@@ -148,7 +186,7 @@ else:
 
 
     def pre_spawn_hook(spawner: DockerSpawner):
-        set_notebook_limits(spawner)
+        configure_notebook(spawner)
         #username = spawner.user.name
         #spawner.environment["GREETING"] = f"Hello {username}"
         try:
@@ -231,18 +269,6 @@ else:
                 members = set(parts[1:])
                 for member in members:
                     team_map[member].add(team)
-
-    gpu_support_enabled = os.environ.get("JUPYTERHUB_DOCKER_ENABLE_GPU_SUPPORT", "false")
-
-    if gpu_support_enabled.lower() == "true":
-        c.DockerSpawner.extra_host_config = {
-            "device_requests": [
-                docker.types.DeviceRequest(
-                    count=-1,
-                    capabilities=[["gpu", "utility", "compute", "video"]]
-                ),
-            ],
-        }
 
     c.DockerSpawner.environment = {
         "JUPYTER_ALLOW_ROOT": os.environ.get("JUPYTER_ALLOW_ROOT", "true"),

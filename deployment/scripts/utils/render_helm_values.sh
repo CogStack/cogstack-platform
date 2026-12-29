@@ -7,7 +7,7 @@ nifi_env_file=${COGSTACK_NIFI_ENV_FILE:-./env/nifi.env}
 ocr_env_file=${COGSTACK_OCR_SERVICE_ENV_FILE:-./env/ocr-service.env}
 
 set -a
-if [[ "$service" == nifi || "$service" == nginx ]]; then
+if [[ "$service" == nifi || "$service" == nginx || "$service" == jupyter-hub ]]; then
     # shellcheck source=../../env/general.env
     . "${COGSTACK_GENERAL_ENV_FILE:-./env/general.env}"
 fi
@@ -108,6 +108,14 @@ case "$service" in
         export OPENSEARCH_K3S_NODE_AFFINITY
         ;;
     jupyter-hub)
+        . ./env/nginx.env
+        export JUPYTERHUB_OAUTH_CALLBACK_URL="${JUPYTERHUB_OAUTH_CALLBACK_URL:-https://${NGINX_JUPYTER_HOST}/hub/oauth_callback}"
+        # Helm takes separate fields. A registry port may also contain a colon.
+        for key in JUPYTER_HUB_DOCKER_IMAGE JUPYTER_HUB_SINGLEUSER_DOCKER_NOTEBOOK_IMAGE; do
+            image=${!key}
+            if [[ "${image##*/}" != *:* ]]; then image="$image:latest"; fi
+            export "${key}_NAME=${image%:*}" "${key}_TAG=${image##*:}"
+        done
         # The upstream chart ignores a zero timeout, so disable its culler explicitly.
         export JUPYTER_HUB_CULL_ENABLED=false
         if [ "$JUPYTER_HUB_NOTEBOOK_IDLE_TIMEOUT" -gt 0 ]; then export JUPYTER_HUB_CULL_ENABLED=true; fi

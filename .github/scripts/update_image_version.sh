@@ -43,6 +43,9 @@ fi
 
 # Refuse to update a shared pin if the set of images has changed.
 image_pattern='^[[:alnum:]_]+=cogstacksystems/([[:alnum:]_-]+):\$\{'"$key"'\}$'
+if [[ $app == jupyter-hub ]]; then
+    image_pattern='^[[:alnum:]_]+=\$\{[[:alnum:]_]+:-cogstacksystems/([[:alnum:]_-]+):\$\{'"$key"'\}\}$'
+fi
 actual=$(sed -En "s|$image_pattern|\\1|p" "$env_file" | sort -u)
 expected=$(printf '%s\n' "${images[@]}" | sort -u)
 [[ $actual == "$expected" ]] || fail "Unexpected images for $key in $env_file"
