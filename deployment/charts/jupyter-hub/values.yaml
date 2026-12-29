@@ -4,7 +4,7 @@ clusterDomain: cluster.local
 jupyterhub:
   hub:
     extraPodSpec: &corePodSpec {}
-    # -- CPU and memory for the Hub container. Notebook pods use singleuser.cpu and singleuser.memory.
+    # -- CPU and memory for the Hub container.
     resources:
       requests:
         cpu: "0.5"
@@ -17,9 +17,17 @@ jupyterhub:
       tag: "2.7.2"
       pullPolicy: IfNotPresent
 
+    extraEnv:
+      JUPYTER_HUB_SINGLEUSER_RESOURCE_ALLOCATION_USER_CPU_LIMIT: "2"
+      JUPYTER_HUB_SINGLEUSER_RESOURCE_ALLOCATION_USER_RAM_LIMIT: "2g"
+      JUPYTER_HUB_SINGLEUSER_RESOURCE_ALLOCATION_ADMIN_CPU_LIMIT: "2"
+      JUPYTER_HUB_SINGLEUSER_RESOURCE_ALLOCATION_ADMIN_RAM_LIMIT: "4g"
+
     config:
       JupyterHub:
         authenticator_class: firstuseauthenticator.FirstUseAuthenticator
+        # -- Allow /hub/metrics to be scraped without authentication
+        authenticate_prometheus: false
       FirstUseAuthenticator:
         dbm_path: /srv/jupyterhub/passwords.dbm
       Authenticator:
@@ -49,10 +57,6 @@ jupyterhub:
       Spawner:
         default_url: /lab/
 
-    extraConfig:
-      # -- Allow /hub/metrics to be scraped without authentication
-      01-prometheus-authentication: |
-        c.JupyterHub.authenticate_prometheus = False
     networkPolicy:
       ingress:
         - from:

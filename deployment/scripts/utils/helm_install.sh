@@ -62,6 +62,8 @@ case "$chart_name" in
         chart="$build_dir/$chart_name"
         chmod -R u+w "$chart"
         . ./env/jupyter-hub.env
+        args+=(--set-string "jupyterhub.hub.extraFiles.cogstack.mountPath=/usr/local/etc/jupyterhub/jupyterhub_config.d/jupyterhub_config.py")
+        args+=(--set-file "jupyterhub.hub.extraFiles.cogstack.stringData=../apps/jupyter-hub/config/jupyterhub_config.py")
         if [[ "$JUPYTERHUB_ENABLE_OIDC_AUTH" == true ]]; then
             (
                 # shellcheck source=../../env/authentication.env
