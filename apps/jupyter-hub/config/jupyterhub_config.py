@@ -78,9 +78,6 @@ else:
     import sys
     import docker
     import dockerspawner
-    import traceback
-    import logging
-    #import traitlets
     from oauthenticator.generic import GenericOAuthenticator
 
 
@@ -111,22 +108,6 @@ else:
     SHARED_CONTENT_DIR = os.environ.get("JUPYTER_HUB_DOCKER_SHARED_DIR", "/home/jovyan/scratch")
     #WORK_DIR = os.environ.get("DOCKER_JUPYTER_WORK_DIR", "/lab/workspaces/auto-b/tree/" + str(NOTEBOOK_DIR.split("/")[-1]))
     WORK_DIR = "/lab/"
-
-    ENV_PROXIES = {
-        "HTTP_PROXY": os.environ.get("HTTP_PROXY", ""),
-        "HTTPS_PROXY": os.environ.get("HTTPS_PROXY", ""),
-        "NO_PROXY": ",".join(list(filter(len, os.environ.get("NO_PROXY", "").split(",") + [HUB_CONTAINER_IP_OR_NAME]))),
-        "http_proxy": os.environ.get("HTTP_PROXY", os.environ.get("http_proxy", "")),
-        "https_proxy": os.environ.get("HTTPS_PROXY", os.environ.get("https_proxy", "")),
-        "no_proxy": ",".join(list(filter(len, os.environ.get("no_proxy", "").split(",") + [HUB_CONTAINER_IP_OR_NAME]))),
-    }
-
-    os.environ["NO_PROXY"] = ""
-    os.environ["no_proxy"] = ""
-    os.environ["HTTP_PROXY"] = ""
-    os.environ["HTTPS_PROXY"] = ""
-    os.environ["http_proxy"] = ""
-    os.environ["https_proxy"] = ""
 
     c.DockerSpawner.image = notebook_image
 
@@ -185,37 +166,8 @@ else:
             return super().start()
 
 
-    def pre_spawn_hook(spawner: DockerSpawner):
-        configure_notebook(spawner)
-        #username = spawner.user.name
-        #spawner.environment["GREETING"] = f"Hello {username}"
-        try:
-            for key, value in ENV_PROXIES.items():
-                spawner.environment[str(key)] = str(value)
-            with open("/home/jovyan/test.txt", "w+") as f:
-                for key, value in ENV_PROXIES.items():
-                    f.write("export" + " " + str(key) + "=" + str(value) + "\n")
-        except Exception:
-            traceback.print_exc()
-
-
-    """
-        def pre_spawn_hook(spawner):
-            username = str(spawner.user.name).lower()
-            try:
-                pwd.getpwnam(username)
-            except KeyError:
-                subprocess.check_call(["useradd", "-ms", "/bin/bash", username])
-    """
-
     c.Spawner.default_url = WORK_DIR
-    c.Spawner.pre_spawn_hook = pre_spawn_hook
-
-    #c.Spawner.ip = "127.0.0.1"
-
-    # This is buggy, setting the HTTP(s)_PROXY & NO_PROXY variables via pre/post
-    #  spawn hook is better
-    #c.Spawner.environment = ENV_PROXIES
+    c.Spawner.pre_spawn_hook = configure_notebook
 
     c.NotebookApp.allow_root = False
 
@@ -277,7 +229,15 @@ else:
         "UID": "0", # workaround https://github.com/jupyter/docker-stacks/pull/420,
     }
 
-    c.DockerSpawner.environment.update(ENV_PROXIES)
+    # Forward proxies to notebooks only. The image can define either case as empty.
+    for name in ("HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY"):
+        upper = os.environ.pop(name, "")
+        lower = os.environ.pop(name.lower(), "")
+        value = upper or lower
+        if name == "NO_PROXY":
+            value = ",".join(filter(None, [value, HUB_CONTAINER_IP_OR_NAME]))
+        c.DockerSpawner.environment[name] = value
+        c.DockerSpawner.environment[name.lower()] = value
 
     if ENABLE_OIDC_AUTH == "true":
         if not os.environ.get("JUPYTERHUB_OAUTH_CLIENT_ID") or not os.environ.get("JUPYTERHUB_OAUTH_CLIENT_SECRET"):
