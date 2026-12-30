@@ -56,8 +56,8 @@ case "$action" in
         service=${2:-}
         case "$service" in
             all) services=(nginx nifi opensearch) ;;
-            nginx|nifi|opensearch) services=("$service") ;;
-            *) printf 'Usage: make k3s-load-certs <nginx|nifi|opensearch|all>\n' >&2; exit 2 ;;
+            nginx|nifi|opensearch|pgsql) services=("$service") ;;
+            *) printf 'Usage: make k3s-load-certs <nginx|nifi|opensearch|pgsql|all>\n' >&2; exit 2 ;;
         esac
         manifests=()
         for service in "${services[@]}"; do
@@ -70,6 +70,10 @@ case "$action" in
                     --from-file="node.crt=$certs_dir/opensearch/opensearch-shared.crt"
                     --from-file="node.key=$certs_dir/opensearch/opensearch-shared.key"
                     --from-file="ca.crt=$certs_dir/opensearch/elastic-stack-ca.crt.pem") ;;
+                pgsql) secret=(generic pgsql-tls
+                    --from-file="$certs_dir/postgresql/server.crt"
+                    --from-file="$certs_dir/postgresql/server.key"
+                    --from-file="$certs_dir/root/root-ca.pem") ;;
             esac
             manifest=$(kubectl -n "$KUBE_NAMESPACE" create secret "${secret[@]}" --dry-run=client -o json)
             if [[ "$service" == nginx || "$service" == nifi ]]; then
@@ -90,8 +94,9 @@ case "$action" in
         selection=${2:-}
         case "$selection" in
             all) targets=("$certs_dir"/{root,nifi,opensearch,nginx}) ;;
+            pgsql) targets=("$certs_dir/postgresql") ;;
             nifi|opensearch|nginx) targets=("$certs_dir/$selection") ;;
-            *) printf 'Usage: make delete-cert <all|nifi|opensearch|nginx>\n' >&2; exit 2 ;;
+            *) printf 'Usage: make delete-cert <all|nifi|opensearch|nginx|pgsql>\n' >&2; exit 2 ;;
         esac
         if [[ -L "$certs_dir" ]]; then
             printf 'Certificate directory is a symlink: %s\n' "$certs_dir" >&2

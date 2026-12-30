@@ -1,6 +1,6 @@
 services:
   opensearch:
-    image: ${OPENSEARCH_DOCKER_IMAGE:?Load ../env/opensearch.env}
+    image: ${OPENSEARCH_DOCKER_IMAGE:?}
     restart: unless-stopped
     shm_size: ${OPENSEARCH_DOCKER_SHM_SIZE:-${DOCKER_SHM_SIZE:-512m}}
     ulimits:

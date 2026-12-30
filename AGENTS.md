@@ -4,6 +4,18 @@ Keep working, tested and understandable code when it meets the requirements.
 The burden of justification lies with the proposed change. A review that
 concludes no changes are necessary is a successful review.
 
+## Service scope
+
+- Change only the service and behaviour the user explicitly requested. For
+  example, PostgreSQL consolidation does not include NiFi or other clients.
+- In shared files, edit only the named service's settings. Ask before changing
+  shared behaviour or another service, even if it depends on the target.
+- Make the smallest change that solves the problem. Reuse existing code and
+  configuration. Skip unrelated cleanup and avoid new files or abstractions
+  unless the requested behaviour requires them.
+- Never add code or scripts to Helm charts. Keep values declarative and reuse
+  the service's existing configuration files.
+
 ## Coding standards
 
 Apply these principles to new and changed code in every language. Leave

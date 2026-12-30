@@ -3,7 +3,8 @@ set -euo pipefail
 
 CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.."
 source ./env/general.env
-source ./env/authentication.env
+# shellcheck source=../../env/authentication.env
+source "${COGSTACK_AUTH_ENV_FILE:-./env/authentication.env}"
 
 : "${KUBE_NAMESPACE:?Set KUBE_NAMESPACE}" \
   "${NIFI_SINGLE_USER_CREDENTIALS_USERNAME:?Set NIFI_SINGLE_USER_CREDENTIALS_USERNAME}" \

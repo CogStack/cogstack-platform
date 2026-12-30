@@ -9,9 +9,6 @@ data:
   CONCEPT_SEARCH_SERVICE_HOST: {{ include "medcat-trainer.solrHost" . | quote  }}
   CONCEPT_SEARCH_SERVICE_PORT: {{ include "medcat-trainer.solrPort" . | quote  }}
   MEDCAT_CONFIG_FILE: "/home/configs/base.txt"
-  DB_BACKUP_DIR: "/home/api/db-backup"
-  DB_DIR: "/home/api/db"
-  DB_PATH: "/home/api/db/db.sqlite3"
   MCT_VERSION: {{ .Values.image.tag | default .Chart.AppVersion | quote }}
   API_URL: http://localhost:{{ .Values.service.apiPort }}/api/
   REMOTE_MODEL_SERVICE_TYPE: "medcat" # TODO: Remove this for REMOTE_MODEL_SERVICE_TYPE after resolving pr-363 in cogstack-nlp

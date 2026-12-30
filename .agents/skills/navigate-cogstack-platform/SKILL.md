@@ -53,7 +53,7 @@ apps/<service>/
 Use the same env file order in the Compose include and Make.
 
 1. Load `deployment/env/general.env`, respecting `COGSTACK_GENERAL_ENV_FILE`.
-2. Load any required authentication or certificate files. Put the `--env-file` arguments in `EXTRA_ENV_FILES` for all modes or `DEV_ENV_FILES` for development only.
+2. Load only the required authentication or certificate files. Follow [one variable per setting](../cogstack-deployment-standards/SKILL.md#one-variable-per-setting). For authentication, respect `COGSTACK_AUTH_ENV_FILE` in the Compose include. In Make use `EXTRA_ENV_FILES = --env-file "$(AUTH_ENV_FILE)"` or `DEV_ENV_FILES` for development only. Use `=` so Make resolves `AUTH_ENV_FILE` after including `docker.mk`.
 3. Load the app's `env/<service>.env` last. Use exported shell variables for local overrides.
 
 ### Configure `docker/Makefile`
@@ -76,6 +76,7 @@ Use the same env file order in the Compose include and Make.
 ## Modify an existing app
 
 - Follow the app's existing entry points. Cohorter and Observability have separate setups. [OpenBao](../../../apps/openbao/docker/Makefile) uses the default stack for development and keeps its dev aliases.
+- For MedCAT Trainer, the [Docker Make targets](../../../apps/medcat-trainer/docker/Makefile) (`start`, `start-prod`) and [Helm installer](../../../deployment/scripts/utils/helm_install.sh) provision its database and login on the running shared `pgsql` instance. Direct `docker compose up` and `helm install` skip provisioning. The installer gives `MEDCAT_TRAINER_DB_HOST`, `MEDCAT_TRAINER_DB_PORT` and `MEDCAT_TRAINER_DB_NAME` precedence over `HELM_VALUES`.
 - Before moving files, check symlinks in `deployment/env/` and `deployment/charts/`. Helm uses `apps/pgsql/docker/init` and OpenSearch config and security files.
 
 When refactoring a Compose stack, work from the app's Compose directory.

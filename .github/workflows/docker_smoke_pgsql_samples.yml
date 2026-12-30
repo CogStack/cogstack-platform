@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths: &paths
       - 'apps/make/docker.mk'
+      - 'apps/medcat-trainer/docker/Makefile'
+      - 'apps/medcat-trainer/env/medcat-trainer.env'
       - 'apps/pgsql/**'
       - 'deployment/Makefile'
       - 'deployment/make/**'
@@ -58,10 +60,19 @@ jobs:
             cogstack-databank-pgsql sh -s -- "$POSTGRES_SAMPLES_INGEST" \
             < "$GITHUB_WORKSPACE/.github/scripts/helper_smoke_pgsql_samples.sh"
 
+      - name: Create and recheck the separate Trainer database
+        run: |
+          MEDCAT_TRAINER_DB_PASSWORD=$(openssl rand -hex 24)
+          export MEDCAT_TRAINER_DB_PASSWORD
+          make -C ../../medcat-trainer/docker provision-db
+          make -C ../../medcat-trainer/docker provision-db
+
       - name: Show PostgreSQL logs
         if: failure()
         run: docker compose logs --no-color --tail 80 cogstack-databank-pgsql
 
-      - name: Remove test database
+      - name: Verify the PostgreSQL volume survives Compose teardown
         if: always()
-        run: docker compose down --volumes
+        run: |
+          docker compose down --volumes
+          docker volume inspect "${COMPOSE_PROJECT_NAME}_data" >/dev/null

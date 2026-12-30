@@ -1,6 +1,6 @@
 services:
   opensearch-dashboards:
-    image: ${OPENSEARCH_DASHBOARDS_DOCKER_IMAGE:?Load ../env/opensearch-dashboards.env}
+    image: ${OPENSEARCH_DASHBOARDS_DOCKER_IMAGE:?}
     restart: unless-stopped
     mem_limit: ${OPENSEARCH_DASHBOARDS_RAM:-1g}
     shm_size: ${DOCKER_SHM_SIZE:-512m}
@@ -13,7 +13,8 @@ services:
       OPENSEARCH_DASHBOARDS_REQUEST_TIMEOUT: ${OPENSEARCH_DASHBOARDS_REQUEST_TIMEOUT}
       OPENSEARCH_HOSTS: '${OPENSEARCH_HOSTS:-["https://opensearch-shared:${OPENSEARCH_OUTPUT_PORT}"]}'
       OPENSEARCHDASHBOARDS_INDEX: ${OPENSEARCHDASHBOARDS_INDEX:-.kibana}
-      KIBANA_USER: ${KIBANA_USER:-kibanaserver}
+      OPENSEARCH_KIBANA_USER: ${OPENSEARCH_KIBANA_USER:?}
+      OPENSEARCH_KIBANA_PASSWORD: ${OPENSEARCH_KIBANA_PASSWORD:?}
     ports:
       - '127.0.0.1:${OPENSEARCH_DASHBOARDS_SERVER_OUTPUT_PORT:-5601}:5601'
     volumes:

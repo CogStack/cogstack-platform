@@ -13,8 +13,14 @@ from nifiapi.properties import (
     StandardValidators,
 )
 from py4j.java_gateway import JavaObject, JVMView
+from py4j.protocol import JAVA_MAX_INT
 
 from nifi.user_scripts.utils.nifi.base_nifi_processor import BaseNiFiProcessor
+
+# Py4J sends 4 framing characters plus 4 Base64 characters per 3 input bytes.
+MAX_INPUT_BYTES = (JAVA_MAX_INT - 4) // 4 * 3
+# Py4J 0.10.9.9 decodes the output using a signed 32-bit count of bits.
+MAX_OUTPUT_BYTES = JAVA_MAX_INT // 8
 
 
 class CogStackConvertAvroBinaryRecordFieldToBase64(BaseNiFiProcessor):
@@ -84,7 +90,10 @@ class CogStackConvertAvroBinaryRecordFieldToBase64(BaseNiFiProcessor):
             FlowFileTransformResult: The result containing the transformed flow file, updated attributes,
                 and relationship.
         """
-        # read avro record
+        input_size = flowFile.getSize()
+        if input_size > MAX_INPUT_BYTES:
+            raise OverflowError(f"Input Avro size {input_size} exceeds the Py4J limit of {MAX_INPUT_BYTES} bytes")
+
         input_raw_bytes: bytes = flowFile.getContentsAsBytes()
         input_byte_buffer: io.BytesIO = io.BytesIO(input_raw_bytes)
         reader: DataFileReader = DataFileReader(input_byte_buffer, DatumReader())
@@ -132,7 +141,10 @@ class CogStackConvertAvroBinaryRecordFieldToBase64(BaseNiFiProcessor):
         input_byte_buffer.close()
         reader.close()
         writer.flush()
-        output_byte_buffer.seek(0)
+
+        output_size = output_byte_buffer.tell()
+        if output_size > MAX_OUTPUT_BYTES:
+            raise OverflowError(f"Output Avro size {output_size} exceeds the Py4J limit of {MAX_OUTPUT_BYTES} bytes")
 
         attributes: dict = {k: str(v) for k, v in flowFile.getAttributes().items()}
         attributes["document_id_field_name"] = str(self.document_id_field_name)

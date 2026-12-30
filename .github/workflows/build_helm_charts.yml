@@ -15,8 +15,10 @@ on:
       - "apps/opensearch/config/opensearch.yml"
       - "apps/opensearch/security/**"
       - "apps/pgsql/docker/init/**"
+      - "apps/pgsql/docker/runtime/**"
       - ".github/linters/ct.yaml"
       - ".github/scripts/helper_helm_build_dependencies.py"
+      - ".github/scripts/helper_smoke_helm_medcat_trainer.sh"
       - ".github/workflows/build_helm_charts.yml"
   pull_request:
     paths: *paths
@@ -123,18 +125,24 @@ jobs:
               ]
               # Exercise CI changes with the small NGINX chart.
               extra_inputs = {
+                  "medcat-trainer": [
+                      ".github/scripts/helper_smoke_helm_medcat_trainer.sh",
+                      "apps/nginx/env/nginx.env", "deployment/env/nginx.env",
+                  ],
                   "cohorter": [
                       "apps/cohorter/env/cohorter.env", "deployment/env/cohorter.env",
                       "deployment/scripts/utils/render_helm_values.sh",
                   ],
                   "nginx": [
+                      "apps/medcat-trainer/env/medcat-trainer.env", "deployment/env/medcat-trainer.env",
+                      "deployment/scripts/utils/render_helm_values.sh",
                       ".github/workflows/build_helm_charts.yml",
                       ".github/linters/ct.yaml",
                       ".github/scripts/helper_helm_build_dependencies.py",
                   ],
                   "opensearch": ["apps/opensearch/config/opensearch.yml", "apps/opensearch/security"],
                   "opensearch-dashboards": ["apps/opensearch/env/opensearch.env"],
-                  "pgsql": ["apps/pgsql/docker/init"],
+                  "pgsql": ["apps/pgsql/docker/init", "apps/pgsql/docker/runtime"],
               }
               for service in placement_charts:
                   extra_inputs.setdefault(service, []).extend([
@@ -146,10 +154,10 @@ jobs:
                       charts.add(f"deployment/charts/{chart}")
               charts = sorted(charts)
 
-          # HAPI FHIR requires an external database Secret and cannot scale to zero.
+          # Trainer needs the platform PostgreSQL release. HAPI FHIR needs an external Secret.
           outputs["lint"] = ",".join(charts)
           outputs["placement"] = " ".join(sorted(placement_charts.intersection(Path(c).name for c in charts)))
-          outputs["install"] = ",".join(c for c in charts if Path(c).name != "hapi-fhir")
+          outputs["install"] = ",".join(c for c in charts if Path(c).name not in {"hapi-fhir", "medcat-trainer"})
           with open(os.environ["GITHUB_OUTPUT"], "a") as output:
               for key, value in outputs.items():
                   print(f"{key}={value}", file=output)
@@ -184,7 +192,7 @@ jobs:
           fi
 
       - name: Create kind cluster
-        if: steps.charts.outputs.install != ''
+        if: steps.charts.outputs.install != '' || contains(steps.charts.outputs.lint, 'deployment/charts/medcat-trainer')
         uses: helm/kind-action@v1.15.2
 
       - name: Install selected charts
@@ -193,6 +201,18 @@ jobs:
         env:
           CHARTS: ${{ steps.charts.outputs.install }}
         run: ct install --config .github/linters/ct.yaml --charts "$CHARTS"
+
+      - name: Test MedCAT Trainer with the platform PostgreSQL chart
+        if: contains(steps.charts.outputs.lint, 'deployment/charts/medcat-trainer')
+        working-directory: .
+        run: |
+          source deployment/env/general.env
+          make -C deployment setup-k3s-namespace
+          kubectl config set-context --current --namespace="$KUBE_NAMESPACE"
+          SECURITY_DIR=$(mktemp -d "$RUNNER_TEMP/trainer-smoke.XXXXXX")
+          export SECURITY_DIR
+          make -C deployment certs-root
+          bash .github/scripts/helper_smoke_helm_medcat_trainer.sh
 
   helm-publish:
     runs-on: ubuntu-26.04

@@ -1,6 +1,6 @@
 services:
   cogstack-jupyter-hub:
-    image: ${JUPYTER_HUB_DOCKER_IMAGE:?Load ../env/jupyter-hub.env}
+    image: ${JUPYTER_HUB_DOCKER_IMAGE:?}
     container_name: cogstack-jupyter-hub
     restart: always
     deploy:
@@ -12,14 +12,15 @@ services:
           cpus: "${JUPYTER_HUB_CPU_MIN}"
           memory: "${JUPYTER_HUB_RAM}"
     environment:
-      http_proxy: ${HTTP_PROXY:-}
-      https_proxy: ${HTTPS_PROXY:-}
+      http_proxy: ${HTTP_PROXY:-${http_proxy:-}}
+      https_proxy: ${HTTPS_PROXY:-${https_proxy:-}}
       no_proxy: ${NO_PROXY:-${no_proxy:-}}
-      COGSTACK_DOCKER_NETWORK: &hub-network ${COGSTACK_DOCKER_NETWORK:-cogstack-net}
-      # Hub 2.6.2 reads the previous variable when spawning notebooks.
-      JUPYTER_HUB_DOCKER_NETWORK_NAME: *hub-network
-      JUPYTER_HUB_SINGLEUSER_DOCKER_NOTEBOOK_IMAGE: ${JUPYTER_HUB_SINGLEUSER_DOCKER_NOTEBOOK_IMAGE}
+      COGSTACK_DOCKER_NETWORK: &hub-network ${COGSTACK_DOCKER_NETWORK:?}
+      JUPYTER_HUB_SINGLEUSER_DOCKER_NOTEBOOK_IMAGE: ${JUPYTER_HUB_SINGLEUSER_DOCKER_NOTEBOOK_IMAGE:?}
       JUPYTERHUB_INTERNAL_PROXY_API_PORT: ${JUPYTERHUB_INTERNAL_PROXY_API_PORT:-8887}
+      JUPYTERHUB_OAUTH_CALLBACK_URL: ${JUPYTERHUB_OAUTH_CALLBACK_URL:-https://${NGINX_JUPYTER_HOST:?}:${JUPYTERHUB_INTERNAL_PORT:?}/hub/oauth_callback}
+      JUPYTERHUB_OAUTH_CLIENT_ID: ${JUPYTERHUB_OAUTH_CLIENT_ID:-}
+      JUPYTERHUB_OAUTH_CLIENT_SECRET: ${JUPYTERHUB_OAUTH_CLIENT_SECRET:-}
     env_file:
       - ${COGSTACK_GENERAL_ENV_FILE:-../../../deployment/env/general.env}
       - ${COGSTACK_JUPYTER_HUB_ENV_FILE:-../env/jupyter-hub.env}
@@ -27,6 +28,7 @@ services:
     volumes:
       - jupyter-hub-shared-scratch:/home/jovyan/scratch
       - jupyter-hub-vol:/srv/jupyterhub
+      - ../config/jupyterhub_config.py:/etc/jupyterhub/jupyterhub_config.py:ro
       - type: bind
         source: ../config/jupyterhub_cookie_secret
         target: /srv/jupyterhub/jupyterhub_cookie_secret
@@ -74,7 +76,7 @@ services:
     environment:
       NGINX_ENVSUBST_TEMPLATE_DIR: /etc/nginx/templates/jupyterhub
     ports:
-      - "${JUPYTERHUB_INTERNAL_PORT:-8888}:8443"
+      - "${JUPYTERHUB_INTERNAL_PORT:?}:8443"
     volumes:
       - &tls
         type: bind

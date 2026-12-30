@@ -5,6 +5,10 @@ on:
     branches: [main]
     paths: &paths
       - 'deployment/charts/medcat-trainer/**'
+      - 'apps/medcat-trainer/env/medcat-trainer.env'
+      - 'deployment/charts/pgsql/**'
+      - 'apps/pgsql/docker/init/**'
+      - 'apps/pgsql/docker/runtime/**'
       - 'deployment/charts/nginx/**'
       - 'apps/nginx/**'
       - 'deployment/Makefile'
@@ -15,9 +19,11 @@ on:
       - 'deployment/scripts/security/**'
       - 'deployment/scripts/utils/discover_public_ips.sh'
       - 'deployment/scripts/utils/helm_install.sh'
+      - 'deployment/scripts/utils/render_helm_values.sh'
       - 'deployment/security/templates/**'
       - '.github/actions/setup-helm-smoke/**'
       - '.github/scripts/helper_smoke_helm_diagnostics.sh'
+      - '.github/scripts/helper_smoke_helm_medcat_trainer.sh'
       - '.github/scripts/helper_smoke_helm_nginx.sh'
       - '.github/workflows/helm_smoke_medcat_trainer.yml'
   pull_request:
@@ -37,7 +43,6 @@ jobs:
     timeout-minutes: 25
     env:
       KIND_CLUSTER: medcat-trainer-smoke
-      TRAINER_PORT: "8002"
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-helm-smoke
@@ -46,19 +51,23 @@ jobs:
           cluster-name: ${{ env.KIND_CLUSTER }}
           nginx: 'true'
 
-      - name: Install MedCAT Trainer
+      - name: Render NGINX and Trainer settings
+        env:
+          MCTRAINER_PORT: "8002"
+          MEDCAT_TRAINER_NGINX_IMAGE_TAG: smoke
+          NGINX_CPU_MIN: "0.25"
         run: |
-          make -C deployment install medcat-trainer HELM_VALUES=- HELM_TIMEOUT=15m <<YAML
-          service: {port: $TRAINER_PORT}
-          YAML
+          command -v envsubst >/dev/null || sudo apt-get install -y gettext-base
+          make -C deployment helm-values-nginx helm-values-medcat-trainer
 
-      - name: Check Trainer and Solr through NGINX
-        run: helm test medcat-trainer --logs --timeout 2m
-
-      - name: Install NGINX
+      - name: Build and install NGINX
         run: bash .github/scripts/helper_smoke_helm_nginx.sh
 
-      - name: Check Trainer through the HTTPS gateway
+      - name: Test MedCAT Trainer with the platform PostgreSQL chart
+        run: bash .github/scripts/helper_smoke_helm_medcat_trainer.sh
+
+      - name: Check Trainer and admin login through the HTTPS gateway
+        shell: bash
         run: |
           kubectl port-forward svc/cogstack-nginx 8443:443 &
           forward_pid=$!
@@ -66,18 +75,32 @@ jobs:
           request=(curl --fail --location --silent --show-error --noproxy '*' \
             --cacert "$SECURITY_DIR/certificates/root/root-ca.pem" --retry 15 --retry-all-errors --retry-delay 2 --max-time 10)
           trainer_url=https://localhost:8443/trainer
+          api=https://localhost:8443/api
           redirect=$("${request[@]}" --no-location -o /dev/null \
             -w '%{http_code} %{redirect_url}' "$trainer_url/?page=1")
           test "$redirect" = "308 $trainer_url?page=1"
           status=$("${request[@]}" --no-location -o "$RUNNER_TEMP/trainer.html" -w '%{http_code}' "$trainer_url")
           test "$status" = 200
           grep -q '<title>MedCATTrainer</title>' "$RUNNER_TEMP/trainer.html"
-          proxy_mode=$("${request[@]}" 'https://localhost:8443/api/behind-rp/?format=json')
+          proxy_mode=$("${request[@]}" "$api/behind-rp/?format=json")
           test "$proxy_mode" = true
           asset=$(grep -oE '/static/[^"]+[.]js' "$RUNNER_TEMP/trainer.html" | head -n 1)
           test -n "$asset"
           "${request[@]}" "https://localhost:8443$asset" -o /dev/null
-          "${request[@]}" 'https://localhost:8443/api/health/ready/?format=json'
+          "${request[@]}" "$api/health/ready/?format=json"
+
+          # shellcheck source=deployment/env/authentication.env
+          source "${COGSTACK_AUTH_ENV_FILE:-deployment/env/authentication.env}"
+          username=$MCTRAINER_BOOTSTRAP_ADMIN_USERNAME
+          request+=(--no-location --retry 0)
+          status=$("${request[@]}" --no-fail -o /dev/null -w '%{http_code}' "$api/users/")
+          test "$status" = 401
+          token=$(printf %s "$MCTRAINER_BOOTSTRAP_ADMIN_PASSWORD" |
+            jq -Rs --arg username "$username" '{username: $username, password: .}' |
+            "${request[@]}" --json @- "$api/api-token-auth/" | jq -er '.token')
+          printf 'Authorization: Token %s\n' "$token" |
+            "${request[@]}" -H @- --get --data-urlencode "username=$username" "$api/users/" |
+            jq -e --arg username "$username" '.results[0] | .username == $username and .is_superuser == true'
 
       - name: Show Kubernetes diagnostics on failure
         if: failure() && steps.cluster.outcome == 'success'

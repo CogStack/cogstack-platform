@@ -5,6 +5,7 @@ SHELL := /usr/bin/env bash
 # Load general settings first and the app's settings last. Development can
 # insert extra env files without affecting the default or production stack.
 GENERAL_ENV_FILE := $(or $(COGSTACK_GENERAL_ENV_FILE),../../../deployment/env/general.env)
+AUTH_ENV_FILE := $(or $(COGSTACK_AUTH_ENV_FILE),../../../deployment/env/authentication.env)
 COMPOSE_COMMON := docker compose --env-file "$(GENERAL_ENV_FILE)" $(EXTRA_ENV_FILES)
 APP_ENV_FLAG := --env-file "$(COMPOSE_ENV_FILE)"
 COMPOSE_DEFAULT := $(COMPOSE_COMMON) $(APP_ENV_FLAG)

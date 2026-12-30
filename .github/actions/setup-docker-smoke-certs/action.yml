@@ -27,9 +27,7 @@ runs:
 
         keys=(nginx/tls.key)
         case "$STACK" in
-          jupyterhub)
-            export NGINX_TLS_SANS=DNS:jupyter.localhost
-            ;;
+          jupyterhub) ;; # Only the shared NGINX certificate is needed.
           nifi)
             make -C deployment certs-nifi
             keys+=(nifi/nifi-keystore.jks)

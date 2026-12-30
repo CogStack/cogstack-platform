@@ -4,7 +4,7 @@ clusterDomain: cluster.local
 jupyterhub:
   hub:
     extraPodSpec: &corePodSpec {}
-    # -- CPU and memory for the Hub container. Notebook pods use singleuser.cpu and singleuser.memory.
+    # -- CPU and memory for the Hub container.
     resources:
       requests:
         cpu: "0.5"
@@ -13,30 +13,53 @@ jupyterhub:
         cpu: "1"
         memory: "1Gi"
     image:
-      name: cogstacksystems/jupyter-hub
+      name: "cogstacksystems/jupyter-hub"
       tag: "2.7.4"
       pullPolicy: IfNotPresent
 
+    extraEnv:
+      CLUSTER_DOMAIN: "cluster.local"
+      JUPYTER_HUB_IMAGE_RELEASE_VERSION: "2.7.4"
+      JUPYTERHUB_DOCKER_SELECT_NOTEBOOK_IMAGE_ALLOWED: "false"
+      JUPYTERHUB_DOCKER_ENABLE_GPU_SUPPORT: "false"
+      JUPYTER_HUB_SINGLEUSER_RESOURCE_ALLOCATION_USER_CPU_LIMIT: "2"
+      JUPYTER_HUB_SINGLEUSER_RESOURCE_ALLOCATION_USER_RAM_LIMIT: "2g"
+      JUPYTER_HUB_SINGLEUSER_RESOURCE_ALLOCATION_ADMIN_CPU_LIMIT: "2"
+      JUPYTER_HUB_SINGLEUSER_RESOURCE_ALLOCATION_ADMIN_RAM_LIMIT: "4g"
+
     config:
       JupyterHub:
-        authenticator_class: dummy
+        authenticator_class: firstuseauthenticator.FirstUseAuthenticator
+        # -- Allow /hub/metrics to be scraped without authentication
+        authenticate_prometheus: false
+      FirstUseAuthenticator:
+        dbm_path: /srv/jupyterhub/passwords.dbm
       Authenticator:
         admin_users:
           - admin
+        allowed_users:
+          - admin
+
+      GenericOAuthenticator:
+        oauth_callback_url: "https://jupyter.cogstack/hub/oauth_callback"
+        authorize_url: "http://keycloak.cogstack.localhost/realms/cogstack-realm/protocol/openid-connect/auth"
+        token_url: "http://keycloak:8080/realms/cogstack-realm/protocol/openid-connect/token"
+        userdata_url: "http://keycloak:8080/realms/cogstack-realm/protocol/openid-connect/userinfo"
+        username_claim: preferred_username
+        manage_groups: true
+        auth_state_groups_key: oauth_user.groups
+        allowed_groups: [jupyterhub-users, jupyterhub-admins]
+        admin_groups: [jupyterhub-admins]
+        scope: [openid, profile, email, groups]
 
       KubeSpawner:
-        # Give 5 minutes to start the container, which includes pulling the image.
-        start_timeout: 300
-        http_timeout: 120
+        start_timeout: 720
+        http_timeout: 720
         notebook_dir: /home/jovyan/work
 
       Spawner:
         default_url: /lab/
 
-    extraConfig:
-      # -- Allow /hub/metrics to be scraped without authentication
-      01-prometheus-authentication: |
-        c.JupyterHub.authenticate_prometheus = False
     networkPolicy:
       ingress:
         - from:
@@ -58,7 +81,7 @@ jupyterhub:
     extraNodeAffinity:
       required: []
     image:
-      name: cogstacksystems/jupyter-singleuser
+      name: "cogstacksystems/jupyter-singleuser"
       tag: "2.7.4"
       pullPolicy: IfNotPresent
     extraEnv:
@@ -112,9 +135,9 @@ jupyterhub:
           mountPath: /home/jovyan/work/examples
           readOnly: true
   cull:
-    # -- Enable culling of user pods
-    # @default -- false, so pods stay running indefinitely
-    enabled: false
+    enabled: true
+    timeout: 604800
+    every: 600
   scheduling:
     corePods:
       nodeAffinity:

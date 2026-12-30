@@ -7,7 +7,7 @@ nifi_env_file=${COGSTACK_NIFI_ENV_FILE:-./env/nifi.env}
 ocr_env_file=${COGSTACK_OCR_SERVICE_ENV_FILE:-./env/ocr-service.env}
 
 set -a
-if [[ "$service" == nifi || "$service" == nginx ]]; then
+if [[ "$service" == nifi || "$service" == nginx || "$service" == jupyter-hub || "$service" == medcat-trainer ]]; then
     # shellcheck source=../../env/general.env
     . "${COGSTACK_GENERAL_ENV_FILE:-./env/general.env}"
 fi
@@ -26,6 +26,9 @@ if [[ "$service" == nginx ]]; then
     . "$nifi_env_file"
     . ./env/opensearch-dashboards.env
     . "$ocr_env_file"
+    . ./env/medcat-trainer.env
+elif [[ "$service" == medcat-trainer ]]; then
+    . ./env/nginx.env
 fi
 . "$env_file"
 set +a
@@ -74,9 +77,21 @@ affinity=$(render_affinity "$prefix" "$minimum_hosts")
 export "${prefix}_K3S_AFFINITY=$affinity"
 
 case "$service" in
+    pgsql)
+        # PostgreSQL uses an empty value to disable TLS in Compose.
+        if [[ -n "$POSTGRES_TLS" ]]; then POSTGRES_TLS=true; else POSTGRES_TLS=false; fi
+        ;;
     medcat-service)
         MEDCAT_SERVICE_LOCAL_MODELS_PATH_YAML=$(jq -n '$ENV.MEDCAT_SERVICE_LOCAL_MODELS_PATH // ""')
         export MEDCAT_SERVICE_LOCAL_MODELS_PATH_YAML
+        ;;
+    medcat-trainer)
+        export MEDCAT_TRAINER_OTLP_GRPC=false MEDCAT_TRAINER_OTLP_HTTP=false
+        case "$OTEL_EXPORTER_OTLP_PROTOCOL" in
+            grpc) MEDCAT_TRAINER_OTLP_GRPC=$MCT_ENABLE_TRACING ;;
+            http/protobuf) MEDCAT_TRAINER_OTLP_HTTP=$MCT_ENABLE_TRACING ;;
+            *) echo "Unsupported Trainer OTLP protocol: $OTEL_EXPORTER_OTLP_PROTOCOL" >&2; exit 1 ;;
+        esac
         ;;
     ocr-service)
         # Flags can be empty or contain quotes. Encode them as a YAML string.
@@ -104,6 +119,17 @@ case "$service" in
         export OPENSEARCH_K3S_NODE_AFFINITY
         ;;
     jupyter-hub)
+        . ./env/nginx.env
+        export JUPYTERHUB_OAUTH_CALLBACK_URL="${JUPYTERHUB_OAUTH_CALLBACK_URL:-https://${NGINX_JUPYTER_HOST}/hub/oauth_callback}"
+        # Helm takes separate fields. A registry port may also contain a colon.
+        for key in JUPYTER_HUB_DOCKER_IMAGE JUPYTER_HUB_SINGLEUSER_DOCKER_NOTEBOOK_IMAGE; do
+            image=${!key}
+            if [[ "${image##*/}" != *:* ]]; then image="$image:latest"; fi
+            export "${key}_NAME=${image%:*}" "${key}_TAG=${image##*:}"
+        done
+        # The upstream chart ignores a zero timeout, so disable its culler explicitly.
+        export JUPYTER_HUB_CULL_ENABLED=false
+        if [ "$JUPYTER_HUB_NOTEBOOK_IDLE_TIMEOUT" -gt 0 ]; then export JUPYTER_HUB_CULL_ENABLED=true; fi
         # KubeSpawner takes a list of terms. The core deployments take a pod spec.
         JUPYTER_HUB_K3S_USER_TERMS=$(jq -c '
             .nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms // []
@@ -144,7 +170,7 @@ variables=$(envsubst --variables "$(cat "$template")")
 for name in $variables; do
     if [ "$name" = OPENSEARCH_K3S_STORAGE_CLASS ]; then continue; fi
     value="${!name:?Set $name in $env_file before rendering}"
-    if [[ "$name" =~ (_RAM(_MIN|_MAX)?|_TMPFS_SIZE)$ && "$value" =~ ^([0-9]+([.][0-9]+)?)([kmgtp])[bB]?$ ]]; then
+    if [[ "$name" =~ (_RAM(_MIN|_MAX)?|_TMPFS_SIZE|_SHM_SIZE)$ && "$value" =~ ^([0-9]+([.][0-9]+)?)([kmgtp])[bB]?$ ]]; then
         unit=$(printf '%s' "${BASH_REMATCH[3]}" | tr kmgtp KMGTP)
         export "$name=${BASH_REMATCH[1]}${unit}i"
     fi

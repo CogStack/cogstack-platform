@@ -1,16 +1,22 @@
 ---
 name: cogstack-deployment-standards
 description: >-
-  Write, organise or review CogStack service .env files. Use when aligning
-  Docker Compose and Helm/K3s settings, tracing overrides or documenting
-  shared and platform-specific deployment defaults.
+  Write or review CogStack environment variables across Docker Compose,
+  Helm/K3s, bootstrap scripts and CI. Use for service .env files, authentication
+  settings, shared defaults and overrides.
 ---
 
 # CogStack deployment standards
 
 ## Service environment files
 
-Keep shared defaults in the app's `apps/<service>/env/<service>.env`. Keep credentials and encryption keys in private deployment settings. See [file locations and symlinks](../navigate-cogstack-platform/SKILL.md#service-environment-files) for variants and deployment links.
+### One variable per setting
+
+Before adding a variable, check the existing env files and consumers for the same setting. Reuse its name across development, production, Compose, Helm, bootstrap and CI. Change the value through an override. Avoid per-mode copies and legacy aliases. Map a name required by an upstream image at the container boundary.
+
+- Keep service defaults in `apps/<service>/env/<service>.env`. Reserve `deployment/env/general.env` for shared non-secret platform settings. See [file locations and symlinks](../navigate-cogstack-platform/SKILL.md#service-environment-files).
+- Define login variables in `deployment/env/authentication.env`. Use `COGSTACK_AUTH_ENV_FILE` as the single project-wide override for a private file, with an absolute path. Pass only the credentials each service needs. Keep real secrets out of tracked files.
+- Define a default once with `NAME=${NAME:-default}` when an empty value should select it. Use bare `${NAME:?}` for required inputs in shell and Compose. Keep `${NAME}` in `envsubst` templates.
 
 ### Align Docker Compose and Helm/K3s
 
@@ -18,7 +24,7 @@ Trace each setting through Make, the Compose files and overlays, Helm values and
 
 When both platforms run the same workload, use the service env file for the shared image release, internal ports, runtime options and resource defaults. Reference those settings in Compose and the chart's `values.env.yaml` where present. Regenerate `values.yaml` from the template. Preserve intentional differences such as local image builds, host port mappings and Kubernetes autoscaling.
 
-For new project settings, use `<SERVICE>_<SETTING>` for shared values. Reserve `_DOCKER_` and `_K3S_` for settings specific to one deployment method. Keep names required by upstream software. Where both paths support shell overrides, use `NAME=${NAME:-default}` if an empty value should select the default.
+For new project settings, use `<SERVICE>_<SETTING>` for shared values. Reserve `_DOCKER_` and `_K3S_` for settings specific to one deployment method.
 
 Keep independent stacks runnable on their own. Before adding a dependency on another service's env file, check whether an existing endpoint setting or exported override suffices. Keep service defaults in the app. Extend the shared renderer only for behaviour the existing configuration cannot express.
 
@@ -61,4 +67,5 @@ For a reorganisation, preserve names, defaults, quoting and shell overrides. Def
 1. For Compose, run `make -C apps/<service>/docker check-config` where available. Inspect `docker compose config` for each affected mode using the same env files and overlays as Make.
 2. For Helm, regenerate templated values with `make -C deployment helm-values <service>`. Use a temporary copy to protect local `values.yaml` edits. Run `helm lint` and inspect the workload from `helm template`.
 3. For shared settings, compare the rendered image, ports, environment, arguments and equivalent resource quantities across platforms. Test defaults and the same non-default override on both paths. Matching defaults alone can hide a hardcoded value.
-4. Check that only the intended settings and containers changed. When changing shared rendering logic, compare affected charts before and after with the same inputs.
+4. For authentication changes, test one private file with dummy values across all affected modes, including bootstrap and Secret creation. Check that missing required inputs fail and unrelated credentials stay out of containers. Avoid printing secrets.
+5. Check that only the intended settings and containers changed. When changing shared rendering logic, compare affected charts before and after with the same inputs.

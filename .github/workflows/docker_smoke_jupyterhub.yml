@@ -13,6 +13,7 @@ on:
       - "apps/nginx/Dockerfile"
       - "apps/nginx/LICENSE"
       - "apps/nginx/docker/docker-compose.proxy.yml"
+      - "apps/nginx/env/nginx.env"
       - "apps/nginx/nginx.conf"
       - "apps/nginx/profiles/jupyterhub/**"
       - "deployment/Makefile"
@@ -61,14 +62,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          source ../nginx/env/nginx.env
           source env/jupyter-hub.env
-          host="jupyter.localhost:$JUPYTERHUB_INTERNAL_PORT"
+          host="$NGINX_JUPYTER_HOST:$JUPYTERHUB_INTERNAL_PORT"
           export CURL_CA_BUNDLE="$SECURITY_DIR/certificates/root/root-ca.pem"
           make -C docker health-check \
-            HEALTH_FLAGS="--resolve $host:127.0.0.1 --max-time 10 --retry 23 --retry-delay 10 --retry-all-errors"
+            HEALTH_FLAGS="--max-time 10 --retry 23 --retry-delay 10 --retry-all-errors"
 
-          source ../../deployment/env/authentication.env
-          printf '::add-mask::%s\n' "${JUPYTERHUB_DUMMY_AUTH_PASSWORD:?}"
+          password=$(openssl rand -hex 24)
+          printf '::add-mask::%s\n' "$password"
           hub="https://$host/hub"
           cookies=$(mktemp)
           trap 'rm -f "$cookies"' EXIT
@@ -79,7 +81,7 @@ jobs:
           for login in first repeat; do
             echo "Checking $login admin login"
             "${request[@]}" -c "$cookies" "$hub/login" -o /dev/null
-            printf %s "$JUPYTERHUB_DUMMY_AUTH_PASSWORD" | "${request[@]}" -b "$cookies" -c "$cookies" \
+            printf %s "$password" | "${request[@]}" -b "$cookies" -c "$cookies" \
               --data-urlencode "_xsrf=$(xsrf_token)" -d username=admin --data-urlencode password@- "$hub/login" -o /dev/null
             "${request[@]}" -b "$cookies" -H "X-XSRFToken: $(xsrf_token)" "$hub/api/user" |
               jq -e '.name == "admin" and .admin == true'
@@ -93,6 +95,7 @@ jobs:
           mkdir -p /tmp/docker-smoke
           cd docker
           compose=(docker compose --env-file ../../../deployment/env/general.env
+            --env-file ../../nginx/env/nginx.env
             --env-file ../env/jupyter-hub.env -f docker-compose.base.yml -f docker-compose.dev.yml)
           "${compose[@]}" ps \
             > /tmp/docker-smoke/compose-ps.txt 2>&1 || true

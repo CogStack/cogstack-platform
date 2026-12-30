@@ -16,7 +16,7 @@ k3s-load-certs: $(addprefix k3s-load-certs-,$(k3s-load-certs_argument)) ## Apply
 $(tls_targets):
 	@$(cert_script) load $(@:k3s-load-certs-%=%)
 
-auth_targets := $(addprefix k3s-load-auth-,all $(k3s_auth_services))
+auth_targets := $(addprefix k3s-load-auth-,$(k3s-load-auth_choices))
 .PHONY: k3s-load-auth $(auth_targets)
 
 k3s-load-auth: $(addprefix k3s-load-auth-,$(k3s-load-auth_argument)) ## Apply authentication Secrets (make k3s-load-auth nifi, defaults to all)
@@ -25,10 +25,10 @@ k3s-load-auth: $(addprefix k3s-load-auth-,$(k3s-load-auth_argument)) ## Apply au
 $(auth_targets):
 	@set -e; \
 	services=$(@:k3s-load-auth-%=%); \
-	if [ "$$services" = all ]; then services="$(k3s_auth_services)"; fi; \
+	if [ "$$services" = all ]; then services="$(k3s_stack_auth_services)"; fi; \
 	for service in $$services; do \
 		case "$$service" in \
-			nifi) bash scripts/security/load_nifi_auth.sh;; \
+			nifi|pgsql) bash "scripts/security/load_$${service}_auth.sh";; \
 			*) bash scripts/security/load_opensearch_auth.sh "$$service";; \
 		esac; \
 	done
@@ -40,6 +40,7 @@ k3s-delete-auth: ## Delete authentication Secrets for a service (make k3s-delete
 	$(load_kube_namespace); \
 	case "$(k3s-delete-auth_argument)" in \
 		nifi) secrets=(nifi-auth);; \
+		pgsql) secrets=(pgsql-auth);; \
 		opensearch) secrets=(opensearch-security-bootstrap);; \
 		opensearch-dashboards) secrets=(dashboards-auth);; \
 		all) secrets=(nifi-auth opensearch-security-bootstrap dashboards-auth);; \

@@ -1,8 +1,7 @@
 APP_NAME := NiFi
 COMPOSE_ENV_FILE := $(or $(COGSTACK_NIFI_ENV_FILE),../env/nifi.env)
 COMPOSE_MODES := dev prod
-DEV_ENV_FILES := --env-file ../../../deployment/env/certificates.env \
-	--env-file ../../../deployment/env/authentication.env
+DEV_ENV_FILES = --env-file ../../../deployment/env/certificates.env --env-file "$(AUTH_ENV_FILE)"
 TLS_FILES := root/root-ca.pem nifi/nifi-{keystore,truststore}.jks nginx/tls.{crt,key}
 SHOW_ENV_VARS := NIFI_IMAGE NIFI_LOCAL_DOCKER_IMAGE NIFI_INTERNAL_PORT \
 	NIFI_INPUT_SOCKET_PORT NIFI_PROXY_PORT
