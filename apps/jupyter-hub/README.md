@@ -31,13 +31,21 @@ The previous version of the jupyter notebook provided a simple but common enviro
 
 ## Usage & configuration
 
-Compose loads [general.env](../../deployment/env/general.env) and [jupyter-hub.env](env/jupyter-hub.env). Override their paths with `COGSTACK_GENERAL_ENV_FILE` and `COGSTACK_JUPYTER_HUB_ENV_FILE`.
+Compose loads [general.env](../../deployment/env/general.env), [nginx.env](../nginx/env/nginx.env), [authentication.env](../../deployment/env/authentication.env) and [jupyter-hub.env](env/jupyter-hub.env). Use `COGSTACK_GENERAL_ENV_FILE`, `COGSTACK_AUTH_ENV_FILE` and `COGSTACK_JUPYTER_HUB_ENV_FILE` to override the general, authentication and JupyterHub files.
 
 ## Python packages installed
 
 Top-level Python dependencies are declared in [pyproject.toml](./pyproject.toml). Exact resolved versions are pinned in [uv.lock](./uv.lock).
 
 ## Security
+
+### First login
+
+Docker Compose and Helm both use `FirstUseAuthenticator` by default. There is no preset password.
+Before giving others access to a new Hub, sign in as `admin`. The password you enter on that first login becomes the admin password.
+
+The Hub keeps its password database at `/srv/jupyterhub/passwords.dbm` on its persistent volume.
+If you [enable OIDC](#enabling-oidc-authentication), sign in through Keycloak instead.
 
 ### Docker Compose TLS certificates
 
@@ -100,10 +108,10 @@ make -C apps/jupyter-hub/docker start-dev-build
 
 ## Deploy with Helm (Kubernetes)
 
-The [CogStack JupyterHub chart](../../deployment/charts/jupyter-hub) wraps the upstream JupyterHub chart and uses KubeSpawner to start notebooks as Kubernetes pods. The default configuration requires a Kubernetes cluster with a default StorageClass for the Hub and notebook PVCs. It uses a shared demo password with `DummyAuthenticator`. Configure your authentication provider before exposing the Hub to users. In the shared CogStack deployment, Traefik forwards TLS to NGINX, which provides HTTPS at `https://jupyter.cogstack/`.
+The [CogStack JupyterHub chart](../../deployment/charts/jupyter-hub) wraps the upstream JupyterHub chart and uses KubeSpawner to start notebooks as Kubernetes pods. The default configuration requires a Kubernetes cluster with a default StorageClass for the Hub and notebook PVCs. In the shared CogStack deployment, Traefik forwards TLS to NGINX, which provides HTTPS at `https://jupyter.cogstack/`.
 
-Run from the repository root with your Helm values file. For `DummyAuthenticator`,
-set `jupyterhub.hub.config.DummyAuthenticator.password` in that file.
+Run `make -C deployment install jupyter-hub` from the repository root to use the CogStack configuration.
+If you install directly with Helm, you can pass your own values file with `-f`.
 
 ```bash
 helm upgrade --install cogstack-jupyterhub ./deployment/charts/jupyter-hub \
@@ -118,7 +126,7 @@ The default proxy Service is internal to the cluster. To access it locally, run:
 kubectl --namespace cogstack port-forward service/proxy-public 8888:80
 ```
 
-Open `http://localhost:8888`. For the demo configuration, sign in as `admin` using the password from your Helm values file. The `make -C deployment install jupyter-hub` target reads `JUPYTERHUB_DUMMY_AUTH_PASSWORD` from `deployment/env/authentication.env`. Start a notebook server to check that Kubernetes can provision the user’s storage and launch the notebook pod.
+Open `http://localhost:8888` and [sign in as `admin`](#first-login). Start a notebook server to check that Kubernetes can provision the user’s storage and launch the notebook pod.
 
 ### Validate the chart locally
 
@@ -133,11 +141,9 @@ CI chart validation lives in the shared [Helm workflow](../../.github/workflows/
 
 ## Docker Compose access and account control
 
-Open `https://jupyter.localhost:8888` to access the local Hub through NGINX.
+Open `https://jupyter.localhost:8888` and [sign in as `admin`](#first-login).
 
 Creating accounts for other users is possible, just go to the admin page `https://jupyter.localhost:8888/hub/admin#/`, click on add users and follow the instructions (make sure usernames are lower-cased and DO NOT contain symbols, if usernames contain uppercase they will be converted to lower case in the creation process).
-
-The default password is blank, you can set the password for the admin user the first time you LOG IN, remember it.
 
 For authentication options, see the [JupyterHub authenticator documentation](https://jupyterhub.readthedocs.io/en/stable/api/auth.html).
 
@@ -151,25 +157,22 @@ JupyterHub can be configured to authenticate users via OAuth2/OIDC using Keycloa
 
 1. **Enable OIDC Authentication**
 
-   Set the following in [env/jupyter-hub.env](./env/jupyter-hub.env):
-   ```bash
-   JUPYTERHUB_DOCKER_ENABLE_OIDC_AUTH="true"
-   ```
+   For Docker Compose and `make -C deployment install jupyter-hub`, set `JUPYTERHUB_ENABLE_OIDC_AUTH=true` in [jupyter-hub.env](env/jupyter-hub.env).
 
 2. **Configure OAuth Client Settings**
 
-   The following environment variables must be configured in [env/jupyter-hub.env](./env/jupyter-hub.env):
+   Set `JUPYTERHUB_OAUTH_CLIENT_ID` (default `cogstack-jupyterhub`) and `JUPYTERHUB_OAUTH_CLIENT_SECRET` in a private copy of [authentication.env](../../deployment/env/authentication.env). Export `COGSTACK_AUTH_ENV_FILE` with the absolute path to that file.
+
+   Configure the URLs and realm in [jupyter-hub.env](env/jupyter-hub.env). Leave the callback URL empty to derive it from the public NGINX hostname and port.
 
    | Variable | Description | Example |
    |----------|-------------|---------|
-   | `JUPYTERHUB_OAUTH_CLIENT_ID` | OAuth client ID registered in Keycloak | `cogstack-jupyterhub` |
-   | `JUPYTERHUB_OAUTH_CLIENT_SECRET` | OAuth client secret from Keycloak | `your-secure-secret-here` |
    | `JUPYTERHUB_OAUTH_CALLBACK_URL` | OAuth callback URL (must match the public NGINX URL and Keycloak config) | `https://jupyter.localhost:8888/hub/oauth_callback` |
    | `JUPYTERHUB_KEYCLOAK_URL_PUBLIC` | Browser-accessible Keycloak URL | `http://keycloak.cogstack.localhost` |
    | `JUPYTERHUB_KEYCLOAK_URL_INTERNAL` | Internal container-to-container Keycloak URL | `http://keycloak:8080` |
    | `JUPYTERHUB_KEYCLOAK_REALM` | Keycloak realm name | `cogstack-realm` |
 
-   **Security Note:** Change `JUPYTERHUB_OAUTH_CLIENT_SECRET` to a secure value obtained from your Keycloak client configuration. Do not use the example value in production.
+   For Helm, run `make -C deployment helm-values jupyter-hub` after changing the URLs or realm, then `make -C deployment install jupyter-hub`.
 
 ### Keycloak Configuration Requirements
 
@@ -188,7 +191,7 @@ To use OIDC authentication, configure your Keycloak client with the following:
    - Add a Group Membership mapper to include user groups in the token
    - Ensure the mapper uses the token claim name: `groups`
 
-4. **Groups (Optional but Recommended):**
+4. **Groups**
    - Create groups in Keycloak: `jupyterhub-users` and `jupyterhub-admins`
    - Assign users to appropriate groups for access control
 
@@ -196,7 +199,7 @@ To use OIDC authentication, configure your Keycloak client with the following:
 
 When OIDC is enabled:
 - Users are automatically redirected to Keycloak for authentication (no local login page)
-- Only users in the `jupyterhub-users` or `jupyterhub-admins` groups can access JupyterHub (see config/jupyterhub_config.py:318)
+- Only users in the `jupyterhub-users` or `jupyterhub-admins` groups can access JupyterHub
 - Users in the `jupyterhub-admins` group receive admin privileges in JupyterHub
 - Group-based authorization is enabled by default
 
