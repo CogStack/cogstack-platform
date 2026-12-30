@@ -12,6 +12,9 @@ metadata:
 spec:
   serviceName: {{ printf "%s-headless" .Values.name | quote }}
   replicas: {{ .Values.replicaCount }}
+  persistentVolumeClaimRetentionPolicy:
+    whenDeleted: Retain
+    whenScaled: Retain
   selector:
     matchLabels:
       app.kubernetes.io/name: pgsql
@@ -127,6 +130,8 @@ spec:
         accessModes: [ReadWriteOnce]
         {{- if ne .Values.persistence.storageClassName nil }}
         storageClassName: {{ .Values.persistence.storageClassName | quote }}
+        {{- else }}
+        storageClassName: {{ .Release.Namespace }}-{{ .Release.Name }}-retain
         {{- end }}
         resources:
           requests:

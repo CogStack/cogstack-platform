@@ -57,6 +57,8 @@ services:
 
 volumes:
   data:
+    name: ${COMPOSE_PROJECT_NAME:?}_data
+    external: true
 
 networks:
   cognet:

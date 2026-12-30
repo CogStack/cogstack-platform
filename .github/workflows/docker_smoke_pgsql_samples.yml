@@ -71,6 +71,8 @@ jobs:
         if: failure()
         run: docker compose logs --no-color --tail 80 cogstack-databank-pgsql
 
-      - name: Remove test database
+      - name: Verify the PostgreSQL volume survives Compose teardown
         if: always()
-        run: docker compose down --volumes
+        run: |
+          docker compose down --volumes
+          docker volume inspect "${COMPOSE_PROJECT_NAME}_data" >/dev/null
