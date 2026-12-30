@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.8.0](https://github.com/CogStack/cogstack-platform/compare/cogstack-jupyter-hub-v2.7.4...cogstack-jupyter-hub-v2.8.0) (2026-12-30)
+
+
+### Features
+
+* service consolidations ([#412](https://github.com/CogStack/cogstack-platform/issues/412)) ([54fca4f](https://github.com/CogStack/cogstack-platform/commit/54fca4f21dff0aaffbb240cd0f7c664e657aef3c))
+
 ## [2.7.4](https://github.com/CogStack/cogstack-platform/compare/cogstack-jupyter-hub-v2.7.3...cogstack-jupyter-hub-v2.7.4) (2026-12-28)
 
 
