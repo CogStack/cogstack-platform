@@ -7,7 +7,7 @@ nifi_env_file=${COGSTACK_NIFI_ENV_FILE:-./env/nifi.env}
 ocr_env_file=${COGSTACK_OCR_SERVICE_ENV_FILE:-./env/ocr-service.env}
 
 set -a
-if [[ "$service" == nifi || "$service" == nginx || "$service" == jupyter-hub ]]; then
+if [[ "$service" == nifi || "$service" == nginx || "$service" == jupyter-hub || "$service" == medcat-trainer ]]; then
     # shellcheck source=../../env/general.env
     . "${COGSTACK_GENERAL_ENV_FILE:-./env/general.env}"
 fi
@@ -81,6 +81,14 @@ case "$service" in
     medcat-service)
         MEDCAT_SERVICE_LOCAL_MODELS_PATH_YAML=$(jq -n '$ENV.MEDCAT_SERVICE_LOCAL_MODELS_PATH // ""')
         export MEDCAT_SERVICE_LOCAL_MODELS_PATH_YAML
+        ;;
+    medcat-trainer)
+        export MEDCAT_TRAINER_OTLP_GRPC=false MEDCAT_TRAINER_OTLP_HTTP=false
+        case "$OTEL_EXPORTER_OTLP_PROTOCOL" in
+            grpc) MEDCAT_TRAINER_OTLP_GRPC=$MCT_ENABLE_TRACING ;;
+            http/protobuf) MEDCAT_TRAINER_OTLP_HTTP=$MCT_ENABLE_TRACING ;;
+            *) echo "Unsupported Trainer OTLP protocol: $OTEL_EXPORTER_OTLP_PROTOCOL" >&2; exit 1 ;;
+        esac
         ;;
     ocr-service)
         # Flags can be empty or contain quotes. Encode them as a YAML string.

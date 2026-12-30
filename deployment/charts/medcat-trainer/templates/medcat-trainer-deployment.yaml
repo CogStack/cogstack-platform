@@ -119,7 +119,7 @@ spec:
           env:
             - name: NGINX_ENVSUBST_TEMPLATE_DIR
               value: /etc/nginx/templates/medcat-trainer
-            - name: MEDCAT_LISTEN_PORT
+            - name: MCTRAINER_PORT
               value: {{ .Values.service.port | quote }}
             {{- $solrHost := include "medcat-trainer.solrHost" . }}
             {{- if not (or (contains "." $solrHost) (contains ":" $solrHost)) }}

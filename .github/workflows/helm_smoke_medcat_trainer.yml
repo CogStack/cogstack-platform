@@ -42,7 +42,7 @@ jobs:
     timeout-minutes: 25
     env:
       KIND_CLUSTER: medcat-trainer-smoke
-      TRAINER_PORT: "8002"
+      MCTRAINER_PORT: "8002"
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-helm-smoke
@@ -51,11 +51,13 @@ jobs:
           cluster-name: ${{ env.KIND_CLUSTER }}
           nginx: 'true'
 
-      - name: Test MedCAT Trainer with the platform PostgreSQL chart
-        run: bash .github/scripts/helper_smoke_helm_medcat_trainer.sh
-
-      - name: Install NGINX
+      - name: Build and install NGINX
         run: bash .github/scripts/helper_smoke_helm_nginx.sh
+
+      - name: Test MedCAT Trainer with the platform PostgreSQL chart
+        env:
+          MEDCAT_TRAINER_NGINX_IMAGE_TAG: smoke
+        run: bash .github/scripts/helper_smoke_helm_medcat_trainer.sh
 
       - name: Check Trainer through the HTTPS gateway
         run: |

@@ -11,8 +11,7 @@ image:
   repository: cogstacksystems/medcat-trainer
   # -- This sets the pull policy for images.
   pullPolicy: IfNotPresent
-  # Overrides the image tag whose default is the chart appVersion.
-  tag: ""
+  tag: "3.9.0"
 
 # -- Add any environment variables here that should be set in the medcat-trainer container
 env:
@@ -35,7 +34,9 @@ env:
   UNIQUE_DOC_NAMES_IN_DATASETS: "True"
   # -- Limit uWSGI file descriptors to avoid excessive HTTP router memory allocation.
   UWSGI_MAX_FD: "65536"
-  VITE_USE_OIDC: "0"
+  DOCUMENT_SEARCH_COLLECTION: "medcattrainer_documents"
+  DOCUMENT_SEARCH_INDEX_ENABLED: "1"
+  REMOTE_MODEL_SERVICE_TIMEOUT: "60"
 
   DB_ENGINE: "postgresql"
   DB_HOST: "cogstack-databank-pgsql"
@@ -69,7 +70,6 @@ envValueFrom:
       fieldPath: metadata.namespace
 
 provisioning:
-  # -- Set to true to enable provisioning of projects and models on startup..
   enabled: false
   # -- Optional: Reference an existing configmap for the provisioning config.
   existingConfigMap: {}
@@ -111,15 +111,11 @@ tracing:
     # Set to true to enable tracing
     enabled: false
     grpc:
-      # Set to true to enable grpc tracing
       enabled: false
-      # The endpoint to send the traces to
-      endpoint: "http://unused:4317"
+      endpoint: "http://localhost:4317"
     http:
-      # Set to true to enable http tracing over http/protobug
       enabled: false
-      # The endpoint to send the traces to
-      endpoint: "http://unused:4318"
+      endpoint: "http://localhost:4317"
 
 persistence:
   media:
@@ -171,7 +167,7 @@ solr:
       http: 8983
   image:
     repository: docker.io/library/solr
-    tag: 9.9.0
+    tag: "9.9.0"
     pullPolicy: IfNotPresent
 
   zookeeper:

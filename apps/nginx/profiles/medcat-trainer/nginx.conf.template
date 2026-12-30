@@ -23,7 +23,7 @@ server {
 }
 
 server {
-    listen ${MEDCAT_LISTEN_PORT};
+    listen ${MCTRAINER_PORT};
     server_name ${MEDCAT_SERVER_NAME};
     charset utf-8;
     large_client_header_buffers 4 32k;
