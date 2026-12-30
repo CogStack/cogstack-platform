@@ -30,6 +30,7 @@ case "$chart_name" in
     medcat-trainer)
         # shellcheck source=../../env/authentication.env
         . "$auth_env_file"
+        . ./env/medcat-trainer.env
         secret=medcat-trainer-auth
         admin_keys=(MCTRAINER_BOOTSTRAP_ADMIN_{USERNAME,EMAIL,PASSWORD})
         if [ -z "${MCTRAINER_BOOTSTRAP_ADMIN_PASSWORD:-}" ]; then
@@ -41,17 +42,11 @@ case "$chart_name" in
             exit 1
         fi
         : "${MEDCAT_TRAINER_DB_USER:?}" "${MEDCAT_TRAINER_DB_PASSWORD:?}"
-        export MEDCAT_TRAINER_DB_USER MEDCAT_TRAINER_DB_PASSWORD
-        # Provision against the same values as the release, including stdin overrides.
-        if [[ ${HELM_VALUES:-} == - ]]; then
-            HELM_VALUES=$(mktemp)
-            trap 'rm -f -- "$HELM_VALUES"' EXIT
-            cat > "$HELM_VALUES"
-        fi
-        helm template "$release" "$chart" -n "$namespace" ${HELM_VALUES:+-f "$HELM_VALUES"} \
-            --show-only templates/medcat-trainer-env-configmap.yaml |
-            kubectl create --dry-run=client -f - -o json |
-            bash scripts/security/provision_medcat_trainer_db.sh k3s "$namespace"
+        export MEDCAT_TRAINER_DB_{HOST,PORT,NAME,USER,PASSWORD}
+        bash scripts/security/provision_medcat_trainer_db.sh k3s "$namespace"
+        args+=(--set-literal "env.DB_HOST=$MEDCAT_TRAINER_DB_HOST")
+        args+=(--set-literal "env.DB_PORT=$MEDCAT_TRAINER_DB_PORT")
+        args+=(--set-literal "env.DB_NAME=$MEDCAT_TRAINER_DB_NAME")
         if [ -n "${MCTRAINER_BOOTSTRAP_ADMIN_PASSWORD:-}" ]; then
             export "${admin_keys[@]}"
             jq -n --arg name "$secret" '{

@@ -11,10 +11,6 @@ case "$1" in
         pg_exec=(docker exec -i "${POSTGRES_CONTAINER_NAME:-$MEDCAT_TRAINER_DB_HOST}")
         ;;
     k3s)
-        config=$(jq -ec '.data')
-        MEDCAT_TRAINER_DB_HOST=$(jq -er '.DB_HOST' <<< "$config")
-        MEDCAT_TRAINER_DB_PORT=$(jq -er '.DB_PORT' <<< "$config")
-        MEDCAT_TRAINER_DB_NAME=$(jq -er '.DB_NAME' <<< "$config")
         pg_exec=(kubectl -n "${2:?Set the namespace}" exec -i "$MEDCAT_TRAINER_DB_HOST-0" --)
         ;;
     *) echo "Expected docker or k3s" >&2; exit 1 ;;
@@ -41,23 +37,21 @@ psql -Xqw -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
 \getenv trainer_db PGDATABASE
 \getenv trainer_password PGPASSWORD
 
-SELECT EXISTS (SELECT FROM pg_roles WHERE rolname = :'trainer_user')
-    OR EXISTS (SELECT FROM pg_database WHERE datname = :'trainer_db') AS in_use,
-    EXISTS (
+SELECT NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'trainer_user')
+    AND NOT EXISTS (SELECT FROM pg_database WHERE datname = :'trainer_db') AS names_available,
+    NOT EXISTS (
         SELECT FROM pg_database d JOIN pg_roles r ON r.oid = d.datdba
         WHERE d.datname = :'trainer_db' AND r.rolname = :'trainer_user'
           AND r.rolcanlogin AND NOT (r.rolsuper OR r.rolcreatedb OR r.rolcreaterole)
-    ) AS trainer_owns_db
+    ) AS invalid_owner
 \gset
 
-\if :trainer_owns_db
-    -- Keep existing data and credentials. Check the login below.
-\elif :in_use
-    DO $$ BEGIN RAISE EXCEPTION 'Trainer database or role is already in use'; END $$;
-\else
+\if :names_available
     CREATE ROLE :"trainer_user" LOGIN PASSWORD :'trainer_password';
     CREATE DATABASE :"trainer_db" OWNER :"trainer_user";
     REVOKE ALL ON DATABASE :"trainer_db" FROM PUBLIC;
+\elif :invalid_owner
+    DO $$ BEGIN RAISE EXCEPTION 'Trainer database or role is already in use'; END $$;
 \endif
 SQL
 
