@@ -76,6 +76,7 @@ Use the same env file order in the Compose include and Make.
 ## Modify an existing app
 
 - Follow the app's existing entry points. Cohorter and Observability have separate setups. [OpenBao](../../../apps/openbao/docker/Makefile) uses the default stack for development and keeps its dev aliases.
+- For MedCAT Trainer, the [Docker Make targets](../../../apps/medcat-trainer/docker/Makefile) (`start`, `start-prod`) and [Helm installer](../../../deployment/scripts/utils/helm_install.sh) provision its database and login on the running shared `pgsql` instance. Direct `docker compose up` and `helm install` skip provisioning. The installer gives `MEDCAT_TRAINER_DB_HOST`, `MEDCAT_TRAINER_DB_PORT` and `MEDCAT_TRAINER_DB_NAME` precedence over `HELM_VALUES`.
 - Before moving files, check symlinks in `deployment/env/` and `deployment/charts/`. Helm uses `apps/pgsql/docker/init` and OpenSearch config and security files.
 
 When refactoring a Compose stack, work from the app's Compose directory.
