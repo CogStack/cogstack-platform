@@ -4,7 +4,7 @@ cert_choices := k3s all root nifi nginx pgsql opensearch opensearch-nodes
 cert_default := k3s
 delete-cert_choices := all nifi opensearch nginx pgsql
 
-k3s_commands := k3s-load-auth k3s-delete-auth k3s-load-env k3s-delete-env k3s-load-certs
+k3s_commands := k3s-load-auth k3s-delete-auth k3s-load-env k3s-delete-env k3s-load-certs k3s-delete-volumes
 # "all" prepares the NiFi and OpenSearch stacks. PostgreSQL is standalone.
 k3s_stack_auth_services := nifi opensearch-dashboards opensearch
 k3s-load-auth_choices := all $(k3s_stack_auth_services) pgsql
@@ -12,6 +12,7 @@ k3s-delete-auth_choices := $(k3s-load-auth_choices)
 k3s-load-env_choices := all opensearch
 k3s-delete-env_choices := $(k3s-load-env_choices)
 k3s-load-certs_choices := all nginx nifi opensearch pgsql
+k3s-delete-volumes_choices := opensearch nifi pgsql openbao medcat-trainer jupyter-hub cohorter hapi-fhir
 k3s-load-auth_default := all
 k3s-load-env_default := all
 k3s-load-certs_default := all

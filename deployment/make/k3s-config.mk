@@ -71,3 +71,17 @@ k3s-delete-env-opensearch:
 	@set -e; \
 	$(load_kube_namespace); \
 	kubectl -n "$$namespace" delete configmap opensearch-env --ignore-not-found
+
+.PHONY: k3s-delete-volumes
+
+k3s-delete-volumes: ## Delete a service's PVCs after uninstalling (make k3s-delete-volumes opensearch)
+	@set -e; \
+	$(load_kube_namespace); \
+	service="$(k3s-delete-volumes_argument)"; \
+	case "$$service" in \
+		nifi) claims=(-l app=cogstack-nifi);; \
+		hapi-fhir) claims=(hapi-fhir-db hapi-fhir-opensearch);; \
+		medcat-trainer|jupyter-hub|cohorter) claims=(-l "app.kubernetes.io/instance=$$service");; \
+		*) claims=(-l "app.kubernetes.io/instance=$$service,app.kubernetes.io/name=$$service");; \
+	esac; \
+	kubectl -n "$$namespace" delete pvc --ignore-not-found "$${claims[@]}"

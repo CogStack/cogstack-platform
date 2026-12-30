@@ -184,9 +184,10 @@ from a read-only checkout.
 
 Use `make uninstall <chart-or-stack>` with any named chart or stack accepted by
 `make install`. Uninstall requires an explicit name and excludes `all`.
-NiFi and OpenSearch PVCs are retained for
-reinstallation. To delete the OpenSearch data PVCs after uninstalling, run
-`make helm-delete-opensearch-volumes`.
+NiFi, OpenSearch and PostgreSQL retain their PVCs for reinstallation.
+To delete PVCs after uninstalling, run `make k3s-delete-volumes <service>`.
+Choose one of `opensearch`, `nifi`, `pgsql`, `openbao`, `medcat-trainer`,
+`jupyter-hub`, `cohorter`, or `hapi-fhir`.
 
 Use `make k3s-delete-auth <service>` to remove the selected authentication
 Secrets. It accepts the same service names as `k3s-load-auth`. Pass `all` to
@@ -195,6 +196,10 @@ delete all authentication Secrets.
 Use `make k3s-delete-env opensearch` to remove `opensearch-env` or
 `make k3s-delete-env all` to remove all ConfigMaps created by `k3s-load-env`.
 Helm-managed ConfigMaps are unaffected.
+
+To delete a single ConfigMap by its exact name in `KUBE_NAMESPACE`, run
+`make k3s-delete-configmap <name>` (for example, `make k3s-delete-configmap opensearch-env`).
+This also works for Helm-managed ConfigMaps. A missing ConfigMap is ignored.
 
 Use `make delete-cert nginx` to remove an entire local certificate bundle
 after confirming the prompt. Choose `nifi`, `opensearch`, `nginx`, or `all`.

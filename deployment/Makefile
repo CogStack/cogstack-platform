@@ -10,6 +10,28 @@ ifeq ($(firstword $(MAKECMDGOALS)),setup-k3s-cluster-remote)
 remote_hosts := $(wordlist 2,$(words $(MAKECMDGOALS)),$(MAKECMDGOALS))
 .SUFFIXES:
 .DEFAULT: ;
+
+.PHONY: setup-k3s-cluster-remote
+setup-k3s-cluster-remote: export remote_nodes := $(or $(remote_hosts),$(NODES))
+setup-k3s-cluster-remote: ## Install prerequisites, initialize the first server, and join the rest over SSH
+	@read -r -a nodes <<< "$$remote_nodes"; \
+	bash scripts/installation_utils/setup_k3s_cluster.sh "$${nodes[@]}"
+else ifeq ($(firstword $(MAKECMDGOALS)),k3s-delete-configmap)
+# A ConfigMap name such as "install" must never run another recipe.
+.SUFFIXES:
+.DEFAULT: ;
+ifneq ($(words $(MAKECMDGOALS)),2)
+$(error Use make k3s-delete-configmap <name>)
+endif
+
+override configmap_name := $(word 2,$(MAKECMDGOALS))
+export configmap_name
+
+.PHONY: k3s-delete-configmap
+k3s-delete-configmap: ## Delete one ConfigMap by name (make k3s-delete-configmap <name>)
+	@set -e; \
+	$(load_kube_namespace); \
+	kubectl -n "$$namespace" delete configmap --ignore-not-found -- "$$configmap_name"
 else
 include make/arguments.mk $(recipe_files)
 
@@ -25,9 +47,3 @@ help: ## Show deployment commands
 	@printf '\n%s\n  %s\n' 'Remote setup example' \
 		'make setup-k3s-cluster-remote admin@server1 admin@server2 admin@server3'
 endif
-
-.PHONY: setup-k3s-cluster-remote
-setup-k3s-cluster-remote: export remote_nodes := $(or $(remote_hosts),$(NODES))
-setup-k3s-cluster-remote: ## Install prerequisites, initialize the first server, and join the rest over SSH
-	@read -r -a nodes <<< "$$remote_nodes"; \
-	bash scripts/installation_utils/setup_k3s_cluster.sh "$${nodes[@]}"

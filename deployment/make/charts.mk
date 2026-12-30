@@ -40,7 +40,7 @@ helm-install-opensearch-stack:
 	$(MAKE) helm-install-opensearch HELM_VALUES=
 	$(MAKE) helm-install-opensearch-dashboards
 
-.PHONY: uninstall helm-delete-opensearch-volumes
+.PHONY: uninstall
 
 uninstall: ## Uninstall a chart or stack (make uninstall nifi-stack) and retain PVCs
 	@set -e; \
@@ -56,9 +56,3 @@ uninstall: ## Uninstall a chart or stack (make uninstall nifi-stack) and retain 
 		helm uninstall "$$release" -n "$$namespace" --ignore-not-found \
 			--cascade foreground --wait --timeout "$${HELM_TIMEOUT:-10m}"; \
 	done
-
-helm-delete-opensearch-volumes: ## Delete OpenSearch data PVCs after uninstalling
-	@set -e; \
-	$(load_kube_namespace); \
-	kubectl -n "$$namespace" delete pvc --ignore-not-found \
-		-l 'app.kubernetes.io/instance=opensearch,app.kubernetes.io/name=opensearch'
