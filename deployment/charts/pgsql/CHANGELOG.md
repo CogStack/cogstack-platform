@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/CogStack/cogstack-platform/compare/helm-charts/pgsql-v0.1.0...helm-charts/pgsql-v0.2.0) (2026-12-30)
+
+
+### Features
+
+* service consolidations ([#412](https://github.com/CogStack/cogstack-platform/issues/412)) ([54fca4f](https://github.com/CogStack/cogstack-platform/commit/54fca4f21dff0aaffbb240cd0f7c664e657aef3c))
+
 ## 0.1.0 (2026-12-23)
 
 
