@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.9.0](https://github.com/CogStack/cogstack-platform/compare/nifi-v2.8.0...nifi-v2.9.0) (2026-12-30)
+
+
+### Features
+
+* service consolidations ([#412](https://github.com/CogStack/cogstack-platform/issues/412)) ([54fca4f](https://github.com/CogStack/cogstack-platform/commit/54fca4f21dff0aaffbb240cd0f7c664e657aef3c))
+
 ## [2.8.0](https://github.com/CogStack/cogstack-platform/compare/nifi-v2.7.1...nifi-v2.8.0) (2026-12-26)
 
 
