@@ -111,22 +111,48 @@ See [Enabling OIDC Authentication](https://github.com/CogStack/cogstack-jupyter-
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | clusterDomain | string | `"cluster.local"` | Kubernetes DNS domain for the JupyterHub Service alias. |
-| jupyterhub.cull.enabled | bool | false, so pods stay running indefinitely | Enable culling of user pods |
+| jupyterhub.cull.enabled | bool | `true` |  |
+| jupyterhub.cull.every | int | `600` |  |
+| jupyterhub.cull.timeout | int | `604800` |  |
 | jupyterhub.hub.config.Authenticator.admin_users[0] | string | `"admin"` |  |
-| jupyterhub.hub.config.JupyterHub.authenticator_class | string | `"dummy"` |  |
-| jupyterhub.hub.config.KubeSpawner.http_timeout | int | `120` |  |
+| jupyterhub.hub.config.Authenticator.allowed_users[0] | string | `"admin"` |  |
+| jupyterhub.hub.config.FirstUseAuthenticator.dbm_path | string | `"/srv/jupyterhub/passwords.dbm"` |  |
+| jupyterhub.hub.config.GenericOAuthenticator.admin_groups[0] | string | `"jupyterhub-admins"` |  |
+| jupyterhub.hub.config.GenericOAuthenticator.allowed_groups[0] | string | `"jupyterhub-users"` |  |
+| jupyterhub.hub.config.GenericOAuthenticator.allowed_groups[1] | string | `"jupyterhub-admins"` |  |
+| jupyterhub.hub.config.GenericOAuthenticator.auth_state_groups_key | string | `"oauth_user.groups"` |  |
+| jupyterhub.hub.config.GenericOAuthenticator.authorize_url | string | `"http://keycloak.cogstack.localhost/realms/cogstack-realm/protocol/openid-connect/auth"` |  |
+| jupyterhub.hub.config.GenericOAuthenticator.manage_groups | bool | `true` |  |
+| jupyterhub.hub.config.GenericOAuthenticator.oauth_callback_url | string | `"https://jupyter.cogstack/hub/oauth_callback"` |  |
+| jupyterhub.hub.config.GenericOAuthenticator.scope[0] | string | `"openid"` |  |
+| jupyterhub.hub.config.GenericOAuthenticator.scope[1] | string | `"profile"` |  |
+| jupyterhub.hub.config.GenericOAuthenticator.scope[2] | string | `"email"` |  |
+| jupyterhub.hub.config.GenericOAuthenticator.scope[3] | string | `"groups"` |  |
+| jupyterhub.hub.config.GenericOAuthenticator.token_url | string | `"http://keycloak:8080/realms/cogstack-realm/protocol/openid-connect/token"` |  |
+| jupyterhub.hub.config.GenericOAuthenticator.userdata_url | string | `"http://keycloak:8080/realms/cogstack-realm/protocol/openid-connect/userinfo"` |  |
+| jupyterhub.hub.config.GenericOAuthenticator.username_claim | string | `"preferred_username"` |  |
+| jupyterhub.hub.config.JupyterHub.authenticate_prometheus | bool | `false` | Allow /hub/metrics to be scraped without authentication |
+| jupyterhub.hub.config.JupyterHub.authenticator_class | string | `"firstuseauthenticator.FirstUseAuthenticator"` |  |
+| jupyterhub.hub.config.KubeSpawner.http_timeout | int | `720` |  |
 | jupyterhub.hub.config.KubeSpawner.notebook_dir | string | `"/home/jovyan/work"` |  |
-| jupyterhub.hub.config.KubeSpawner.start_timeout | int | `300` |  |
+| jupyterhub.hub.config.KubeSpawner.start_timeout | int | `720` |  |
 | jupyterhub.hub.config.Spawner.default_url | string | `"/lab/"` |  |
-| jupyterhub.hub.extraConfig.01-prometheus-authentication | string | `"c.JupyterHub.authenticate_prometheus = False\n"` | Allow /hub/metrics to be scraped without authentication |
+| jupyterhub.hub.extraEnv.CLUSTER_DOMAIN | string | `"cluster.local"` |  |
+| jupyterhub.hub.extraEnv.JUPYTERHUB_DOCKER_ENABLE_GPU_SUPPORT | string | `"false"` |  |
+| jupyterhub.hub.extraEnv.JUPYTERHUB_DOCKER_SELECT_NOTEBOOK_IMAGE_ALLOWED | string | `"false"` |  |
+| jupyterhub.hub.extraEnv.JUPYTER_HUB_IMAGE_RELEASE_VERSION | string | `"2.8.0"` |  |
+| jupyterhub.hub.extraEnv.JUPYTER_HUB_SINGLEUSER_RESOURCE_ALLOCATION_ADMIN_CPU_LIMIT | string | `"2"` |  |
+| jupyterhub.hub.extraEnv.JUPYTER_HUB_SINGLEUSER_RESOURCE_ALLOCATION_ADMIN_RAM_LIMIT | string | `"4g"` |  |
+| jupyterhub.hub.extraEnv.JUPYTER_HUB_SINGLEUSER_RESOURCE_ALLOCATION_USER_CPU_LIMIT | string | `"2"` |  |
+| jupyterhub.hub.extraEnv.JUPYTER_HUB_SINGLEUSER_RESOURCE_ALLOCATION_USER_RAM_LIMIT | string | `"2g"` |  |
 | jupyterhub.hub.extraPodSpec | object | `{}` |  |
 | jupyterhub.hub.image.name | string | `"cogstacksystems/jupyter-hub"` |  |
 | jupyterhub.hub.image.pullPolicy | string | `"IfNotPresent"` |  |
-| jupyterhub.hub.image.tag | string | `"2.7.4"` |  |
+| jupyterhub.hub.image.tag | string | `"2.8.0"` |  |
 | jupyterhub.hub.networkPolicy.ingress[0].from[0].podSelector.matchLabels."app.kubernetes.io/name" | string | `"prometheus"` |  |
 | jupyterhub.hub.networkPolicy.ingress[0].ports[0].port | string | `"http"` |  |
 | jupyterhub.hub.networkPolicy.ingress[0].ports[0].protocol | string | `"TCP"` |  |
-| jupyterhub.hub.resources | object | `{"limits":{"cpu":"1","memory":"1Gi"},"requests":{"cpu":"0.5","memory":"1Gi"}}` | CPU and memory for the Hub container. Notebook pods use singleuser.cpu and singleuser.memory. |
+| jupyterhub.hub.resources | object | `{"limits":{"cpu":"1","memory":"1Gi"},"requests":{"cpu":"0.5","memory":"1Gi"}}` | CPU and memory for the Hub container. |
 | jupyterhub.prePuller.continuous.enabled | bool | `false` |  |
 | jupyterhub.prePuller.hook | object | `{"enabled":false}` | Enable pulling the singleuser image before they are used to improve startup time |
 | jupyterhub.proxy.chp.extraPodSpec | object | `{}` |  |
@@ -142,7 +168,7 @@ See [Enabling OIDC Authentication](https://github.com/CogStack/cogstack-jupyter-
 | jupyterhub.singleuser.fsGid | int | `0` |  |
 | jupyterhub.singleuser.image.name | string | `"cogstacksystems/jupyter-singleuser"` |  |
 | jupyterhub.singleuser.image.pullPolicy | string | `"IfNotPresent"` |  |
-| jupyterhub.singleuser.image.tag | string | `"2.7.4"` |  |
+| jupyterhub.singleuser.image.tag | string | `"2.8.0"` |  |
 | jupyterhub.singleuser.lifecycleHooks.postStart | object | `{"exec":{"command":["sh","-c","if [ ! -f /home/jovyan/work/.notebooks_initialized ]; then\n  echo \"First run - copying notebooks and medcat-scripts...\";\n  mkdir -p /home/jovyan/work;\n  cp -r /srv/jupyterhub/notebooks/. /home/jovyan/work/;\n  if [ -d /srv/jupyterhub/medcat-scripts ]; then cp -r /srv/jupyterhub/medcat-scripts /home/jovyan/work/; fi;\n  grep -q \"cd /home/jovyan/work\" /home/jovyan/.bashrc 2>/dev/null || echo \"cd /home/jovyan/work\" >> /home/jovyan/.bashrc;\n  mkdir -p /home/jovyan/scratch && chmod 0777 /home/jovyan/scratch;\n  touch /home/jovyan/work/.notebooks_initialized;\n  echo \"Notebooks initialized successfully\";\nelse\n  echo \"Notebooks already initialized - skipping\";\nfi\n"]}}` | Lifecycle hook to copy notebooks from image to PVC on first run |
 | jupyterhub.singleuser.networkPolicy.enabled | bool | `false` |  |
 | jupyterhub.singleuser.storage.capacity | string | `"5Gi"` | Capacity of the storage for the user pods. |
