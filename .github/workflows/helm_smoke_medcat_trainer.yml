@@ -19,6 +19,7 @@ on:
       - 'deployment/scripts/security/**'
       - 'deployment/scripts/utils/discover_public_ips.sh'
       - 'deployment/scripts/utils/helm_install.sh'
+      - 'deployment/scripts/utils/render_helm_values.sh'
       - 'deployment/security/templates/**'
       - '.github/actions/setup-helm-smoke/**'
       - '.github/scripts/helper_smoke_helm_diagnostics.sh'
@@ -42,7 +43,6 @@ jobs:
     timeout-minutes: 25
     env:
       KIND_CLUSTER: medcat-trainer-smoke
-      MCTRAINER_PORT: "8002"
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-helm-smoke
@@ -51,12 +51,19 @@ jobs:
           cluster-name: ${{ env.KIND_CLUSTER }}
           nginx: 'true'
 
+      - name: Render NGINX and Trainer settings
+        env:
+          MCTRAINER_PORT: "8002"
+          MEDCAT_TRAINER_NGINX_IMAGE_TAG: smoke
+          NGINX_CPU_MIN: "0.25"
+        run: |
+          command -v envsubst >/dev/null || sudo apt-get install -y gettext-base
+          make -C deployment helm-values-nginx helm-values-medcat-trainer
+
       - name: Build and install NGINX
         run: bash .github/scripts/helper_smoke_helm_nginx.sh
 
       - name: Test MedCAT Trainer with the platform PostgreSQL chart
-        env:
-          MEDCAT_TRAINER_NGINX_IMAGE_TAG: smoke
         run: bash .github/scripts/helper_smoke_helm_medcat_trainer.sh
 
       - name: Check Trainer and admin login through the HTTPS gateway

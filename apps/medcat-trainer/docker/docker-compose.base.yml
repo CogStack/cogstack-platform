@@ -66,11 +66,11 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "${NGINX_CPU_MAX:-1}"
-          memory: "${NGINX_RAM:-1g}"
+          cpus: "${NGINX_CPU_MAX}"
+          memory: "${NGINX_RAM}"
         reservations:
-          cpus: "${NGINX_CPU_MIN:-1}"
-          memory: "${NGINX_RAM:-1g}"
+          cpus: "${NGINX_CPU_MIN}"
+          memory: "${NGINX_RAM}"
     volumes:
       - medcat-api-media:/home/api/media
       - medcat-api-static:/home/api/static

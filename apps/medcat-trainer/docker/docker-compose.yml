@@ -4,5 +4,6 @@ include:
   - path: docker-compose.base.yml
     env_file:
       - ${COGSTACK_GENERAL_ENV_FILE:-../../../deployment/env/general.env}
+      - ../../nginx/env/nginx.env
       - ${COGSTACK_AUTH_ENV_FILE:-../../../deployment/env/authentication.env}
       - ../env/medcat-trainer.env

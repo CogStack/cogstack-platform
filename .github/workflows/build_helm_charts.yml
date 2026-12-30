@@ -125,12 +125,17 @@ jobs:
               ]
               # Exercise CI changes with the small NGINX chart.
               extra_inputs = {
-                  "medcat-trainer": [".github/scripts/helper_smoke_helm_medcat_trainer.sh"],
+                  "medcat-trainer": [
+                      ".github/scripts/helper_smoke_helm_medcat_trainer.sh",
+                      "apps/nginx/env/nginx.env", "deployment/env/nginx.env",
+                  ],
                   "cohorter": [
                       "apps/cohorter/env/cohorter.env", "deployment/env/cohorter.env",
                       "deployment/scripts/utils/render_helm_values.sh",
                   ],
                   "nginx": [
+                      "apps/medcat-trainer/env/medcat-trainer.env", "deployment/env/medcat-trainer.env",
+                      "deployment/scripts/utils/render_helm_values.sh",
                       ".github/workflows/build_helm_charts.yml",
                       ".github/linters/ct.yaml",
                       ".github/scripts/helper_helm_build_dependencies.py",

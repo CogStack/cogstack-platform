@@ -7,5 +7,4 @@ make -C deployment install nginx HELM_VALUES=- HELM_TIMEOUT=5m <<YAML
 image: {tag: smoke, pullPolicy: Never}
 ingress: {enabled: false}
 service: {type: ClusterIP}
-trainer: {port: ${MCTRAINER_PORT:-8001}}
 YAML

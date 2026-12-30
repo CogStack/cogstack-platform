@@ -26,6 +26,9 @@ if [[ "$service" == nginx ]]; then
     . "$nifi_env_file"
     . ./env/opensearch-dashboards.env
     . "$ocr_env_file"
+    . ./env/medcat-trainer.env
+elif [[ "$service" == medcat-trainer ]]; then
+    . ./env/nginx.env
 fi
 . "$env_file"
 set +a

@@ -276,14 +276,13 @@ startupProbe:
 
 # -- Configuration for the UI pod running nginx.
 nginx:
-  # -- Resources for the nginx container. More information can be found here: https://kubernetes.io/docs/concepts/containers/
-  resources: {}
-  # limits:
-  #   cpu: 1 # Recommended to leave unset
-  #   memory: 500Mi
-  # requests:
-  #   cpu: 100m  # For reference loading the examples on startup measured to use 2CPU and 2Gi memory
-  #   memory: 200Mi
+  resources:
+    requests:
+      cpu: 1
+      memory: 512Mi
+    limits:
+      cpu: 1
+      memory: 512Mi
   livenessProbe:
     httpGet:
       path: /nginx/health/live
