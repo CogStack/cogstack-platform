@@ -35,7 +35,7 @@ Compose loads [general.env](../../deployment/env/general.env), [nginx.env](../ng
 
 ## Python packages installed
 
-The CPU and GPU notebook images use Python 3.14 in the `py314` Conda environment.
+The CPU and GPU notebook images use Python 3.14 in a virtual environment managed by `uv` at `/opt/venv`.
 Top-level Python dependencies are declared in [pyproject.toml](./pyproject.toml). Exact resolved versions are pinned in [uv.lock](./uv.lock).
 
 ## Security

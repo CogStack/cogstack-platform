@@ -167,57 +167,36 @@ RUN apt-get install -y --no-install-recommends postgresql-server-dev-all
 RUN apt-get clean autoclean && apt-get autoremove --purge -y
 
 ######################################## Python / PIP SECTION ########################################
-RUN conda update conda
+# Remove the upstream Conda installation and its shell and notebook activation hooks.
+RUN rm -rf /opt/conda "$HOME/.mamba" /usr/local/bin/before-notebook.d/10activate-conda-env.sh && \
+    sed -i '/conda shell.bash hook/d' /etc/skel/.bashrc "$HOME/.bashrc" && \
+    sed -i 's|${CONDA_DIR}/bin|${VIRTUAL_ENV}/bin|g' /usr/local/bin/start.sh && \
+    sed -i 's|os.getenv("CONDA_DIR", "/usr/lib")|"/usr/lib"|' /etc/jupyter/jupyter_server_config.py
 
-# Install the notebook server and ipykernel together from uv.lock below.
-RUN conda create -y -n py314 python=3.14 pip && conda clean --all -f -y
-ENV CONDA_DEFAULT_ENV=py314
-ENV PATH=${CONDA_DIR}/envs/${CONDA_DEFAULT_ENV}/bin:$PATH
+ENV HOME=/root CONDA_DIR="" VIRTUAL_ENV=/opt/venv
+ENV PATH="$VIRTUAL_ENV/bin:/root/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
-RUN fix-permissions $CONDA_DIR && fix-permissions /home/$NB_USER
-
-# bust cache
-ENV UV_VERSION=latest
-
-# install rust, medcat requirement, install UV
-ENV HOME=/root
-ENV PATH="/root/.cargo/bin:${PATH}"
-
+# Install Rust for builds that require it.
 RUN curl -sSf https://sh.rustup.rs -o /tmp/rustup-init.sh \
  && chmod +x /tmp/rustup-init.sh \
  && /tmp/rustup-init.sh -y \
  && rm /tmp/rustup-init.sh
 
-RUN curl -Ls https://astral.sh/uv/install.sh -o /tmp/install_uv.sh \
- && bash /tmp/install_uv.sh
+RUN curl -LsSf https://astral.sh/uv/0.14.0/install.sh | UV_UNMANAGED_INSTALL=/usr/local/bin sh
 
-RUN UV_PATH=$(find / -name uv -type f | head -n1) && \
-    ln -s "$UV_PATH" /usr/local/bin/uv
-
-# update pip and install basic utilities
-RUN uv pip install --upgrade --system pip setuptools wheel
-
-# install the rest of the packages including medcat
-COPY ./pyproject.toml ./uv.lock /srv/jupyterhub/
+# The notebook server, Python kernel and MedCAT share the locked environment.
+WORKDIR /srv/jupyterhub
+COPY pyproject.toml uv.lock ./
+RUN UV_PYTHON_INSTALL_DIR=/opt/python UV_PROJECT_ENVIRONMENT="$VIRTUAL_ENV" \
+    uv sync --locked --no-dev --no-cache --managed-python --python 3.14 && \
+    uv pip install --no-cache pip && \
+    fix-permissions "$VIRTUAL_ENV" "/home/$NB_USER"
 
 # MedCAT's script auto-discovery only checks the first page of GitHub tags.
 ARG MEDCAT_SCRIPTS_TAG=medcat/v2.8.6
 
-# https://download.pytorch.org/whl/cpu is out of date on packages, using alternative URL for CPU
-RUN if [ "$GPU_BUILD" = "true" ] && [ "$CPU_ARCHITECTURE" = "amd64" ]; then \
-      cd /srv/jupyterhub && \
-      uv export --quiet --locked --format requirements.txt --no-emit-project -o /tmp/uv-locked-deps.txt && \
-      uv pip install --system --no-cache-dir -r /tmp/uv-locked-deps.txt && \
-      python -m medcat download-scripts /srv/jupyterhub/medcat-scripts --overwrite-tag "$MEDCAT_SCRIPTS_TAG" ; \
-    else \
-      cd /srv/jupyterhub && \
-      uv export --quiet --locked --format requirements.txt --no-emit-project -o /tmp/uv-locked-deps.txt && \
-      uv pip install --system --no-cache-dir -r /tmp/uv-locked-deps.txt --index-url https://pypi.org/simple && \
-      python -m medcat download-scripts /srv/jupyterhub/medcat-scripts --overwrite-tag "$MEDCAT_SCRIPTS_TAG" ; \
-    fi
-
-# medcat download-scripts creates this requirements file inside the image build.
-RUN uv pip install --no-cache-dir --system -r /srv/jupyterhub/medcat-scripts/requirements.txt
+RUN python -m medcat download-scripts medcat-scripts --overwrite-tag "$MEDCAT_SCRIPTS_TAG" && \
+    uv pip install --no-cache -r medcat-scripts/requirements.txt
 
 # Copy medcat-scripts to default location (for Docker usage)
 # Keep original at /srv/jupyterhub/medcat-scripts for K8s usage
@@ -241,6 +220,7 @@ COPY notebooks /home/jovyan/work/
 COPY notebooks /srv/jupyterhub/notebooks/
 
 WORKDIR /home/jovyan
+ENV HOME=/home/jovyan
 USER jovyan
 
 RUN echo "cd /home/jovyan/work" >> /home/jovyan/.bashrc
