@@ -106,7 +106,6 @@ RUN apt-get update && apt-get upgrade -y && dpkg --configure -a && \
     build-essential \
     unixodbc \
     unixodbc-dev \
-    r-cran-rodbc \
     gfortran \
     gcc \
     g++ \
@@ -116,7 +115,6 @@ RUN apt-get update && apt-get upgrade -y && dpkg --configure -a && \
     htop \
     libgl1 libglx-mesa0 libegl1 libxrandr2 libxss1 \
     libxcursor1 libxcomposite1 libasound2-dev libxi6 libxtst6 \
-    r-base \
     libopenblas-dev
 
 ################################################################################################################################################################
@@ -148,8 +146,15 @@ RUN if [ "$GPU_BUILD" = "true" ] && [ "$CPU_ARCHITECTURE" = "amd64" ]; then \
 
 RUN apt --fix-broken install
 
+# Use CRAN's R builds for the notebook image's Ubuntu release.
+RUN . /etc/os-release && \
+    curl -fsSL https://cloud.r-project.org/bin/linux/ubuntu/marutter_pubkey.asc -o /etc/apt/keyrings/cran.asc && \
+    echo "deb [signed-by=/etc/apt/keyrings/cran.asc] https://cloud.r-project.org/bin/linux/ubuntu ${VERSION_CODENAME}-cran40/" > /etc/apt/sources.list.d/cran.list
+
 # install remaining packages
 RUN apt-get update && apt-get upgrade -y
+ARG R_VERSION=4.6.2
+RUN apt-get install -y --no-install-recommends "r-base=${R_VERSION}-*" "r-base-core=${R_VERSION}-*" r-cran-rodbc
 RUN apt-get -y --no-install-recommends install unixodbc unixodbc-dev odbcinst
 RUN ACCEPT_EULA=Y apt-get install -y msodbcsql18
 RUN ACCEPT_EULA=Y apt-get install -y mssql-tools18
