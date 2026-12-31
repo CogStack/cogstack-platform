@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.9.1](https://github.com/CogStack/cogstack-platform/compare/nifi-v2.9.0...nifi-v2.9.1) (2026-12-31)
+
+
+### Dependencies
+
+* **deps:** bump pyarrow from 25.0.1 to 26.0.1 in /apps/nifi ([#421](https://github.com/CogStack/cogstack-platform/issues/421)) ([2f494ac](https://github.com/CogStack/cogstack-platform/commit/2f494aced768e8584ab6cb17870db02042382929))
+
 ## [2.9.0](https://github.com/CogStack/cogstack-platform/compare/nifi-v2.8.0...nifi-v2.9.0) (2026-12-30)
 
 
