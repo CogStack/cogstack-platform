@@ -1,4 +1,4 @@
-FROM jupyterhub/singleuser:6.2.0
+FROM jupyterhub/singleuser:6.3.0
 
 ARG HTTP_PROXY
 ARG HTTPS_PROXY
@@ -40,7 +40,6 @@ RUN apt-get update && apt-get upgrade -y && \
 RUN apt-add-repository multiverse && \
     apt-add-repository universe && \
     add-apt-repository ppa:graphics-drivers/ppa && \
-    add-apt-repository ppa:deadsnakes/ppa && \
     apt-get update && apt-get upgrade -y && \
     apt-get --force-yes -o Dpkg::Options::="--force-confold" --force-yes -o Dpkg::Options::="--force-confdef" -fuy full-upgrade && \
     apt-get autoremove -y && \
@@ -115,13 +114,10 @@ RUN apt-get update && apt-get upgrade -y && dpkg --configure -a && \
     ssh \
     jq \
     htop \
-    libglx-mesa0 libegl1 libxrandr2 libxss1 \
+    libgl1 libglx-mesa0 libegl1 libxrandr2 libxss1 \
     libxcursor1 libxcomposite1 libasound2-dev libxi6 libxtst6 \
     r-base \
     libopenblas-dev
-
-# remove newer python version, freeze other versions for max compatibility before updates
-# RUN apt --fix-missing purge $(dpkg -l | grep 'python3\.1[01]' | awk '{print $2}')
 
 ################################################################################################################################################################
 # GPU requirements section
@@ -152,11 +148,6 @@ RUN if [ "$GPU_BUILD" = "true" ] && [ "$CPU_ARCHITECTURE" = "amd64" ]; then \
 
 RUN apt --fix-broken install
 
-# Install Python 3.11 system-wide
-RUN apt-get update && apt-get install -y python3.11-full python3.11-dev python3.11-venv python3-pip \
- && update-alternatives --install /usr/bin/python3 python3 /usr/bin/python3.11 2 \
- && update-alternatives --install /usr/bin/pip pip /usr/bin/pip3 2
-
 # install remaining packages
 RUN apt-get update && apt-get upgrade -y
 RUN apt-get -y --no-install-recommends install unixodbc unixodbc-dev odbcinst
@@ -173,16 +164,10 @@ RUN apt-get clean autoclean && apt-get autoremove --purge -y
 ######################################## Python / PIP SECTION ########################################
 RUN conda update conda
 
-# Create a Python 3.11 env and make it the default for builds & kernels
-RUN conda create -y -n py311 python=3.11 ipykernel && conda clean --all -f -y
-ENV CONDA_DEFAULT_ENV=py311
-ENV PATH=/opt/conda/envs/py311/bin:$PATH
-
-RUN conda install --quiet --yes \
-    ipykernel \
-    pip
-
-RUN conda clean --all -f -y
+# Install the notebook server and ipykernel together from uv.lock below.
+RUN conda create -y -n py314 python=3.14 pip && conda clean --all -f -y
+ENV CONDA_DEFAULT_ENV=py314
+ENV PATH=${CONDA_DIR}/envs/${CONDA_DEFAULT_ENV}/bin:$PATH
 
 RUN fix-permissions $CONDA_DIR && fix-permissions /home/$NB_USER
 
