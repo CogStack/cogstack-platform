@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.8.1](https://github.com/CogStack/cogstack-platform/compare/cogstack-jupyter-hub-v2.8.0...cogstack-jupyter-hub-v2.8.1) (2027-01-01)
+
+
+### Dependencies
+
+* **jupyter:** bump the uv-deps group ([7e26296](https://github.com/CogStack/cogstack-platform/commit/7e262967f57b7e8eaa3d5cbb770b2eb313aab1aa))
+* **jupyter:** bump the uv-deps group in /apps/jupyter-hub with 10 updates ([#426](https://github.com/CogStack/cogstack-platform/issues/426)) ([7e26296](https://github.com/CogStack/cogstack-platform/commit/7e262967f57b7e8eaa3d5cbb770b2eb313aab1aa))
+
 ## [2.8.0](https://github.com/CogStack/cogstack-platform/compare/cogstack-jupyter-hub-v2.7.4...cogstack-jupyter-hub-v2.8.0) (2026-12-30)
 
 
