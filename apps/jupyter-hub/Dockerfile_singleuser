@@ -134,7 +134,7 @@ RUN if [ "$GPU_BUILD" = "true" ] && [ "$CPU_ARCHITECTURE" = "amd64" ]; then \
       apt-get update; \
       # OPTIONAL: only if your code needs OpenCL userspace
       apt-get install -y --no-install-recommends \
-        ocl-icd-libopencl1 ocl-icd-dev opencl-headers libtiff-dev; \
+        ocl-icd-libopencl1 ocl-icd-dev opencl-headers; \
       rm -rf /var/lib/apt/lists/*; \
     else \
       echo "CPU build or non-amd64: skipping NVIDIA repo setup"; \
@@ -154,7 +154,12 @@ RUN . /etc/os-release && \
 # install remaining packages
 RUN apt-get update && apt-get upgrade -y
 ARG R_VERSION=4.6.2
-RUN apt-get install -y --no-install-recommends "r-base=${R_VERSION}-*" "r-base-core=${R_VERSION}-*" r-cran-rodbc
+# Native dependencies for the R packages built from CRAN on both CPU and GPU.
+RUN apt-get install -y --no-install-recommends \
+    "r-base=${R_VERSION}-*" "r-base-core=${R_VERSION}-*" r-cran-rodbc \
+    pkg-config libuv1-dev libcurl4-openssl-dev libgit2-dev libssh2-1-dev \
+    libfontconfig-dev libfreetype-dev libharfbuzz-dev libfribidi-dev \
+    libpng-dev libjpeg-dev libtiff-dev libwebp-dev
 RUN apt-get -y --no-install-recommends install unixodbc unixodbc-dev odbcinst
 RUN ACCEPT_EULA=Y apt-get install -y msodbcsql18
 RUN ACCEPT_EULA=Y apt-get install -y mssql-tools18
@@ -187,8 +192,9 @@ RUN curl -LsSf https://astral.sh/uv/0.14.0/install.sh | UV_UNMANAGED_INSTALL=/us
 # The notebook server, Python kernel and MedCAT share the locked environment.
 WORKDIR /srv/jupyterhub
 COPY pyproject.toml uv.lock ./
-RUN UV_PYTHON_INSTALL_DIR=/opt/python UV_PROJECT_ENVIRONMENT="$VIRTUAL_ENV" \
-    uv sync --locked --no-dev --no-cache --managed-python --python 3.14 && \
+RUN if [ "$GPU_BUILD" = "true" ] && [ "$CPU_ARCHITECTURE" = "amd64" ]; then variant=gpu; else variant=cpu; fi && \
+    UV_PYTHON_INSTALL_DIR=/opt/python UV_PROJECT_ENVIRONMENT="$VIRTUAL_ENV" \
+    uv sync --locked --no-dev --no-cache --managed-python --python 3.14 --extra "$variant" && \
     uv pip install --no-cache pip && \
     fix-permissions "$VIRTUAL_ENV" "/home/$NB_USER"
 

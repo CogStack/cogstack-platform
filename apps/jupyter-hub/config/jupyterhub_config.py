@@ -161,6 +161,22 @@ else:
 
     # Spawn single-user servers as Docker containers
     class DockerSpawner(dockerspawner.DockerSpawner):
+        async def pull_image(self, image):
+            await super().pull_image(image)
+            if self.remove:
+                return  # The image picker already recreates containers.
+
+            container = await self.get_object()
+            if not container or container["State"]["Running"]:
+                return
+
+            target = await self.docker("inspect_image", image)
+            if container["Image"] != target["Id"]:
+                # DockerSpawner reuses containers by name. Keep the old writable layer for recovery.
+                backup = f"{self.object_name}-previous-{container['Id'][:12]}"
+                await self.docker("rename", container["Id"], backup)
+                self.log.info("Kept the previous notebook container as %s", backup)
+
         def start(self):
             # username is self.user.name
             self.volumes = {"jupyterhub-user-{}".format(self.user.name): NOTEBOOK_DIR}
