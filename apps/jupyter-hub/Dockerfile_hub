@@ -14,8 +14,6 @@ ENV no_proxy=$NO_PROXY
 ENV DEBIAN_FRONTEND=noninteractive
 ENV DEBIAN_PRIORITY=critical
 
-ARG CPU_ARCHITECTURE
-
 # prefer prebuilt wheels, never build from sdist for known heavy libs
 ENV PIP_PREFER_BINARY=1
 ENV PIP_DISABLE_PIP_VERSION_CHECK=1
@@ -23,45 +21,9 @@ ENV PIP_NO_CACHE_DIR=1
 
 USER root
 
-RUN apt-get update && apt-get upgrade -y && \
-     apt-get install -y software-properties-common
-
-# add extra repos
-RUN apt-add-repository multiverse && \
-    apt-add-repository universe && \
-    add-apt-repository ppa:graphics-drivers/ppa && \
-    apt-get update && apt-get upgrade -y 
-
-# Add latest ubuntu repos to sources.list
-# add arch
-RUN if [ "${CPU_ARCHITECTURE}" = "amd64" ]; then \
-        echo "deb http://archive.ubuntu.com/ubuntu/ jammy main restricted universe multiverse" | tee -a /etc/apt/sources.list ; \
-        echo "deb-src http://archive.ubuntu.com/ubuntu/ jammy main restricted universe multiverse" | tee -a /etc/apt/sources.list ; \
-        echo "deb http://archive.ubuntu.com/ubuntu/ jammy-security main restricted universe multiverse" | tee -a /etc/apt/sources.list ; \
-        echo "deb-src http://archive.ubuntu.com/ubuntu/ jammy-security main restricted universe multiverse" | tee -a /etc/apt/sources.list ; \
-        echo "deb http://archive.ubuntu.com/ubuntu/ jammy-backports main restricted universe multiverse" | tee -a /etc/apt/sources.list ; \
-        echo "deb-src http://archive.ubuntu.com/ubuntu/ jammy-backports main restricted universe multiverse" | tee -a /etc/apt/sources.list ; \
-        echo "deb http://archive.canonical.com/ubuntu/ jammy partner" | tee -a /etc/apt/sources.list ; \
-        echo "deb-src http://archive.canonical.com/ubuntu/ jammy partner" | tee -a /etc/apt/sources.list ; \
-    elif [ "${CPU_ARCHITECTURE}" = "arm64" ]; then \
-        echo "deb [arch=arm64] http://archive.canonical.com/ubuntu/ jammy partner" | tee -a /etc/apt/sources.list ; \
-        echo "deb-src [arch=arm64] http://archive.canonical.com/ubuntu/ jammy partner" | tee -a /etc/apt/sources.list ; \
-        echo "deb [arch=arm64] http://ports.ubuntu.com/ubuntu-ports jammy main restricted universe multiverse" | tee -a /etc/apt/sources.list ; \
-        echo "deb [arch=arm64] http://ports.ubuntu.com/ubuntu-ports jammy-updates main restricted universe multiverse" | tee -a /etc/apt/sources.list ; \
-        echo "deb [arch=arm64] http://ports.ubuntu.com/ubuntu-ports jammy-backports main restricted universe multiverse" | tee -a /etc/apt/sources.list ; \
-        echo "deb [arch=arm64] http://ports.ubuntu.com/ubuntu-ports jammy-security main restricted universe multiverse" | tee -a /etc/apt/sources.list ; \
-        echo "deb-src [arch=arm64] http://ports.ubuntu.com/ubuntu-ports jammy-security main restricted universe multiverse" | tee -a /etc/apt/sources.list ; \
-        echo "deb-src [arch=arm64] http://ports.ubuntu.com/ubuntu-ports jammy-updates main restricted universe multiverse" | tee -a /etc/apt/sources.list ; \
-        echo "deb-src [arch=arm64] http://ports.ubuntu.com/ubuntu-ports jammy-backports main restricted universe multiverse" | tee -a /etc/apt/sources.list ; \
-        echo "deb-src [arch=arm64] http://ports.ubuntu.com/ubuntu-ports jammy main restricted universe multiverse" | tee -a /etc/apt/sources.list ; \
-    else \
-        echo "No valid CPU_ARCHITECTURE specified"; \
-    fi
-
-RUN apt-get update && apt-get upgrade -y && \
-    apt-get --force-yes -o Dpkg::Options::="--force-confold" --force-yes -o Dpkg::Options::="--force-confdef" -fuy  dist-upgrade  && \
+# Use the Ubuntu repositories supplied by the Hub image for its release and architecture.
+RUN apt-get update --error-on=any && apt-get upgrade -y && \
     apt-get install -y \
-    gnupg \
     libssl-dev \
     wget \
     curl \
@@ -69,7 +31,6 @@ RUN apt-get update && apt-get upgrade -y && \
     gnupg-agent \
     dirmngr \
     ca-certificates \
-    apt-transport-https \
     fonts-dejavu \
     build-essential \
     gfortran \
