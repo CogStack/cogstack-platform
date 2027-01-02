@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.9.0](https://github.com/CogStack/cogstack-platform/compare/cogstack-jupyter-hub-v2.8.1...cogstack-jupyter-hub-v2.9.0) (2027-01-02)
+
+
+### Features
+
+* apps/j-hub - updated system python version to 3.14.4 / conda 3.14.11 + R to v4.6.2 ([#422](https://github.com/CogStack/cogstack-platform/issues/422)) ([5056d45](https://github.com/CogStack/cogstack-platform/commit/5056d455320589bcff05ac2054964249353748e1))
+
 ## [2.8.1](https://github.com/CogStack/cogstack-platform/compare/cogstack-jupyter-hub-v2.8.0...cogstack-jupyter-hub-v2.8.1) (2027-01-01)
 
 
