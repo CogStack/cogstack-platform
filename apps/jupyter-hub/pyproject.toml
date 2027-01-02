@@ -3,7 +3,7 @@ name = "cogstack-jupyter-hub"
 version = "2.8.1"
 description = "Custom CogStack JupyterHub single-user environment"
 readme = "README.md"
-requires-python = ">=3.11,<3.12"
+requires-python = ">=3.14,<3.15"
 dependencies = [
     "wheel==0.48.0",
     "medcat[spacy,meta-cat,deid,rel-cat,dict-ner]==2.10.1",
@@ -56,13 +56,27 @@ dependencies = [
     "ruff==0.17.8",
 ]
 
+[project.optional-dependencies]
+cpu = ["torch==2.10.0"]
+gpu = ["torch==2.10.0"]
+
 [tool.uv]
 package = false
+conflicts = [[{ extra = "cpu" }, { extra = "gpu" }]]
+
+# PyPI already supplies CPU-only wheels for Linux ARM64.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", extra = "cpu", marker = "sys_platform == 'linux' and platform_machine == 'x86_64'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 [tool.ruff]
 line-length = 120
 exclude = []
-target-version = "py311"
+target-version = "py314"
 indent-width = 4
 
 [tool.ruff.lint]
