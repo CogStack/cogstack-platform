@@ -34,7 +34,7 @@ jobs:
       timeout-minutes: 120
       images: |
         [
-          {"name":"jupyter-hub", "dockerfile":"Dockerfile_hub", "cache":"hub", "args":"CPU_ARCHITECTURE"},
+          {"name":"jupyter-hub", "dockerfile":"Dockerfile_hub", "cache":"hub"},
           {"name":"jupyter-singleuser", "dockerfile":"Dockerfile_singleuser", "cache":"singleuser", "args":"CPU_ARCHITECTURE\nGPU_BUILD=false"}
         ]
       manifest-tags: &tags |
@@ -65,8 +65,7 @@ jobs:
     secrets: *dockerhub
 
   update-image-version:
-    # The shared version covers the Hub and CPU notebook images.
-    needs: build
+    needs: [build, build-gpu]
     if: github.event_name == 'push' && github.ref_type == 'tag'
     uses: ./.github/workflows/update_image_version.yml
     with:

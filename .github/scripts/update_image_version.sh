@@ -50,9 +50,17 @@ actual=$(sed -En "s|$image_pattern|\\1|p" "$env_file" | sort -u)
 expected=$(printf '%s\n' "${images[@]}" | sort -u)
 [[ $actual == "$expected" ]] || fail "Unexpected images for $key in $env_file"
 
+# JupyterHub's image picker derives the GPU tag from the shared version outside the env file.
+if [[ $app == jupyter-hub ]]; then
+    images+=(jupyter-singleuser-gpu)
+fi
+
 for name in "${images[@]}"; do
     image="cogstacksystems/$name:$version"
     for platform in linux/amd64 linux/arm64; do
+        if [[ $name == jupyter-singleuser-gpu && $platform == linux/arm64 ]]; then
+            continue
+        fi
         echo "Pulling $image for $platform"
         docker pull --quiet --platform "$platform" "$image"
         docker image inspect --platform "$platform" "$image" >/dev/null
